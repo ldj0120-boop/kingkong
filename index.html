@@ -1946,7 +1946,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 411 · 2026-11-27</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 412 · 2026-11-30</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21768,6 +21768,14 @@ const FI_DEST_TRUCK_MAX = { "수원점":FI_SMALL_TRUCK_PLT, "경안점":FI_SMALL
 function fiDestCap(d){ const k = String(d||"").trim(); return FI_DEST_TRUCK_MAX[k] || FI_TRUCK_MAX; }
 function fiTruckCap(t){ return Math.min(...(t.drops ? t.drops : [t.dest]).map(fiDestCap)); }
 function fiCap2(t,u){ return Math.min(fiTruckCap(t), fiTruckCap(u)); }
+/* build 412 (사용자): XLK = 대형PLT. 11톤에 대형은 최대 6개, 일반은 18개 → 대형 1개 = 일반 3칸(FI_TRUCK_MAX / FI_LARGE_TRUCK_PLT).
+   차 한도 비교는 PLT 수가 아니라 칸(load)으로. 표시 PLT는 그대로. 대형 카테고리 더 생기면 FI_LARGE_CATS에 */
+const FI_LARGE_CATS = ["XLK"];
+const FI_LARGE_TRUCK_PLT = 6;
+function fiIsLarge(r){ const a = String((r&&r.type)||"").trim().toUpperCase(), b = String((r&&r.typeSub)||"").trim().toUpperCase(); return FI_LARGE_CATS.includes(a) || FI_LARGE_CATS.includes(b); }
+function fiPltW(r){ return fiIsLarge(r) ? FI_TRUCK_MAX / FI_LARGE_TRUCK_PLT : 1; }
+function fiLoad(t){ return (t.items||[]).reduce((s,x)=> s + (+x.plt||0) * fiPltW(x.r), 0); }
+function fiFits(t,u){ return fiLoad(t) + fiLoad(u) <= fiCap2(t,u) + 1e-9; }
 const FI_NEAR_KM = 30;
 const FI_AMPM_PAIRS = [["인천49","고양3"]];   // build 367: 오전/오후 나뉜 건을 같은 하차지면 서로 합적 추천하는 센터 묶음(더 넣으려면 여기)
 const FI_FC_GEO = { 고양:[37.66,126.83],김포:[37.62,126.72],인천:[37.46,126.70],부천:[37.50,126.77],시흥:[37.38,126.80],안산:[37.32,126.83],화성:[37.20,126.83],서울:[37.57,126.98],남양주:[37.64,127.22],
@@ -21845,7 +21853,7 @@ function fiTruckRouteMerge(out, sameCat, cross){
   const catEq = (a,b)=>{ const x = fiTruckCats(a), y = fiTruckCats(b); return x.length===1 && y.length===1 && x[0]===y[0]; };
   // build 395: 짝 점수 = 같은 하차지 → 따로 갈 때보다 줄어드는 거리(km) → 꽉 차는 짝
   const pair = (t,u)=>{
-    if(!same(t,u) || t.plt + u.plt > fiCap2(t,u)) return null;
+    if(!same(t,u) || !fiFits(t,u)) return null;
     if(sameCat && !catEq(t,u)) return null;
     const ds = [...new Set([...fiTruckDests(t), ...fiTruckDests(u)])];
     if(ds.length > FI_ROUTE_MAXDROP) return null;
@@ -21928,7 +21936,7 @@ function fiTruckRouteMergeGreedy(out, sameCat, cross){
     let best = null;
     for(let i=0;i<live.length;i++) for(let j=i+1;j<live.length;j++){
       const t = live[i], u = live[j];
-      if(!same(t,u) || t.plt + u.plt > fiCap2(t,u)) continue;
+      if(!same(t,u) || !fiFits(t,u)) continue;
       if(sameCat && !catEq(t,u)) continue;
       const ds = [...new Set([...fiTruckDests(t), ...fiTruckDests(u)])];
       if(ds.length > FI_ROUTE_MAXDROP) continue;
@@ -21966,7 +21974,7 @@ function fiTruckDestPairMerge(out){
       if(t._gone) continue;
       let best = null, bs = -1;
       live.forEach(u=>{
-        if(u===t || u._gone || u.date!==t.date || grp(u)!==grp(t) || t.plt + u.plt > fiCap2(t,u)) return;
+        if(u===t || u._gone || u.date!==t.date || grp(u)!==grp(t) || !fiFits(t,u)) return;
         const ct = fiTruckCats(t), cu = fiTruckCats(u);
         const sc = (ct.length===1 && cu.length===1 && ct[0]===cu[0] ? 4 : 0) + (u.ampm===t.ampm ? 2 : 0) + ((u.fcs||[]).join("|")===(t.fcs||[]).join("|") ? 1 : 0);
         if(sc > bs || (sc===bs && u.plt > best.plt)){ best = u; bs = sc; }
@@ -22055,19 +22063,19 @@ function fiTruckPlan0(rows){
         const k = String(r.bidcode||fiTruckGno(r)) + "|" + fiTruckCat({ r });
         if(!byCode.has(k)) byCode.set(k, { i, rows:[] }); byCode.get(k).rows.push(r); });
       byCode.forEach(({ i, rows: rs })=>{
-        const tot = rs.reduce((s,r)=> s + (+r.pallets||0), 0);
+        const tot = rs.reduce((s,r)=> s + (+r.pallets||0), 0), totL = rs.reduce((s,r)=> s + (+r.pallets||0) * fiPltW(r), 0);
         let cur = null;
-        const nu = ()=>{ cur = { pcs:[], plt:0, cat:fiTruckCat({ r:rs[0] }), i }; units.push(cur); };
-        rs.slice().sort((a,b)=> (+b.pallets||0) - (+a.pallets||0)).forEach(r=>{ let n = +r.pallets||0; const whole = n;
-          while(n > 0){ if(!cur || cur.plt >= CAP) nu();
-            const take = Math.min(n, CAP - cur.plt), x = { r, plt:take, split: take < whole || undefined, codeTot: tot > CAP ? tot : undefined };
-            cur.pcs.push(x); cur.plt += take; pcs.push(x); n -= take; } });
+        const nu = ()=>{ cur = { pcs:[], plt:0, load:0, cat:fiTruckCat({ r:rs[0] }), i }; units.push(cur); };
+        rs.slice().sort((a,b)=> (+b.pallets||0) - (+a.pallets||0)).forEach(r=>{ let n = +r.pallets||0; const whole = n, w = fiPltW(r);   // build 412: 대형PLT는 w칸
+          while(n > 0){ if(!cur || Math.floor((CAP - cur.load) / w + 1e-9) < 1) nu();
+            const take = Math.min(n, Math.max(1, Math.floor((CAP - cur.load) / w + 1e-9))), x = { r, plt:take, split: take < whole || undefined, codeTot: totL > CAP ? tot : undefined };
+            cur.pcs.push(x); cur.plt += take; cur.load += take * w; pcs.push(x); n -= take; } });
       });
       const trucks = [];   // build 372: 같은 카테고리끼리 먼저 채움
-      const put = (t, u)=>{ u.pcs.forEach(x=> t.items.push(x)); t.plt += u.plt; (t._u = t._u || []).push(u); };
-      units.sort((a,b)=> b.plt-a.plt || a.i-b.i).forEach(u=>{
-        let t = trucks.find(t=> t.plt + u.plt <= CAP && t._u[0].cat === u.cat);
-        if(!t){ t = { date:g.date, ampm:g.ampm, time:g.time, dest:g.dest, plt:0, items:[] }; trucks.push(t); }
+      const put = (t, u)=>{ u.pcs.forEach(x=> t.items.push(x)); t.plt += u.plt; t.load = (t.load||0) + (u.load||0); (t._u = t._u || []).push(u); };
+      units.sort((a,b)=> (b.load||0)-(a.load||0) || b.plt-a.plt || a.i-b.i).forEach(u=>{
+        let t = trucks.find(t=> t.load + (u.load||0) <= CAP && t._u[0].cat === u.cat);
+        if(!t){ t = { date:g.date, ampm:g.ampm, time:g.time, dest:g.dest, plt:0, load:0, items:[] }; trucks.push(t); }
         put(t, u);
       });
       // build 383: 같은 카테고리로 채운 뒤 빈자리 — 작은 차의 건(입차CODE 통째)을 다른 차 빈자리로 옮겨 차 한 대를 줄일 수 있으면 옮김(같은 카테고리 차 먼저)
@@ -22075,15 +22083,15 @@ function fiTruckPlan0(rows){
       while(moved && trucks.length > 1){
         moved = false;
         for(const s of trucks.slice().sort((a,b)=> a.plt-b.plt)){
-          const others = trucks.filter(t=> t!==s), room = new Map(others.map(t=> [t, CAP - t.plt])), plan = [];
-          const ok = s._u.slice().sort((a,b)=> b.plt-a.plt).every(u=>{
-            const c = others.filter(t=> room.get(t) >= u.plt).sort((a,b)=> ((b._u[0].cat===u.cat)-(a._u[0].cat===u.cat)) || room.get(a)-room.get(b))[0];
-            if(!c) return false; room.set(c, room.get(c) - u.plt); plan.push([c, u]); return true; });
+          const others = trucks.filter(t=> t!==s), room = new Map(others.map(t=> [t, CAP - t.load])), plan = [];
+          const ok = s._u.slice().sort((a,b)=> (b.load||0)-(a.load||0)).every(u=>{
+            const c = others.filter(t=> room.get(t) >= (u.load||0)).sort((a,b)=> ((b._u[0].cat===u.cat)-(a._u[0].cat===u.cat)) || room.get(a)-room.get(b))[0];
+            if(!c) return false; room.set(c, room.get(c) - (u.load||0)); plan.push([c, u]); return true; });
           if(!ok) continue;
           plan.forEach(([c,u])=> put(c, u)); trucks.splice(trucks.indexOf(s), 1); moved = true; break;
         }
       }
-      trucks.forEach(t=> delete t._u);
+      trucks.forEach(t=>{ delete t._u; delete t.load; });
       trucks.forEach(t=>{ t.fcs = fcs.filter(f=> t.items.some(x=> x.r._fc===f)); t.fc = t.fcs.join(" + "); out.push(t); });
     });
   });
@@ -22093,7 +22101,7 @@ function fiTruckPlan0(rows){
     return all.every(x=> all.every(y=> x===y || FI_AMPM_PAIRS.some(P=> P.includes(x) && P.includes(y)))); };
   out.filter(t=> t.ampm==="오전" && (t.fcs||[]).length>=1).sort((a,b)=> b.plt-a.plt).forEach(am=>{
     if(am.fcs.length>1 && !ampmOk(am.fcs, am.fcs)) return;
-    const cand = out.filter(pm=> pm!==am && !pm._gone && pm.ampm==="오후" && pm.date===am.date && pm.dest===am.dest && (pm.fcs||[]).length>=1 && ampmOk(am.fcs, pm.fcs) && pm.plt + am.plt <= fiCap2(pm, am));
+    const cand = out.filter(pm=> pm!==am && !pm._gone && pm.ampm==="오후" && pm.date===am.date && pm.dest===am.dest && (pm.fcs||[]).length>=1 && ampmOk(am.fcs, pm.fcs) && fiFits(pm, am));
     if(!cand.length) return;
     const same = pm=> pm.fcs.length===1 && am.fcs.length===1 && pm.fcs[0]===am.fcs[0];
     const pm = cand.sort((a,b)=> (same(b)?1:0)-(same(a)?1:0) || b.plt-a.plt)[0];   // 같은 FC 먼저, 그다음 꽉 차게
@@ -22153,7 +22161,7 @@ function fiAmPmRich(t, font){   // 엑셀 글자 일부만 색: 오전 파랑 ·
 function fiTruckHtml(rows){
   const T = fiTruckPlan(rows); if(!T.length) return "";
   const R = fiTruckRows(T);
-  return `<div class="fi-sec-t">🚚 배차요청서 (합적 · 1대 최대 ${FI_TRUCK_MAX}PLT) <span class="fi-mut">${T.length}대 · ${T.reduce((s,t)=>s+t.plt,0)}PLT · 같은 출고일 · 시간 · 도착지 + 상차 FC 같거나 근처(${FI_NEAR_KM}km 안)면 한 차</span></div>
+  return `<div class="fi-sec-t">🚚 배차요청서 (합적 · 1대 최대 ${FI_TRUCK_MAX}PLT · 대형 ${FI_LARGE_CATS.join('·')} ${FI_LARGE_TRUCK_PLT}PLT) <span class="fi-mut">${T.length}대 · ${T.reduce((s,t)=>s+t.plt,0)}PLT · 같은 출고일 · 시간 · 도착지 + 상차 FC 같거나 근처(${FI_NEAR_KM}km 안)면 한 차</span></div>
   <div class="fi-xprev"><table><thead><tr>${FI_TRUCK_HDR.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>
   ${R.map((o,i)=>`${i>0 && (T[i-1].date!==T[i].date || T[i-1].fc!==T[i].fc) ? `<tr><td colspan="${FI_TRUCK_KEYS.length}" style="height:10px;border:none;background:transparent"></td></tr>` : ""}<tr${i%2?' style="background:#F7F7F7"':""}>${FI_TRUCK_KEYS.map(k=>`<td${k==="출고시간"?' style="white-space:pre-line"':k==="비고"?` style="text-align:left;white-space:pre-line;min-width:220px${/※/.test(o.비고||"")?";color:#C00000":""}"`:k==="입차CODE"?' style="white-space:pre-line"':""}>${k==="출고시간" ? fiAmPmHtml(o.출고시간표 || o.출고시간 || "") : escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
@@ -22176,7 +22184,7 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
   const C0 = 2, NC = 12;   // build 387: 입차CODE 칸 추가
   let r = r0;
   const nM = R.filter(o=> /^합적/.test(o.합적)).length;
-  const t0 = ws.getCell(r, C0), tRow = r, t0txt = `🚚 배차요청서 (합적) — 총 ${T.length}대 · ${T.reduce((s,x)=>s+x.plt,0)}PLT  (합적 ${nM}대 · 1대 최대 ${FI_TRUCK_MAX}PLT · 같은 출고일 · 시간 · 도착지 + 상차 FC 같거나 근처 ${FI_NEAR_KM}km 안)`; t0.value = t0txt; t0.font = F(12,true); r++;
+  const t0 = ws.getCell(r, C0), tRow = r, t0txt = `🚚 배차요청서 (합적) — 총 ${T.length}대 · ${T.reduce((s,x)=>s+x.plt,0)}PLT  (합적 ${nM}대 · 1대 최대 ${FI_TRUCK_MAX}PLT · 대형 ${FI_LARGE_CATS.join('·')} ${FI_LARGE_TRUCK_PLT}PLT · 같은 출고일 · 시간 · 도착지 + 상차 FC 같거나 근처 ${FI_NEAR_KM}km 안)`; t0.value = t0txt; t0.font = F(12,true); r++;
   // build 394: 위 출고요청서 칸을 수식으로 — 위 표에서 FC · 입차CODE · 도착지 · Group No · PLT · 카테 · 출고일시를 고치면 아래도 같이 바뀜
   const UL = k=> { const i = FI_DISP_KEYS.indexOf(k); return i<0 ? null : fiColL(2+i); };
   const up = x=> (upRef && x && x.r && (upRef.get(x.r._src) || upRef.get(x.r))) || null;
