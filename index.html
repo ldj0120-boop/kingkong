@@ -1965,7 +1965,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 414 · 2026-12-01</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 416 · 2026-12-01</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -3583,13 +3583,13 @@ const planQty = (s,c) => num(SHIP[s] && SHIP[s][c]);
 // 가전센터(방도리)와 센터의 "직출"(창고를 안 거치는 직송 — 본사 파일엔 아예 없는 경로, 아래
 // CENTER_DIRECT_M 참고)은 본사·센터와 겹치지 않는 별도 물량이라 항상 더한다.
 // 이 함수 하나만 바꾸면 이 값을 쓰는 모든 화면(매장별 이번달 출고 현황, 공급 대비 매출, 엑셀 내보내기 등)에 자동 반영된다.
-let shipMergePolicy = "max"; // "max" | "center" | "hq" — build 150(2026-10-15): 사용자 확정으로 기본값 "큰 값 채택"
+let shipMergePolicy = "center"; // build 415(2026-12-01): 사용자 확정 — 기본값 "센터 우선"(센터 실적 있으면 센터, 없을 때만 본사 계획서). 예전: "max" | "center" | "hq" — build 150(2026-10-15): 사용자 확정으로 기본값 "큰 값 채택"
 // ★ 기본값이 바뀔 때마다(4→max, 이번에 다시 center) shipMergePolicy는 저장된 상태에 그대로 박제되어
 //   버리는데, 예전엔 이 버전 번호를 저장만 하고 실제로 비교해 넘기는 코드가 없었다(그래서 8/31에
 //   "max"로 바꿨어도 이미 저장된 브라우저는 계속 옛 값이 복원되고 있었을 것). applyStateObject에서
 //   실제로 이 값을 비교해, 저장된 버전이 지금보다 낮으면 그때만 새 기본값으로 한 번 넘긴다(그 뒤 사용자가
 //   드롭다운을 직접 바꾸면 그 선택은 정상적으로 유지된다).
-const SHIP_MERGE_DEFAULT_VERSION = 4; // 1=center 기본, 2=2026-08-31 큰 값 채택, 3=2026-09-01 center로 복귀, 4=2026-10-15 큰 값 채택 확정(사용자)
+const SHIP_MERGE_DEFAULT_VERSION = 5; // 5=2026-12-01 센터 우선(사용자, 엑셀 출고내역과 대조 결과) · 1=center 기본, 2=2026-08-31 큰 값 채택, 3=2026-09-01 center로 복귀, 4=2026-10-15 큰 값 채택 확정(사용자)
 const SHIP_MERGE_LABEL = { max:"큰 값 채택", center:"센터 출고내역서 우선", hq:"본사 출고계획서 우선" };
 function mergePick(hq, center){
   if(shipMergePolicy==="center") return center>0 ? center : hq;
@@ -4488,7 +4488,7 @@ function applyStateObject(s){
     //   새 기본값으로 넘긴다. 사용자가 드롭다운을 직접 만졌다면 그 선택을 절대 덮어쓰지 않는다.
     {
       const savedVer = (typeof s._shipMergeDefaultVer === "number") ? s._shipMergeDefaultVer : 1;
-      const defaultAtVer = { 1:"center", 2:"max", 3:"center", 4:"max" };
+      const defaultAtVer = { 1:"center", 2:"max", 3:"center", 4:"max", 5:"center" };
       const savedPolicy = (typeof s.shipMergePolicy === "string" && SHIP_MERGE_LABEL[s.shipMergePolicy]) ? s.shipMergePolicy : null;
       if(savedPolicy && (savedVer >= SHIP_MERGE_DEFAULT_VERSION || savedPolicy !== defaultAtVer[savedVer])){
         shipMergePolicy = savedPolicy; // 사용자가 직접 고른 값(또는 이미 최신 버전) — 그대로 유지
@@ -10329,7 +10329,9 @@ SUPPLY_PLAN["동김해점"] = {
   "companyTarget": 150000000
 };
 Object.keys(SUPPLY_PLAN).forEach(s=>{
-  if(typeof SUPPLY_PLAN[s].opTotal==="number" && SUPPLY_PLAN[s].opTotal>=0) STORE_MONTHLY_TARGETS[s] = SUPPLY_PLAN[s].opTotal;
+  if(s==="대소점") STORE_MONTHLY_TARGETS[s] = 0;   // build 416: 목표 0원(폐점)
+  else if(num(SUPPLY_PLAN[s].companyTarget)>0) STORE_MONTHLY_TARGETS[s] = num(SUPPLY_PLAN[s].companyTarget);   // build 415: 회사 목표 우선
+  else if(typeof SUPPLY_PLAN[s].opTotal==="number" && SUPPLY_PLAN[s].opTotal>=0) STORE_MONTHLY_TARGETS[s] = SUPPLY_PLAN[s].opTotal;
 });
 /* ★ build 280 (2026-10-30) 운영계획 = 승현 사이트 '5. 매장운영' 실시간 (사용자 결정: 승현 값 그대로 따름)
    - 승현 Supabase store_ops_param(단가·전환율·월 환산일수) · store_ops_store(회사 목표) · store_ops_plan(매장×카테고리 PLT)을
@@ -10353,7 +10355,10 @@ function opsMonthKey(ym){   // 그 달에 쓰는 승현 계획 달(없으면 nul
 function opsMonth(ym){ const k = opsMonthKey(ym); return k ? OPS_PLAN.months[k] : null; }
 function planOf(store, ym){ const M = opsMonth(ym); return opsStoreOf(M, store, ym) || SUPPLY_PLAN[store] || null; }
 function planParamsOf(ym){ const M = opsMonth(ym); if(!(M && M.params && Object.keys(M.params).length)) return SUPPLY_PLAN_PARAMS; if(M.params["사입"]) return M.params; const o = Object.assign({}, M.params); o["사입"] = SUPPLY_PLAN_PARAMS["사입"]; return o; }   // build 348: 승현 계획에 없는 "사입"(패션관광주점) 단가는 고정값
-function storeTargetOf(store, ym){ const M = opsMonth(ym); const S = opsStoreOf(M, store, ym); if(S) return S.opTotal; return STORE_MONTHLY_TARGETS[store]; }
+// build 415 (2026-12-01 사용자): 월 목표매출 = 승현 '회사 목표'(company_target). 없으면(0) 운영 목표(PLT×단가×전환율 합).
+//   운영 목표(opTotal)는 공급계획 기대매출(goalsSupplyDetail planRev)로만 계속 씀.
+const TARGET_ZERO_STORES = new Set(["대소점"]);   // build 416 (사용자 2026-12-01): 대소점 목표 0원(폐점) — 모든 달
+function storeTargetOf(store, ym){ if(TARGET_ZERO_STORES.has(store)) return 0; const M = opsMonth(ym); const S = opsStoreOf(M, store, ym); if(S) return (num(S.companyTarget)>0 ? num(S.companyTarget) : S.opTotal); return STORE_MONTHLY_TARGETS[store]; }
 function planSourceOf(store, ym){ const k = opsMonthKey(ym); return (k && opsStoreOf(OPS_PLAN.months[k], store, ym)) ? `승현 매장운영 ${k} 계획` : "사이트 고정값(운영계획 엑셀)"; }
 // 승현 표 행 → 월별 계획. rows = {params:[], stores:[], plans:[]} (Supabase 행 그대로, month 칸 포함)
 function opsPlanBuild(rows){
