@@ -1965,7 +1965,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 416 · 2026-12-01</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 417 · 2026-12-01</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21936,7 +21936,11 @@ const FI_LARGE_TRUCK_PLT = 6;
 function fiIsLarge(r){ const a = String((r&&r.type)||"").trim().toUpperCase(), b = String((r&&r.typeSub)||"").trim().toUpperCase(); return FI_LARGE_CATS.includes(a) || FI_LARGE_CATS.includes(b); }
 function fiPltW(r){ return fiIsLarge(r) ? FI_TRUCK_MAX / FI_LARGE_TRUCK_PLT : 1; }
 function fiLoad(t){ return (t.items||[]).reduce((s,x)=> s + (+x.plt||0) * fiPltW(x.r), 0); }
-function fiFits(t,u){ return fiLoad(t) + fiLoad(u) <= fiCap2(t,u) + 1e-9; }
+/* build 417 (사용자): 파주 · 의정부 가맹점 출고건은 합적 안 함 — 출고건(입차CODE)마다 단독 차. 다른 건과도, 같은 가맹점 건끼리도 안 묶음 */
+const FI_NO_MERGE_RE = /파주|의정부/;
+function fiNoMergeDest(d){ return FI_NO_MERGE_RE.test(String(d||"").replace(/\s+/g,"")); }
+function fiTruckNoMerge(t){ return fiTruckDests(t).some(fiNoMergeDest) || (t.items||[]).some(x=> fiNoMergeDest(x && x.r && x.r.dest)); }
+function fiFits(t,u){ if(fiTruckNoMerge(t) || fiTruckNoMerge(u)) return false; return fiLoad(t) + fiLoad(u) <= fiCap2(t,u) + 1e-9; }
 const FI_NEAR_KM = 30;
 const FI_AMPM_PAIRS = [["인천49","고양3"]];   // build 367: 오전/오후 나뉜 건을 같은 하차지면 서로 합적 추천하는 센터 묶음(더 넣으려면 여기)
 const FI_FC_GEO = { 고양:[37.66,126.83],김포:[37.62,126.72],인천:[37.46,126.70],부천:[37.50,126.77],시흥:[37.38,126.80],안산:[37.32,126.83],화성:[37.20,126.83],서울:[37.57,126.98],남양주:[37.64,127.22],
@@ -22214,6 +22218,7 @@ function fiTruckPlan0(rows){
       for(let i=0;i<cl.length;i++) for(let j=i+1;j<cl.length;j++){ let d = 0; for(const x of cl[i]) for(const y of cl[j]) d = Math.max(d, fiFcKm(x, y)); if(d <= FI_NEAR_KM && d < bd){ bd = d; bi = i; bj = j; } }
       if(bi < 0) break; cl[bi] = cl[bi].concat(cl[bj]).sort((a,b)=> ord0.indexOf(a)-ord0.indexOf(b)); cl.splice(bj, 1); }
     cl.sort((a,b)=> ord0.indexOf(a[0]) - ord0.indexOf(b[0]));
+    const NOM = fiNoMergeDest(g.dest);   // build 417
     const CAP = fiDestCap(g.dest);   // build 409: 수원점 · 경안점은 작은 차
     cl.forEach(fcs=>{
       // build 384 (사용자): 상차지는 입차CODE별로 물건을 분류(1PLT ~ 100PLT 넘게, 평균 9PLT). 입차CODE 하나 = 한 묶음.
@@ -22235,13 +22240,13 @@ function fiTruckPlan0(rows){
       const trucks = [];   // build 372: 같은 카테고리끼리 먼저 채움
       const put = (t, u)=>{ u.pcs.forEach(x=> t.items.push(x)); t.plt += u.plt; t.load = (t.load||0) + (u.load||0); (t._u = t._u || []).push(u); };
       units.sort((a,b)=> (b.load||0)-(a.load||0) || b.plt-a.plt || a.i-b.i).forEach(u=>{
-        let t = trucks.find(t=> t.load + (u.load||0) <= CAP && t._u[0].cat === u.cat);
+        let t = NOM ? null : trucks.find(t=> t.load + (u.load||0) <= CAP && t._u[0].cat === u.cat);   // build 417: 파주 · 의정부 = 건마다 단독
         if(!t){ t = { date:g.date, ampm:g.ampm, time:g.time, dest:g.dest, plt:0, load:0, items:[] }; trucks.push(t); }
         put(t, u);
       });
       // build 383: 같은 카테고리로 채운 뒤 빈자리 — 작은 차의 건(입차CODE 통째)을 다른 차 빈자리로 옮겨 차 한 대를 줄일 수 있으면 옮김(같은 카테고리 차 먼저)
       let moved = true;
-      while(moved && trucks.length > 1){
+      while(!NOM && moved && trucks.length > 1){
         moved = false;
         for(const s of trucks.slice().sort((a,b)=> a.plt-b.plt)){
           const others = trucks.filter(t=> t!==s), room = new Map(others.map(t=> [t, CAP - t.load])), plan = [];
