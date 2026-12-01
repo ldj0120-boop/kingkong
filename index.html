@@ -1965,7 +1965,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 417 · 2026-12-01</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 419 · 2026-12-01</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21672,6 +21672,13 @@ function fiComboDateLabel(d){ return d ? `${d}(${fiDispWeekday(d)})` : "출고�
 function fiComboSheetName(d){ return d ? `${d.slice(5)}(${fiDispWeekday(d)}) 출고` : "출고일 미정"; }
 // build 138: 행 키(화면에서 빼기용)
 function fiComboRowKey(r){ return [r.bidcode||"", r.number||"", r.fc||"", r.type||"", r.outboundDate||"", r.pallets==null?"":r.pallets].join("~"); }
+function fiComboSetDest(hid, key, val){   // build 419: 합본 표에서 하차지 바로 변경 → 그 배차 요청 기록에 저장
+  hid = +hid; val = String(val||"").trim();
+  const apply = rows=> (rows||[]).forEach(r=>{ if(fiComboRowKey(r)===key){ r.dest = val; r.destManual = true; fiDispDestChanged(r); } });
+  if(_fiDisp && _fiDisp.id===hid){ apply(_fiDisp.rows); fiDispSave(); }
+  else { const h = (FI_DISPATCH_HISTORY||[]).find(x=> x.id===hid); if(!h) return; apply(h.rows); h.updatedAt = Date.now(); fiDispPersist(); }
+  fiDispRender();
+}
 function fiComboDelRow(hid, key){   // build 141: 합본 화면에서만 뺀다(기록 유지)
   hid = +hid; const h = (_fiCombo.hide = _fiCombo.hide || {});
   h[hid] = Array.from(new Set((h[hid]||[]).concat(key)));
@@ -21692,7 +21699,7 @@ function fiComboTextAll(C){
 function fiComboTableHtml(C, rs){
   const cols = fiDispCols(rs);
   return `<div class="fi-xprev"><table><thead><tr><th style="width:28px"></th>${cols.hdr.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>
-    ${fiDispSheetRows(rs).map((o,i)=>`<tr><td style="padding:0 2px"><button class="act fi-mini fi-del" style="padding:1px 6px" data-combo-del="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="합본 화면에서 이 행 빼기 (기록은 그대로)">✕</button></td>${cols.keys.map(k=>`<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    ${fiDispSheetRows(rs).map((o,i)=>`<tr><td style="padding:0 2px"><button class="act fi-mini fi-del" style="padding:1px 6px" data-combo-del="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="합본 화면에서 이 행 빼기 (기록은 그대로)">✕</button></td>${cols.keys.map(k=> k==="도착지" ? `<td style="white-space:nowrap"><select class="fi-cdest" data-combo-dest="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="하차지 바꾸기 — 배차 요청 기록에도 저장" style="font-size:14px;max-width:210px">${fiDispDestOptions(rs[i])}</select></td>` : `<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function fiComboRender(){
   const el = document.getElementById("fiDispCombo"); if(!el) return;
@@ -21940,7 +21947,9 @@ function fiLoad(t){ return (t.items||[]).reduce((s,x)=> s + (+x.plt||0) * fiPltW
 const FI_NO_MERGE_RE = /파주|의정부/;
 function fiNoMergeDest(d){ return FI_NO_MERGE_RE.test(String(d||"").replace(/\s+/g,"")); }
 function fiTruckNoMerge(t){ return fiTruckDests(t).some(fiNoMergeDest) || (t.items||[]).some(x=> fiNoMergeDest(x && x.r && x.r.dest)); }
-function fiFits(t,u){ if(fiTruckNoMerge(t) || fiTruckNoMerge(u)) return false; return fiLoad(t) + fiLoad(u) <= fiCap2(t,u) + 1e-9; }
+function fiTruckDestSet(t){ const s = new Set(fiTruckDests(t).map(d=> String(d||"").trim()).filter(Boolean)); (t.items||[]).forEach(x=>{ const d = String((x && x.r && x.r.dest)||"").trim(); if(d) s.add(d); }); if(t.dest) s.add(String(t.dest).trim()); return s; }
+function fiFits(t,u){ if(fiTruckNoMerge(t) || fiTruckNoMerge(u)){ const a = fiTruckDestSet(t), b = fiTruckDestSet(u); const all = new Set([...a, ...b]); if(all.size !== 1) return false; }   // build 418: 파주 · 의정부 = 같은 가맹점끼리만 합적
+  return fiLoad(t) + fiLoad(u) <= fiCap2(t,u) + 1e-9; }
 const FI_NEAR_KM = 30;
 const FI_AMPM_PAIRS = [["인천49","고양3"]];   // build 367: 오전/오후 나뉜 건을 같은 하차지면 서로 합적 추천하는 센터 묶음(더 넣으려면 여기)
 const FI_FC_GEO = { 고양:[37.66,126.83],김포:[37.62,126.72],인천:[37.46,126.70],부천:[37.50,126.77],시흥:[37.38,126.80],안산:[37.32,126.83],화성:[37.20,126.83],서울:[37.57,126.98],남양주:[37.64,127.22],
@@ -22218,7 +22227,7 @@ function fiTruckPlan0(rows){
       for(let i=0;i<cl.length;i++) for(let j=i+1;j<cl.length;j++){ let d = 0; for(const x of cl[i]) for(const y of cl[j]) d = Math.max(d, fiFcKm(x, y)); if(d <= FI_NEAR_KM && d < bd){ bd = d; bi = i; bj = j; } }
       if(bi < 0) break; cl[bi] = cl[bi].concat(cl[bj]).sort((a,b)=> ord0.indexOf(a)-ord0.indexOf(b)); cl.splice(bj, 1); }
     cl.sort((a,b)=> ord0.indexOf(a[0]) - ord0.indexOf(b[0]));
-    const NOM = fiNoMergeDest(g.dest);   // build 417
+    const NOM = false;   // build 418: 같은 가맹점 건끼리는 18PLT 안에서 합적(g = 하차지 하나)
     const CAP = fiDestCap(g.dest);   // build 409: 수원점 · 경안점은 작은 차
     cl.forEach(fcs=>{
       // build 384 (사용자): 상차지는 입차CODE별로 물건을 분류(1PLT ~ 100PLT 넘게, 평균 9PLT). 입차CODE 하나 = 한 묶음.
@@ -29012,6 +29021,7 @@ function wireFixedDispatch(){
     setTimeout(()=>{ box.querySelectorAll(`#fiDispHistory input[data-hday-of="${CSS.escape(cb.dataset.hdayChk)}"]`).forEach(x=> x.checked = want); fiHistSyncSel(); }, 0); }, true);
   box.addEventListener("change", e=>{ const t = e.target;   // build 137: 합본 날짜 · 포함 체크
     if(t.id==="fiComboDate"){ _fiCombo.date = t.value; fiComboRender(); }
+    else if(t.dataset && t.dataset.comboDest!=null){ const j = t.dataset.comboDest.indexOf("|"); fiComboSetDest(t.dataset.comboDest.slice(0,j), t.dataset.comboDest.slice(j+1), t.value); }   // build 419
     else if(t.dataset && t.dataset.hdayAll!=null){ box.querySelectorAll(`input[data-hday-of="${CSS.escape(t.dataset.hdayAll)}"]`).forEach(x=> x.checked = t.checked); fiHistSyncSel(); }   // build 148
     else if(t.dataset && t.dataset.hall!=null){ box.querySelectorAll("#fiDispHistory input[data-hsel]").forEach(x=> x.checked = t.checked); fiHistSyncSel(); }   // build 157
     else if(t.dataset && t.dataset.hsel!=null){ fiHistSyncSel(); }
