@@ -1248,7 +1248,18 @@
   .g-more-hi>summary{font-size:16.5px;font-weight:800;letter-spacing:.01em;color:var(--amber);padding:9px 14px;border:1px solid var(--line);border-left:5px solid var(--amber);border-radius:8px;background:rgba(245,178,17,.08);}
   .g-more-hi>summary:hover{background:rgba(245,178,17,.18);}
   .g-more-hi[open]>summary{margin-bottom:8px;}
-  .pt-tbl tr.pt-sep td{background:var(--panel2);color:var(--muted2);font-size:12.5px;font-weight:700;text-align:left;border-top:2px solid var(--line);}
+  /* build 414: 월별 추이 표 아래쪽 — 합계(직영) · 가맹·센터·기타 정리 (tfoot 굵은 선 없이) */
+  .pt-tbl tbody.pt-tail td{background:var(--panel)!important;border-top:0;}
+  .pt-tbl tbody.pt-tail tr.pt-tot td{font-weight:800;color:var(--text);background:var(--foot)!important;}
+  .pt-tbl tbody.pt-tail tr.pt-tot:first-child td{border-top:2px solid var(--line);}
+  .pt-tbl tbody.pt-tail tr.pt-avg td{font-weight:600;color:var(--muted2);}
+  .pt-tbl .pt-note{font-size:12px;font-weight:500;color:var(--muted2);margin-left:4px;}
+  .pt-tbl tbody.pt-tail tr.pt-sep td{position:static;box-shadow:none;background:transparent!important;color:var(--muted2);font-size:13px;font-weight:800;text-align:left;padding:18px 12px 6px;border-bottom:1px solid var(--line);}
+  .pt-tbl tbody.pt-tail tr.pt-sep td span{font-weight:500;font-size:12px;margin-left:6px;}
+  .pt-tbl tbody.pt-tail tr.pt-oth td{font-weight:400;color:var(--muted2);}
+  .pt-tbl tbody.pt-tail tr.pt-oth td:first-child{color:var(--text);}
+  .pt-tbl tbody.pt-tail tr.pt-sub td{font-weight:700;color:var(--text);border-top:1px solid var(--line);}
+  .pt-tbl tbody.pt-tail tr.pt-cin td{font-size:13px;color:var(--muted2);border-top:1px dashed var(--line);}
   td.kk-cat0 .num{color:var(--red);font-weight:800;font-size:15px;}
   .xlc-tbl td.bad{color:var(--red);font-weight:700;} .xlc-tbl td.ok{color:var(--green);}
   /* ★ 표마다 자기만의 스크롤 박스 (17차)
@@ -1954,7 +1965,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 413 · 2026-12-01</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 414 · 2026-12-01</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -14563,10 +14574,10 @@ function goalsRender10Body(ctx){
   const tv = (m,st)=> Math.round(tvRaw(m,st));
   // build 413: 서비스솔루션 · 가맹점 · 물류센터는 매장 합계에서 분리(아래 따로)
   const _ptDirect = pStores.filter(st=>!isNonDirectStore(st)), _ptOther = pStores.filter(st=>isNonDirectStore(st));
-  const _ptRow = st=>{
+  const _ptRow = (st, cls)=>{
     const cur = tv(pm,st), prv = pPrev ? tv(pPrev,st) : null;
     const d = prv==null ? null : cur-prv, dp = (prv>0) ? (cur/prv-1)*100 : null;
-    return `<tr><td>${escHtml(st)}</td>${pMonths.map(m=>`<td${m===pm?' style="font-weight:700;color:var(--text)"':' class="mu"'}>${tv(m,st).toLocaleString()}</td>`).join("")}
+    return `<tr${typeof cls==="string"?` class="${cls}"`:""}><td>${escHtml(st)}</td>${pMonths.map(m=>`<td${m===pm?' style="font-weight:700;color:var(--text)"':' class="mu"'}>${tv(m,st).toLocaleString()}</td>`).join("")}
       <td class="${d==null?'mu':d>0?'up':d<0?'dn':'mu'}">${d==null?'-':(d>0?'+':'')+d.toLocaleString()}</td>
       <td class="${dp==null?'mu':dp>0?'up':dp<0?'dn':'mu'}">${dp==null?'-':(dp>0?'+':'')+dp.toFixed(0)+'%'}</td></tr>`;
   };
@@ -14575,12 +14586,12 @@ function goalsRender10Body(ctx){
   const _tm = m=> Math.round(_ptDirect.reduce((a,st)=>a+tvRaw(m,st),0));
   const _tmO = m=> Math.round(_ptOther.reduce((a,st)=>a+tvRaw(m,st),0));
   const _cin = m=> Math.round(Object.values((XL_CENTER_IN_M||{})[m]||{}).reduce((a,v)=>a+num(v),0));
-  const _ptOtherFoot = (_ptOther.length ? `<tr class="pt-sep"><td colspan="${pMonths.length+3}">가맹·센터·기타 — 매장 합계에서 제외</td></tr>` + _ptSort(_ptOther).map(_ptRow).join("")
-      + `<tr><td>가맹·센터·기타 소계</td>${pMonths.map(m=>`<td class="mu">${_tmO(m).toLocaleString()}</td>`).join("")}<td></td><td></td></tr>` : "")
-    + (pMonths.some(m=>_cin(m)) ? `<tr><td title="${escHtml("출고현황 엑셀 낙찰건 중 하차지가 물류센터(진천·이천 등)인 직출 입고 PLT — 입고일자 기준 · 기저귀/분유 택배 제외. 매장 합계에 안 더함(센터에서 매장으로 나갈 때 본사 출고로 다시 잡힘)")}">물류센터 직출 입고 (엑셀 · 합계 제외)</td>${pMonths.map(m=>`<td class="mu">${_cin(m)?_cin(m).toLocaleString():"·"}</td>`).join("")}<td></td><td></td></tr>` : "");
+  const _ptOtherFoot = (_ptOther.length ? `<tr class="pt-sep"><td colspan="${pMonths.length+3}">가맹·센터·기타 <span>매장 합계에서 제외</span></td></tr>` + _ptSort(_ptOther).map(st=>_ptRow(st,"pt-oth")).join("")
+      + `<tr class="pt-sub"><td>소계</td>${pMonths.map(m=>`<td class="mu">${_tmO(m).toLocaleString()}</td>`).join("")}<td></td><td></td></tr>` : "")
+    + (pMonths.some(m=>_cin(m)) ? `<tr class="pt-cin"><td title="${escHtml("출고현황 엑셀 낙찰건 중 하차지가 물류센터(진천·이천 등)인 직출 입고 PLT — 입고일자 기준 · 기저귀/분유 택배 제외. 매장 합계에 안 더함(센터에서 매장으로 나갈 때 본사 출고로 다시 잡힘)")}">물류센터 직출 입고 <span class="pt-note">엑셀 · 합계 제외</span></td>${pMonths.map(m=>`<td class="mu">${_cin(m)?_cin(m).toLocaleString():"·"}</td>`).join("")}<td></td><td></td></tr>` : "");
   const _tc = _tm(pm), _tp = pPrev ? _tm(pPrev) : null, _td = _tp==null?null:_tc-_tp, _tdp = _tp>0 ? (_tc/_tp-1)*100 : null;
-  const tFoot = `<tfoot><tr><td>합계 (직영 매장)</td>${pMonths.map(m=>`<td>${_tm(m).toLocaleString()}</td>`).join("")}<td class="${_td==null?'mu':_td>0?'up':_td<0?'dn':'mu'}">${_td==null?'-':(_td>0?'+':'')+_td.toLocaleString()}</td><td class="${_tdp==null?'mu':_tdp>0?'up':_tdp<0?'dn':'mu'}">${_tdp==null?'-':(_tdp>0?'+':'')+_tdp.toFixed(0)+'%'}</td></tr>
-    <tr><td>매장 평균 (${_ptDirect.length}곳)</td>${pMonths.map(m=>`<td class="mu">${(_tm(m)/(_ptDirect.length||1)).toFixed(1)}</td>`).join("")}<td></td><td></td></tr>${_ptOtherFoot}</tfoot>`;
+  const tFoot = `<tbody class="pt-tail"><tr class="pt-tot"><td>합계 <span class="pt-note">직영 매장</span></td>${pMonths.map(m=>`<td>${_tm(m).toLocaleString()}</td>`).join("")}<td class="${_td==null?'mu':_td>0?'up':_td<0?'dn':'mu'}">${_td==null?'-':(_td>0?'+':'')+_td.toLocaleString()}</td><td class="${_tdp==null?'mu':_tdp>0?'up':_tdp<0?'dn':'mu'}">${_tdp==null?'-':(_tdp>0?'+':'')+_tdp.toFixed(0)+'%'}</td></tr>
+    <tr class="pt-tot pt-avg"><td>매장 평균 <span class="pt-note">${_ptDirect.length}곳</span></td>${pMonths.map(m=>`<td class="mu">${(_tm(m)/(_ptDirect.length||1)).toFixed(1)}</td>`).join("")}<td></td><td></td></tr>${_ptOtherFoot}</tbody>`;
   const pltTrendBlock = pStores.length ? `
     <div class="g-tbl-title" style="margin-top:22px">매장별 공급 PLT 월별 추이 (${pMonths.map(m=>ctx.mLbl(m)).join(" → ")})</div>
     <div class="pq-legend"><span>기준 달(${ctx.mLbl(pm)}) 공급 많은 순</span>${pm===ctx.curMonth?`<span>${ctx.mLbl(pm)}은 ${ctx.daysInMonth}일 중 ${ctx.elapsedDays}일 진행</span>`:""}${freshMissing?`<span style="color:var(--amber)">${ctx.mLbl(pm)} 신선 파일이 없어 모든 달을 신선 제외로 비교</span>`:""}</div>
