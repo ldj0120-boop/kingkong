@@ -1965,7 +1965,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 420 · 2026-12-01</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 421 · 2026-12-01</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2456,7 +2456,7 @@
         <button class="act kk-merge" id="lsmOpen" style="font-weight:700" title="요약본 합본 — 합칠 NO를 넣고 요약본 · 원본 · 이미지를 여러 개 놓으면 F열 금액으로 한 요약본 엑셀">🧩 요약본 합본</button>
         <span class="kk-sep"></span>
         <button class="act primary kk-alldl" data-all-dl="1" style="font-weight:700" title="전체 출고요청서 다운로드 — ④ 배차요청 & 직출 분배표에 넣은 배차 요청 전부(고정인수 · 일반 리퀴 · 임박식품)를 출고일자별 시트로 한 파일에">⬇ 전체 출고요청서</button>
-        <button class="act fi-mini fi-del kk-reset" data-reset="all" title="이 탭 전체 초기화 — ①~④에 올린 원본 · 입력칸 · 화면 결과를 모두 지웁니다 (각 기록은 그대로)">↺ 전체 초기화</button>
+        <button class="act fi-mini fi-del kk-reset" data-reset="all" title="이 탭 전체 초기화 — ①~④에 올린 원본 · 입력칸 · 화면 결과를 모두 지우고, 낙찰파일 기록 · 분배 히스토리 · 배차 요청 기록까지 삭제합니다">↺ 전체 초기화</button>
       </div>
       <div class="kk-row kk-row2">
         <span class="kk-q"><i>2</i>순서대로</span>
@@ -28866,6 +28866,16 @@ async function fiDispFromFile(f){
   }catch(e){ if(st) st.textContent = "⚠ " + (e && e.message || e); }
 }
 /* build 139: 초기화 — 올려 둔(출력 대기 중인) 원본 · 입력칸 · 화면 결과 지우기. 각 기록(히스토리)은 그대로, ⑥ "전체 초기화"만 배차 요청 기록까지 삭제 */
+// build 421: 낙찰파일 기록(일반 리퀴 · 임박식품 · FC파손/데드우드 · 이벤트) · 분배 히스토리 · 배차 요청 기록 전부 삭제 — 각 목록의 '전체 삭제'와 같은 처리
+function fiWipeAllHistory(){
+  const ids = a=> (a||[]).map(h=> h.id);
+  try{ (LIQ_HISTORY||[]).forEach(h=>{ try{ idbSet("liq_file_"+h.id, null).catch(()=>{}); }catch(_){} }); LIQ_HISTORY = []; liqPersist(); liqRender(); }catch(e){ console.error(e); }
+  try{ (EOS_HISTORY||[]).forEach(h=> (h.files||[]).forEach(f=>{ try{ idbSet(`eos_file_${h.id}_${f.lot}`, null).catch(()=>{}); }catch(_){} })); EOS_HISTORY = []; eosPersist(); eosRender(); }catch(e){ console.error(e); }
+  try{ (FD_HISTORY||[]).forEach(h=>{ try{ idbSet(`fd_file_${h.id}`, null).catch(()=>{}); }catch(_){} }); FD_HISTORY = []; fdPersist(); fdRender(); }catch(e){ console.error(e); }
+  try{ (EVB_HISTORY||[]).forEach(h=>{ try{ idbSet(`evb_file_${h.id}`, null).catch(()=>{}); }catch(_){} }); EVB_HISTORY = []; evbPersist(); evbRender(); }catch(e){ console.error(e); }
+  try{ const a = ids(FIXED_INTAKE_HISTORY); if(a.length) fiHistDeleteIds(a); }catch(e){ console.error(e); }
+  try{ const a = ids(FI_DISPATCH_HISTORY); if(a.length) fiDispDeleteIds(a); }catch(e){ console.error(e); }
+}
 function fiResetCard(k){
   if(k==="kd"){ try{ _kdFile = null; _kdCur = null; const st = document.getElementById("kdStatus"); if(st) st.textContent = ""; kdRender(); }catch(_){} return; }   // build 214
   const clr = id=>{ const e = document.getElementById(id); if(e) e.textContent = ""; };
@@ -28908,8 +28918,12 @@ document.addEventListener("click", e=>{
   const k = b.dataset.reset;
   const name = { ls:"① 요약본 생성기 · 정기비딩", liq:"② 낙찰파일 생성기 · 정기비딩", es:"① 요약본 생성기 · 임박식품", eos:"② 낙찰파일 생성기 · 임박식품", fds:"① 요약본 생성기 · FC파손/데드우드", evs:"① 요약본 생성기 · 이벤트 경매", evb:"② 낙찰파일 생성기 · 이벤트 경매", frs:"① 신선 리퀴데이션 리스트", fd:"② 낙찰파일 생성기 · FC파손/데드우드", kd:"③ 매장 분배표", fi:"② 낙찰파일 생성기 · 고정인수", disp:"④ 배차요청 & 직출 분배표" }[k];
   if(k==="all"){
-    if(!confirm("①~④에 올린 원본 파일 · 입력한 LOT · 화면 결과를 모두 지울까요?\n(낙찰파일 기록 · 분배 히스토리 · 배차 요청 기록은 그대로 남습니다)")) return;
-    ["ls","liq","es","eos","fds","fd","evs","evb","frs","kd","fi","disp"].forEach(fiResetCard); if(typeof flash==="function") flash("초기화 완료 ✓", "업로드 자료"); return;
+    // build 421: 전체 초기화 = 기록(낙찰파일 · 분배 히스토리 · 배차 요청)까지 모두 삭제
+    const nH = (LIQ_HISTORY||[]).length + (EOS_HISTORY||[]).length + (FD_HISTORY||[]).length + (EVB_HISTORY||[]).length, nF = (FIXED_INTAKE_HISTORY||[]).length, nD = (FI_DISPATCH_HISTORY||[]).length;
+    if(!confirm(`①~④ 전체 초기화할까요?\n올린 원본 파일 · 입력한 LOT · 화면 결과와 함께\n낙찰파일 기록 ${nH}개 · 분배 히스토리 ${nF}개 · 배차 요청 기록 ${nD}개를 모두 삭제합니다.\n되돌릴 수 없습니다.`)) return;
+    ["ls","liq","es","eos","fds","fd","evs","evb","frs","kd","fi","disp"].forEach(k=>{ try{ fiResetCard(k); }catch(e){ console.error(e); } });
+    try{ fiWipeAllHistory(); }catch(e){ console.error(e); }
+    if(typeof flash==="function") flash("전체 초기화 완료 ✓ (기록 포함)", "업로드 자료"); return;
   }
   if(k==="dispAll"){
     const n = (FI_DISPATCH_HISTORY||[]).length;
