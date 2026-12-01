@@ -1243,6 +1243,14 @@
   .g-store-more>summary::-webkit-details-marker{display:none;}
   .g-store-more>summary::before{content:"▸ ";}
   .g-store-more[open]>summary::before{content:"▾ ";}
+  /* build 413: 펼치기 제목 크게 · 강조 */
+  .g-more-hi{border-top:0;padding-top:4px;}
+  .g-more-hi>summary{font-size:16.5px;font-weight:800;letter-spacing:.01em;color:var(--amber);padding:9px 14px;border:1px solid var(--line);border-left:5px solid var(--amber);border-radius:8px;background:rgba(245,178,17,.08);}
+  .g-more-hi>summary:hover{background:rgba(245,178,17,.18);}
+  .g-more-hi[open]>summary{margin-bottom:8px;}
+  .pt-tbl tr.pt-sep td{background:var(--panel2);color:var(--muted2);font-size:12.5px;font-weight:700;text-align:left;border-top:2px solid var(--line);}
+  td.kk-cat0 .num{color:var(--red);font-weight:800;font-size:15px;}
+  .xlc-tbl td.bad{color:var(--red);font-weight:700;} .xlc-tbl td.ok{color:var(--green);}
   /* ★ 표마다 자기만의 스크롤 박스 (17차)
      예전에는 한 카드 안의 표 3개(03 시트)가 같은 스크롤 영역을 공유해서, 앞 표의 고정 머리글이
      뒤 표 위에 떠 있고 합계행이 다른 표를 덮었다. 표마다 박스를 나누면 sticky 가 자기 표 안에만
@@ -1946,7 +1954,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 412 · 2026-11-30</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 413 · 2026-12-01</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2982,7 +2990,7 @@ function resolveSalesStoreName(raw){
 let CATEGORIES = ["XLA","XLB","XLC","XLE","XLG","임박","생산재고","대형가전","대형가구","FC파손"];
 const ORIGINAL_CAT_COUNT = CATEGORIES.length;
 // 출고 입력 카테고리 -> 재고표(AGG_HDR) 열 인덱스. 출고 입력 패널의 "재고 N (별도 집계)" 참고값이 올바른 열을 보게 한다.
-const SHIP_STOCK_IDX = { "XLA":0, "XLB":1, "XLC":2, "XLE":3, "XLG":4, "임박":5, "생산재고":6, "대형가전":9, "대형가구":8, "FC파손":14 };
+const SHIP_STOCK_IDX = { "XLA":0, "XLB":1, "XLC":2, "XLE":3, "XLG":4, "임박":5, "생산재고":6, "대형가전":9, "대형가구":8, "FC파손":14, "데드우드":11, "사입":12, "생수/탄산수":17 };   // build 413: 생수/탄산수(18번째 열) 등 AGG_HDR와 1:1
 const CATEGORY_ALIASES = { "임박식품":"임박", "XLW(대형가전)":"대형가전", "생산대형가전":"생산재고", "FC 파손":"FC파손", "GS(하리보)":"GS" };
 let CATEGORY_ORIGIN = {}; // 표시명 -> {raw, source} (별칭으로 흡수됐거나 자동 추가된 경우만 기록)
 let SHIP_CAT_MAP = {}; // 출고내역서 CATE 원문(어떤 규칙에도 안 걸리는 완전히 새로운 문구) -> 사용자가 고른 카테고리. 한 번 물어보면 저장되어 다음부터 자동 적용된다.
@@ -3016,6 +3024,7 @@ function originTitle(cat, origin){
 // 어떤 규칙에도 안 걸리면 원문 그대로 새 카테고리로 자동 추가되어(ensureCategory) 데이터 손실 없이 눈에 띄게 남는다.
 const CATE_RULES = [
   [/^XLA/, "XLA"], [/^XLB/, "XLB"], [/^XLC/, "XLC"], [/^XLE/, "XLE"],
+  [/^XX0/, "생수/탄산수"], // build 413: 출고현황 엑셀 낙찰건 카테 "XX0"(물&탄산수)
   [/^XLS/, "생수/탄산수"], // 사용자 지정: XLS 출고건(물/탄산수)은 별도 카테고리로 분리
   [/^XLK/, "대형가전"], // 방도리(가전센터) 출고내역서 전용 표기 — 사용자 지정: XLK=대형가전
   [/^XLG.*생산/, "생산재고"], [/^XLG/, "XLG"],
@@ -3051,7 +3060,7 @@ const CATE_RULES = [
   // 접미사 없는 순수 "서비스솔루션"은 원래대로 별도 카테고리 유지.
   [/^서비스솔루션[\s_]*[A-Z]$/, "대형가전"],
   [/서비스솔루션/, "서비스솔루션"], [/데드우드/, "데드우드"], [/더스트레/, "더스트레이"],
-  [/하우저/, "하우저"], [/GS/, "GS"],
+  [/하우저/, "하우저"], [/^GS(?![A-Z0-9])|하리보/i, "GS"], // build 413: /GS/는 문구 어디든 GS가 들어가면 잡아 오분류 → 맨 앞 GS(하리보)만
   // "브랜드/행사명 + N월" 표기(롯데사입 6월·자연나무몰 사입 7월과 같은 계열) — 사용자 확인(2026-08-31): 사입 건 맞음.
   [/칼라파타르|롯데패션/, "사입"],
   // ★ "전산추적불가"는 카테고리가 아니라 꼬리표다 — 맨 마지막에 둔다. (2026-08-27 14차)
@@ -3238,46 +3247,55 @@ const STOCK_HDR_MATCH = [
 ];
 
 /* ============ 데이터 (첨부 "주차별 점별 PLT현황" 마지막 시트에서 추출 / 이후 재업로드로 대체) ============ */
-// 각 배열 = 값 17칸(AGG_HDR 순서) + 비고(memo) 1칸. 파일에 없는 뒤 5곳은 빈 값으로 유지.
-let STORES = ["광주점","경안점","남양주점","기흥점","김포점","대소점","수원점","아산점","안중점","양주점","원주점","이천점","인천점","천안점","청주점","충주점","평택점","김해점","동김해점","용인점","동탄점","패션관광주점","제주서귀포점","서비스솔루션","이천센터","제주점","방도리센터","의정부가맹점","파주가맹점","파주가맹점2"];
+// 각 배열 = 값 18칸(AGG_HDR 순서, 17번=생수/탄산수) + 비고(memo) 1칸(18번 = STOCK[STOCK_COLS]).
+// build 413: 예전 시드는 18칸이라 비고가 생수/탄산수 칸(17번)에 들어가 있었다 → 19칸으로 고침 + 저장 상태도 stockNormalizeMemo로 바로잡음.
+let STORES = ["광주점","경안점","남양주점","기흥점","김포점","대소점","수원점","아산점","안중점","양주점","원주점","이천점","인천점","천안점","청주점","충주점","평택점","김해점","동김해점","용인점","동탄점","패션관광주점","제주서귀포점","서비스솔루션","이천센터","제주점","방도리센터","의정부가맹점","파주가맹점","파주가맹점2","진천센터"];
 // build 348 (2026-11-19 사용자): "신광주점"·"신광주점패션관"은 없는 매장 → 목록에서 삭제, 남은 데이터는 "패션관광주점"으로 통합(gjMergeIntoFashion).
 //   앞으로 출고내역서·매출 등 자료의 "광주점"·"신광주점" 표기 = 전부 "패션관광주점"(광주점 폐점일 2026-08-23 이후 날짜만 — 그 전 광주점 실적은 그대로).
 //   매장 목록은 ㄱ~ㅎ 순(sortStoresKo).
+// build 413: 예전 18칸 배열(비고가 17번=생수/탄산수 칸에 있음) → 값 18 + 비고 1로 바로잡음
+function stockNormalizeMemo(st){
+  Object.keys(st||{}).forEach(k=>{ const a = st[k]; if(!Array.isArray(a)) return;
+    if(a.length===STOCK_COLS && typeof a[STOCK_COLS-1]==="string" && a[STOCK_COLS-1].trim() && !isFinite(+a[STOCK_COLS-1])){ a.push(a[STOCK_COLS-1]); a[STOCK_COLS-1] = null; }
+    while(a.length < STOCK_COLS+1) a.push(null); });
+  return st;
+}
 function sortStoresKo(){ try{ STORES.sort((a,b)=> String(a).localeCompare(String(b), "ko")); }catch(_){} }
 sortStoresKo();
 // 파일에 없는 뒤쪽 매장들은 수동 유지 매장. "패션관광주점"은 광주점 바로 옆이지만 별도 운영되는 독립 매장이라 광주점과 합쳐지지 않고 매출·출고 모두 별도 집계된다(기흥점/기흥 패션관과 같은 구조).
 // "의정부가맹점"·"파주가맹점"·"파주가맹점2"는 킹콩백화점 직영이 아닌 가맹점이라 매출(매출현황)에는 잡히지 않지만, 출고내역서의 출고 수량은 매장 목록에 없어 누락되지 않도록 계속 카운트한다.
 let STOCK = {
-"광주점":[5,0,3,3,4,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"경안점":[7,6,5,6,4,null,null,null,null,null,null,null,null,null,null,null,26,null],
-"남양주점":[2,0,7,1,1,null,null,null,6,null,1,null,null,null,null,8,null,null],
-"기흥점":[36,10,16,11,6,null,null,5,null,null,5,null,0,2,null,70,null,"창고 보관 팔레트 공간 없음\n야적시 다음주내내 비예정 \n기흥패션관에 보낼 c6파레트 있음"],
-"김포점":[3,0,5,6,null,null,1,1,1,null,null,1,2,null,null,20,null,null],
-"대소점":[3,0,9,2,null,null,null,11,2,null,null,null,null,3,null,117,null,null],
-"수원점":[4,4,7,3,2,null,null,4,null,null,5,null,2,null,null,0,4,"입고장-8PLT 있음/창고-17PLT/야적-2PLT"],
-"아산점":[7,0,7,9,null,null,null,null,null,null,1,null,null,null,null,null,null,"현재  창고및 야적이 불가합니다"],
-"안중점":[17,19,13,8,6,0,null,9,26,null,null,null,null,2,null,0,24,"대형가구는 밖에 야적"],
-"양주점":[null,0,0,0,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"원주점":[0,4,6,0,3,0,0,0,59,0,0,0,0,14,null,0,22,"야적:대형PLT"],
-"이천점":[12,9,16,4,1,null,3,null,10,1,null,null,1,null,null,20,null,null],
-"인천점":[1,8,13,15,2,null,null,6,34,0,null,7,6,null,null,50,10,null],
-"천안점":[9,0,5,4,null,null,null,null,3,null,1,null,null,25,null,10,0,"기타상품 : 겨울가전/겨울패션"],
-"청주점":[19,0,0,1,18,null,null,null,33,1,11,null,null,null,null,1,33,"야적 PLT 전량 대형가구"],
-"충주점":[null,8,6,0,null,null,null,23,46,null,null,null,null,1,null,null,null,null],
-"평택점":[24,8,10,0,null,null,null,null,null,1,null,null,null,null,null,32,11,null],
-"김해점":[172,33,37,11,13,21,3,11,0,0,0,0,0,null,null,0,0,null],
-"동김해점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"용인점":[23,5,2,5,6,null,null,null,15,4,null,8,null,null,null,null,20,"대형가구 7 / 쇼파 8/ 대형티비 4/ XLC 부족입니다"],
-"동탄점":[null,0,0,0,null,null,null,null,9,null,16,null,null,null,null,25,null,"20일부터 일주일동안 비예고있음 \n직출이 아니면 차주로 미뤘으면 함.\n야적에따른 물건 손상예상 (구 기흥 패션관)"],
-"패션관광주점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"제주서귀포점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"서비스솔루션":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"이천센터":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"제주점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"방도리센터":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"의정부가맹점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"파주가맹점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-"파주가맹점2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+"광주점":[5,0,3,3,4,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"경안점":[7,6,5,6,4,null,null,null,null,null,null,null,null,null,null,null,26,null,null],
+"남양주점":[2,0,7,1,1,null,null,null,6,null,1,null,null,null,null,8,null,null,null],
+"기흥점":[36,10,16,11,6,null,null,5,null,null,5,null,0,2,null,70,null,null,"창고 보관 팔레트 공간 없음\n야적시 다음주내내 비예정 \n기흥패션관에 보낼 c6파레트 있음"],
+"김포점":[3,0,5,6,null,null,1,1,1,null,null,1,2,null,null,20,null,null,null],
+"대소점":[3,0,9,2,null,null,null,11,2,null,null,null,null,3,null,117,null,null,null],
+"수원점":[4,4,7,3,2,null,null,4,null,null,5,null,2,null,null,0,4,null,"입고장-8PLT 있음/창고-17PLT/야적-2PLT"],
+"아산점":[7,0,7,9,null,null,null,null,null,null,1,null,null,null,null,null,null,null,"현재  창고및 야적이 불가합니다"],
+"안중점":[17,19,13,8,6,0,null,9,26,null,null,null,null,2,null,0,24,null,"대형가구는 밖에 야적"],
+"양주점":[null,0,0,0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"원주점":[0,4,6,0,3,0,0,0,59,0,0,0,0,14,null,0,22,null,"야적:대형PLT"],
+"이천점":[12,9,16,4,1,null,3,null,10,1,null,null,1,null,null,20,null,null,null],
+"인천점":[1,8,13,15,2,null,null,6,34,0,null,7,6,null,null,50,10,null,null],
+"천안점":[9,0,5,4,null,null,null,null,3,null,1,null,null,25,null,10,0,null,"기타상품 : 겨울가전/겨울패션"],
+"청주점":[19,0,0,1,18,null,null,null,33,1,11,null,null,null,null,1,33,null,"야적 PLT 전량 대형가구"],
+"충주점":[null,8,6,0,null,null,null,23,46,null,null,null,null,1,null,null,null,null,null],
+"평택점":[24,8,10,0,null,null,null,null,null,1,null,null,null,null,null,32,11,null,null],
+"김해점":[172,33,37,11,13,21,3,11,0,0,0,0,0,null,null,0,0,null,null],
+"동김해점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"용인점":[23,5,2,5,6,null,null,null,15,4,null,8,null,null,null,null,20,null,"대형가구 7 / 쇼파 8/ 대형티비 4/ XLC 부족입니다"],
+"동탄점":[null,0,0,0,null,null,null,null,9,null,16,null,null,null,null,25,null,null,"20일부터 일주일동안 비예고있음 \n직출이 아니면 차주로 미뤘으면 함.\n야적에따른 물건 손상예상 (구 기흥 패션관)"],
+"패션관광주점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"제주서귀포점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"서비스솔루션":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"이천센터":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"제주점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"방도리센터":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"의정부가맹점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"파주가맹점":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"파주가맹점2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+"진천센터":[null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
 };
 
 /* ================= 상태 ================= */
@@ -3325,12 +3343,31 @@ let shipScope = "all"; // "all"=모든 달 합계 | "YYYY-MM"=그 달만
 // 날짜 맵 병합: incoming에 들어있는 "달"의 기존 날짜를 전부 지우고 새 날짜로 교체(같은 달 재업로드 = 그 달 교체).
 // CENTER_DIRECT_M(월별 직출)을 날짜 맵 두 개에서 다시 만든다. 날짜 데이터가 하나도 없는 달
 // (build 62 이전에 저장돼 원본 재계산이 아직 안 된 달)은 기존 월 값을 그대로 둔다.
+/* build 413: "킹콩백화점_출고현황" 엑셀(낙찰건 · 출고내역 시트)
+   - 직출(낙찰건)은 '입고일자' 달로 귀속(낙찰일자 아님). 입고일자 미정 · 기저귀/분유(택배) 줄은 매장 합계에서 뺀다.
+   - 하차지가 물류센터(이천·진천 등)인 줄은 매장이 아니라 XL_CENTER_IN_M에 따로(매장 합계 제외). ㈜서비스솔루션은 '서비스솔루션'(가맹·센터·기타).
+   - 사이트에 본사/센터 출고 자료가 있는 달만, 엑셀 마지막 입고일까지는 엑셀 직출 하나만 쓴다(센터 직출 파일과 같은 건 이중 합산 차단). */
+let XL_DIRECT_D = {};      // 입고일자 YYYY-MM-DD -> 매장 -> {cat: PLT}
+let XL_CENTER_IN_M = {};   // YYYY-MM -> 센터 -> PLT
+let XL_EXCL_M = {};        // YYYY-MM -> {미정: PLT(낙찰일 달), 택배: PLT}
+let XL_HQ_M = {};          // YYYY-MM -> 매장 -> {리퀴|가전/디지털|사입: PLT} (엑셀 출고내역 = 본사 출고)
+let XL_STATUS_INFO = null; // {file, at, maxDirect, months, unmatched}
+function xlDirectMonths(){
+  const site = new Set([...Object.keys(HQ_M||{}), ...Object.keys(CENTER_M||{})]);
+  return Array.from(new Set(Object.keys(XL_DIRECT_D||{}).map(d=>d.slice(0,7)))).filter(m=> m>="2026-01" && site.has(m)).sort();
+}
 function rebuildCenterDirectM(){
-  const dates = new Set([...Object.keys(DIRECT_MAIN_D||{}), ...Object.keys(DIRECT_FILE_D||{})]);
+  const xlMax = (XL_STATUS_INFO && XL_STATUS_INFO.maxDirect) || "";
+  const xlM = new Set(xlDirectMonths());
+  const useXl = d => xlM.has(d.slice(0,7)) && d <= xlMax;
+  const dates = new Set([...Object.keys(DIRECT_MAIN_D||{}), ...Object.keys(DIRECT_FILE_D||{}), ...Object.keys(XL_DIRECT_D||{}).filter(useXl)]);
   if(!dates.size) return;
   const out = {};
+  xlM.forEach(m=>{ out[m] = {}; });
   dates.forEach(d=>{
-    const src = (DIRECT_FILE_D && DIRECT_FILE_D[d]) ? DIRECT_FILE_D[d] : (DIRECT_MAIN_D[d] || {});
+    const src = useXl(d) ? (XL_DIRECT_D[d] || {})
+      : (xlM.has(d.slice(0,7)) && d <= xlMax) ? {}
+      : (DIRECT_FILE_D && DIRECT_FILE_D[d]) ? DIRECT_FILE_D[d] : ((DIRECT_MAIN_D||{})[d] || {});
     const m = d.slice(0,7);
     if(!out[m]) out[m] = {};
     Object.keys(src).forEach(st=>{
@@ -3339,6 +3376,66 @@ function rebuildCenterDirectM(){
     });
   });
   Object.keys(out).forEach(m=>{ CENTER_DIRECT_M[m] = out[m]; });
+}
+const XL_CENTER_RE = /센터$|^방도리|콜드체인$/;
+function isXlStatusWorkbook(wb){ return !!(wb && wb.SheetNames && wb.SheetNames.includes("낙찰건") && wb.SheetNames.includes("출고내역")); }
+function xlDateKey(v){
+  if(v==null || v==="") return null;
+  const p2 = n=> String(n).padStart(2,"0");
+  if(v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${p2(v.getMonth()+1)}-${p2(v.getDate())}`;
+  if(typeof v==="number" && v>20000 && v<80000){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${p2(d.m)}-${p2(d.d)}` : null; }
+  const m = String(v).trim().match(/^(\d{4})[-./]?(\d{1,2})[-./]?(\d{1,2})/);
+  return m ? `${m[1]}-${p2(m[2])}-${p2(m[3])}` : null;
+}
+function xlCateOf(code, name){
+  const c = String(code||"").trim();
+  if(/^XX0$/i.test(c) || /물\s*&\s*탄산수/.test(String(name||""))) return "생수/탄산수";
+  if(/기저귀|분유|^XLD/i.test(c)) return "기저귀_분유";
+  return classifyShipCategory(c) || c || "기타";
+}
+function parseXlStatusWorkbook(wb){
+  const aoa = n => XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true, defval:null});
+  const hdrAt = (rows, need) => rows.findIndex(r=> r && need.every(h=> r.some(x=> String(x||"").replace(/\s+/g,"")===h)));
+  const col = (r, h) => r.findIndex(x=> String(x||"").replace(/\s+/g,"")===h);
+  const out = { direct:{}, centerIn:{}, excl:{}, hq:{}, unmatched:{}, maxDirect:"", nRows:0 };
+  const stOf = raw=>{ const t = String(raw||"").trim(); if(!t) return null; const r = resolveShipmentStoreName(t) || t; return r; };
+  // 낙찰건
+  { const R = aoa("낙찰건"); const h = hdrAt(R, ["입고일자","하차지","PLT수량"]);
+    if(h>=0){ const H = R[h], cI = col(H,"입고일자"), cB = col(H,"낙찰일자"), cN = col(H,"낙찰명"), cD = col(H,"하차지"), cQ = col(H,"PLT수량"), cC = col(H,"카테");
+      for(let i=h+1;i<R.length;i++){ const r = R[i]; if(!r) continue; const q = num(r[cQ]); if(!q) continue;
+        const d = xlDateKey(r[cI]), bid = xlDateKey(cB>=0 ? r[cB] : null);
+        const cat = xlCateOf(cC>=0 ? r[cC] : "", cN>=0 ? r[cN] : "");
+        if(!d){ const bm = bid ? bid.slice(0,7) : ""; if(bm>="2026-01"){ const e = out.excl[bm] || (out.excl[bm] = {}); e["미정"] = (e["미정"]||0) + q; } continue; }
+        if(d < "2026-01-01") continue;
+        const m = d.slice(0,7); out.nRows++;
+        if(cat==="기저귀_분유"){ const e = out.excl[m] || (out.excl[m] = {}); e["택배"] = (e["택배"]||0) + q; continue; }
+        const raw = String(r[cD]||"").trim(), st = stOf(raw);
+        if(!st) continue;
+        if(!STORES.includes(st) || XL_CENTER_RE.test(st)){
+          if(XL_CENTER_RE.test(st) || XL_CENTER_RE.test(raw)){ if(STORES.includes(st) && !/센터$/.test(st)){} const c = out.centerIn[m] || (out.centerIn[m] = {}); c[st] = (c[st]||0) + q; continue; }
+          out.unmatched[raw] = (out.unmatched[raw]||0) + q; continue;
+        }
+        const D = out.direct[d] || (out.direct[d] = {}); const S = D[st] || (D[st] = {}); S[cat] = (S[cat]||0) + q;
+        if(d > out.maxDirect) out.maxDirect = d;
+      } } }
+  // 출고내역(본사 출고)
+  { const R = aoa("출고내역"); const h = hdrAt(R, ["출고일자","출고지","출고PLT수량"]);
+    if(h>=0){ const H = R[h], cD = col(H,"출고일자"), cS = col(H,"출고지"), cQ = col(H,"출고PLT수량"), cK = col(H,"분류");
+      for(let i=h+1;i<R.length;i++){ const r = R[i]; if(!r) continue; const d = xlDateKey(r[cD]); if(!d || d < "2026-01-01") continue;
+        const q = num(r[cQ]); if(!q) continue; const st = stOf(r[cS]); if(!st) continue;
+        const m = d.slice(0,7), k = String((cK>=0 && r[cK]) || "리퀴").trim();
+        const M = out.hq[m] || (out.hq[m] = {}); const S = M[st] || (M[st] = {}); S[k] = (S[k]||0) + q; } } }
+  return out;
+}
+function xlStatusApply(r, file){
+  XL_DIRECT_D = r.direct; XL_CENTER_IN_M = r.centerIn; XL_EXCL_M = r.excl; XL_HQ_M = r.hq;
+  XL_STATUS_INFO = { file: String((file && file.name) || ""), at: new Date().toISOString(), maxDirect: r.maxDirect,
+    months: Array.from(new Set([...Object.keys(r.hq), ...Object.keys(r.direct).map(d=>d.slice(0,7))])).sort(), unmatched: r.unmatched };
+  Object.values(r.direct).forEach(D=> Object.values(D).forEach(cc=> Object.keys(cc).forEach(c=>{ if(!CATEGORIES.includes(c)) ensureCategory(c, "출고현황 엑셀 낙찰건"); })));
+  rebuildCenterDirectM();
+  afterChange();
+  const um = Object.keys(r.unmatched||{});
+  showNotice(`출고현황 엑셀 반영 — 엑셀 보유 ${XL_STATUS_INFO.months[0]||"-"} ~ ${XL_STATUS_INFO.months.slice(-1)[0]||"-"} · 직출(입고일 기준)은 사이트 출고 자료가 있는 달(${xlDirectMonths().join(", ")||"없음"})에 ${r.maxDirect}까지 적용${um.length?` · 매장 못 찾은 하차지: ${um.join(", ")}`:""}`);
 }
 // 직출건 파일의 일별 총량은 센터 본 파일에 그 날짜가 없을 때만 추가한다(본 파일 날짜 = 창고+직출 전체라 더 완전).
 function mergeSupplyDaysMissingOnly(existing, incoming){
@@ -3489,7 +3586,7 @@ function mergePick(hq, center){
   return Math.max(hq, center);
 }
 const _mv = (mp,m,s,c)=>{ const a=mp[m]; if(!a)return 0; const b=a[s]; if(!b)return 0; return num(b[c]); };
-const actualQty = (s,c) => {
+const actualQtyRaw = (s,c) => {   // build 413: 반올림 없는 값(합계는 이 값으로 더하고 출력 때 1회만 반올림)
   const months = shipMonths();
   let base = 0;
   if(months.length){
@@ -3513,8 +3610,9 @@ const actualQty = (s,c) => {
     if(shipScope==="all"){ months.forEach(m=> lotte += _mv(LOTTE_M,m,s,c)); }
     else { lotte = _mv(LOTTE_M,shipScope,s,c); }
   }
-  return Math.round((base + fresh + lotte)*10)/10;   // build 150: 정수 반올림 → 소수 1자리(다른 화면의 diagQty와 같은 값: 신선 36.7이 37로 보이던 차이 제거)
+  return base + fresh + lotte;
 };
+const actualQty = (s,c) => Math.round(actualQtyRaw(s,c)*10)/10;   // build 150: 소수 1자리 · build 413: 칸 표시용
 // 2026-09-23 build 60: "이번달 출고완료 수량"을 특정 달(월) 목록으로 직접 고정해서 구한다.
 // actualQty()는 전역 shipScope(다른 화면의 "출고 스코프" 드롭다운, 기본값 "전체 기간")를 그대로
 // 따르는데, 03 전사 카테고리 벤치마크(goalsCategoryEfficiency)의 "PLT당 매출"은 매출액 쪽만
@@ -3576,10 +3674,11 @@ const NON_PLT_CATS = ["수박"];
 const isPltCat = c => !NON_PLT_CATS.includes(c);
 // build 150: 매장 목록에 함께 들어 있는 직영 매장이 아닌 출고지(센터·가맹점·서비스솔루션) — 목록에서 따로 묶는다
 const isNonDirectStore = s => /센터$|가맹점\d*$|^서비스솔루션$/.test(String(s||""));
-const storeShipTotal = s => CATEGORIES.reduce((a,c)=>a+(isPltCat(c)?planQty(s,c)+actualQty(s,c):0),0);
+const storeShipTotalRaw = s => CATEGORIES.reduce((a,c)=>a+(isPltCat(c)?planQty(s,c)+actualQtyRaw(s,c):0),0);
+const storeShipTotal = s => Math.round(storeShipTotalRaw(s)*10)/10;
 // 이번달 출고(=출고완료) 합계. 출고예정을 수동 입력하는 중에도 값이 안 바뀌므로, 매장 목록 정렬 기준으로 쓰면 순서가 튀지 않는다.
-const storeActualTotal = s => CATEGORIES.reduce((a,c)=>a+(isPltCat(c)?actualQty(s,c):0),0);
-const grandTotal = () => Math.round(STORES.reduce((a,s)=>a+storeShipTotal(s),0)*10)/10;
+const storeActualTotal = s => Math.round(CATEGORIES.reduce((a,c)=>a+(isPltCat(c)?actualQtyRaw(s,c):0),0)*10)/10;
+const grandTotal = () => Math.round(STORES.reduce((a,s)=>a+storeShipTotalRaw(s),0)*10)/10;
 
 /* ================= 마지막 자료 상태 저장/복원 (localStorage) ================= */
 const STORAGE_KEY = "plt_shipment_state_v2"; // 재고 열 스키마 변경(마지막 시트 기준·17열)으로 키 상향
@@ -3932,7 +4031,7 @@ function buildStateObject(){
   return {
       PARSE_LOGIC_VERSION, _parseVerBySrc, shipMergePolicy, _shipMergeDefaultVer: SHIP_MERGE_DEFAULT_VERSION,
       STORES, STOCK, CATEGORIES, CATEGORY_ORIGIN, SHIP, ACTUAL,
-      HQ_ACTUAL, APPLIANCE_ACTUAL, CENTER_DIRECT_ACTUAL, FRESH_ACTUAL, CENTER_M, HQ_M, APPLIANCE_M, CENTER_DIRECT_M, DIRECT_MAIN_D, DIRECT_FILE_D, CENTER_D, HQ_D, APPLIANCE_D, DAY_SRC, UNMATCHED_WHERE, FRESH_M, FRESH_LIVE_D, FRESH_SUMMARY_M, LOTTE_M, shipScope, HQ_SUPPLY_HISTORY, APPLIANCE_SUPPLY_HISTORY, unmatchedHQStores, unmatchedApplianceStores,
+      HQ_ACTUAL, APPLIANCE_ACTUAL, CENTER_DIRECT_ACTUAL, FRESH_ACTUAL, CENTER_M, HQ_M, APPLIANCE_M, CENTER_DIRECT_M, DIRECT_MAIN_D, DIRECT_FILE_D, XL_DIRECT_D, XL_CENTER_IN_M, XL_EXCL_M, XL_HQ_M, XL_STATUS_INFO, CENTER_D, HQ_D, APPLIANCE_D, DAY_SRC, UNMATCHED_WHERE, FRESH_M, FRESH_LIVE_D, FRESH_SUMMARY_M, LOTTE_M, shipScope, HQ_SUPPLY_HISTORY, APPLIANCE_SUPPLY_HISTORY, unmatchedHQStores, unmatchedApplianceStores,
       selected, SUPPLY_HISTORY, STOCK_HISTORY, unmatchedActualStores,
       SALES, SALES_HISTORY, STORE_SALES_HISTORY, unmatchedSalesStores, selectedSalesDate, periodA, periodB, periodMode, periodCmpMonth, periodBStart, periodBEnd, periodStore, SALES_CAT_MAP, SHIP_CAT_MAP, SPECIAL_DAYS, goalsScope, selectedSalesMonth, FIXED_INTAKE_HISTORY, FI_ELIG, FI_SETTINGS_SAVED, FI_DISPATCH_HISTORY, selectedMonthlyStore, IMPROVE_DECISIONS: (typeof IMPROVE_DECISIONS!=="undefined" && IMPROVE_DECISIONS) || {}, IMPROVE_REQUESTS: (typeof IMPROVE_REQUESTS!=="undefined" && IMPROVE_REQUESTS) || [], STAR_ACK: (typeof STAR_ACK!=="undefined" && STAR_ACK) || {}, FI_DISP_DEL_IDS: fiDispDelList(), salesViewMode, EVENTS_COMMON, EVENTS_STORE, PLT_LIVE_META, PLT_DAILY, OPS_PLAN, COST_LIVE, SUPPLY_AMT, ASK_LEARN, ASK_FAILLOG, ASK_CL_CFG, PROCESSED_FILES, CENTER_STOCK: (typeof CENTER_STOCK!=="undefined" ? CENTER_STOCK : null),
       basedateIdx: (typeof basedateEl!=="undefined" && basedateEl.value!=="") ? +basedateEl.value : STOCK_HISTORY.length-1
@@ -4113,7 +4212,7 @@ function applyFreshSeedB95(){
    · 매장별 매출현황(청구금액)에 '포스' 열이 없으면(평소 내려받는 양식) 같은 날 상품별 매출현황의 동김해점(POS3) 실매출액만큼
      김해점에서 떼어 동김해점으로 옮긴다(posSplitFix). 10/08~10/28은 사용자가 준 '김해점 분류' 파일 값(POS_SPLIT_SEED_B262)으로 정확히 나눈다.
    · 다음에 또 POS로 나눌 매장이 생기면 SALES_POS_SPLIT에 한 줄, 새 매장은 ADDED_STORES에 한 줄만 넣으면 된다. */
-const ADDED_STORES = [ { name:"동김해점", after:"김해점" } ];
+const ADDED_STORES = [ { name:"동김해점", after:"김해점" }, { name:"진천센터", after:"이천센터" } ];   // build 413: 진천센터(가맹·센터·기타 묶음)
 function ensureAddedStores(){
   ADDED_STORES.forEach(a=>{
     const cur = STORES.indexOf(a.name), anc = STORES.indexOf(a.after);
@@ -4121,7 +4220,7 @@ function ensureAddedStores(){
       if(cur>=0) STORES.splice(cur, 1);
       const i = STORES.indexOf(a.after); if(i>=0) STORES.splice(i+1, 0, a.name); else STORES.push(a.name);
     }
-    if(STOCK && !STOCK[a.name]) STOCK[a.name] = new Array(18).fill(null);
+    if(STOCK && !STOCK[a.name]) STOCK[a.name] = new Array(STOCK_COLS+1).fill(null);   // build 413: 값 18 + 비고 1
     if(SHIP && !SHIP[a.name]) SHIP[a.name] = freshCatMap();
     if(ACTUAL && !ACTUAL[a.name]) ACTUAL[a.name] = freshCatMap();
   });
@@ -4311,7 +4410,7 @@ function applyStateObject(s){
     if(!s || !Array.isArray(s.STORES) || !s.STORES.length) return null;
     try{ unpackSalesCat(s); }catch(_){}   // build 291: 서버에서 받은 짧은 형식 [수량,금액] → {qty,amount}
     STORES = s.STORES;
-    STOCK = s.STOCK || {};
+    STOCK = s.STOCK || {}; try{ stockNormalizeMemo(STOCK); }catch(_){}
     if(Array.isArray(s.CATEGORIES) && s.CATEGORIES.length) CATEGORIES = s.CATEGORIES;
     CATEGORY_ORIGIN = s.CATEGORY_ORIGIN || {};
     SHIP = s.SHIP || {};
@@ -4392,6 +4491,7 @@ function applyStateObject(s){
     CENTER_DIRECT_M = (s.CENTER_DIRECT_M && typeof s.CENTER_DIRECT_M==="object") ? s.CENTER_DIRECT_M : {};
     DIRECT_MAIN_D = (s.DIRECT_MAIN_D && typeof s.DIRECT_MAIN_D==="object") ? s.DIRECT_MAIN_D : {};
     DIRECT_FILE_D = (s.DIRECT_FILE_D && typeof s.DIRECT_FILE_D==="object") ? s.DIRECT_FILE_D : {};
+    { const _ob = v => (v && typeof v==="object") ? v : {}; XL_DIRECT_D = _ob(s.XL_DIRECT_D); XL_CENTER_IN_M = _ob(s.XL_CENTER_IN_M); XL_EXCL_M = _ob(s.XL_EXCL_M); XL_HQ_M = _ob(s.XL_HQ_M); XL_STATUS_INFO = s.XL_STATUS_INFO || null; }   // build 413
     // build 71
     const _o = v => (v && typeof v==="object") ? v : {};
     CENTER_D = _o(s.CENTER_D); HQ_D = _o(s.HQ_D); APPLIANCE_D = _o(s.APPLIANCE_D);
@@ -5096,7 +5196,7 @@ function applyStockSnapshot(idx){
   STORES.forEach(s=>{ if(!merged.includes(s)) merged.push(s); });
   STORES = merged;
   try{ ensureAddedStores(); }catch(_){}   // build 264
-  STOCK = Object.assign({}, STOCK, snap.stock);
+  STOCK = Object.assign({}, STOCK, snap.stock); try{ stockNormalizeMemo(STOCK); }catch(_){}
   STORES.forEach(s=>{ if(!SHIP[s]) SHIP[s]=freshCatMap(); if(!ACTUAL[s]) ACTUAL[s]=freshCatMap(); });
   if(!STORES.includes(selected)) selected = STORES[0];
   afterChange();
@@ -5346,7 +5446,7 @@ function renderShipAgg(){
   body += "</tbody>";
   let foot = "<tfoot><tr><td>합계</td>", grand=0;
   CATEGORIES.forEach(cat=>{
-    let sum=0; STORES.forEach(s=>sum+=planQty(s,cat)+actualQty(s,cat));
+    let sum=0; STORES.forEach(s=>sum+=planQty(s,cat)+actualQtyRaw(s,cat));
     sum = Math.round(sum*10)/10;
     if(isPltCat(cat)) grand += sum;
     foot += `<td>${sum||''}</td>`;
@@ -5571,7 +5671,7 @@ function shipStoreCatChartHtml(){
   body += "</tbody>";
   let foot = "<tfoot><tr><td>합계</td>", grand=0;
   cats.forEach(cat=>{
-    let sum=0; stores.forEach(s=>sum+=actualQty(s,cat));
+    let sum=0; stores.forEach(s=>sum+=actualQtyRaw(s,cat));
     if(isPltCat(cat)) grand += sum;
     foot += `<td>${sum>0.05?r1(sum).toLocaleString():''}</td>`;
   });
@@ -5676,7 +5776,10 @@ function renderSalesMonthlyCore(){
   // 매장별 월 매출: 청구금액이 있으면 그 달, 없으면 실매출액(카테고리 파일)로 대체
   const storeMonth = {}; const storeMonthSrc = {};
   months.forEach(m=>{ const best = monthStoreTotalsCat(m); storeMonth[m]=best.map; storeMonthSrc[m]=best.source; });
-  const allStores = STORES.filter(s=> months.some(m=>(storeMonth[m][s]||0)>0));
+  // build 413: 카테고리 조건일 때 그 카테고리 매출이 0인 매장도 같이 표시(그 달 전체 매출이 있는 매장만 · 0은 빨간 굵은 글씨)
+  const _ovrM = {}; if(monthlyCatOn()) months.forEach(m=>{ try{ _ovrM[m] = (monthStoreTotals(m)||{}).map || {}; }catch(_){ _ovrM[m] = {}; } });
+  const _catZero = (m,s)=> monthlyCatOn() && !((storeMonth[m][s]||0)>0) && ((_ovrM[m]||{})[s]||0)>0;
+  const allStores = STORES.filter(s=> months.some(m=>(storeMonth[m][s]||0)>0 || _catZero(m,s)));
   const storeGrand = s => months.reduce((a,m)=>a+(storeMonth[m][s]||0),0);
   allStores.sort((a,b)=>storeGrand(b)-storeGrand(a));
   if(typeof kkMonSort==="undefined" || (kkMonSort.col && kkMonSort.col!=="__acc__" && !months.includes(kkMonSort.col))) kkMonSort = { col:null, dir:1 };
@@ -5741,7 +5844,7 @@ function renderSalesMonthlyCore(){
     return `<th class="kk-msort${cls?" "+cls:""}${on?" on":""}" data-msort="${key}" title="누르면 ${on&&kkMonSort.dir>0?"작은":"큰"} 순으로 줄 세우기">${lab}${ar}</th>`; };
   let A = storeSel + `<table${(monthlyCatOn()||kkMonSort.col)?' class="kk-keep"':''}><thead><tr><th class="kk-msort" data-msort="" title="누르면 기본 순서(${monthlyCatOn()?"마지막 달 "+escHtml(selectedMonthlyCat)+" 매출 큰 순":"매출 큰 순"})">매장</th>${months.map(m=>msTh(m, mlabel(m))).join("")}${msTh("__acc__","누적","total-col")}</tr></thead><tbody>`;
   rowsStores.forEach(s=>{
-    A += `<tr><td class="kk-mstore" data-mstore="${escHtml(s)}" style="cursor:pointer" title="${selectedMonthlyStore==="__all__"?"누르면 이 매장 월별 매출 막대그래프":"누르면 전체 매장으로"}"><u style="text-decoration-color:var(--line);text-underline-offset:3px">${s}</u>${storeNameTag(s)}</td>${months.map(m=>{const v=storeMonth[m][s]||0;const sb=storeStateBadge(s,m);const sbTag=(sb&&sb!=="폐점"&&sb!=="미오픈")?`<div style="font-size:11px;color:${/^폐점/.test(sb)?'var(--red)':'var(--muted2)'};">${escHtml(sb)}</div>`:'';return `<td><span class="num">${v?Math.round(v).toLocaleString():''}</span>${v?cellDeltas(m,v,(mm)=>storeMonth[mm][s]||0,s):''}${sbTag}</td>`;}).join("")}<td class="total-col kk-acc" data-tip="${escHtml(kkAccTip(s, mm=>storeMonth[mm][s]||0))}"><span class="num">${Math.round(storeGrand(s)).toLocaleString()}</span></td></tr>`;
+    A += `<tr><td class="kk-mstore" data-mstore="${escHtml(s)}" style="cursor:pointer" title="${selectedMonthlyStore==="__all__"?"누르면 이 매장 월별 매출 막대그래프":"누르면 전체 매장으로"}"><u style="text-decoration-color:var(--line);text-underline-offset:3px">${s}</u>${storeNameTag(s)}</td>${months.map(m=>{const v=storeMonth[m][s]||0;const sb=storeStateBadge(s,m);const sbTag=(sb&&sb!=="폐점"&&sb!=="미오픈")?`<div style="font-size:11px;color:${/^폐점/.test(sb)?'var(--red)':'var(--muted2)'};">${escHtml(sb)}</div>`:'';return `<td${_catZero(m,s)?' class="kk-cat0" title="이 달 전체 매출은 있는데 이 카테고리 매출 0원"':''}><span class="num">${v?Math.round(v).toLocaleString():(_catZero(m,s)?'0':'')}</span>${v?cellDeltas(m,v,(mm)=>storeMonth[mm][s]||0,s):''}${sbTag}</td>`;}).join("")}<td class="total-col kk-acc" data-tip="${escHtml(kkAccTip(s, mm=>storeMonth[mm][s]||0))}"><span class="num">${Math.round(storeGrand(s)).toLocaleString()}</span></td></tr>`;
   });
   const curM = selectedSalesDate ? selectedSalesDate.slice(0,7) : months[months.length-1];   // build 323: 옛 월별 막대 합침 — 합계 칸 = 그 달 일평균 · 누르면 그 달로 이동
   const mDays = m => { try{ return salesMonthSummary(m, selectedMonthlyStore).days||0; }catch(_){ return 0; } };
@@ -8215,7 +8318,7 @@ function handleStockFile(file){
       STORES.forEach(s=>{ if(!merged.includes(s)) merged.push(s); });
       STORES = merged;
       try{ ensureAddedStores(); }catch(_){}   // build 264
-      STOCK = Object.assign({}, STOCK, last.stock);
+      STOCK = Object.assign({}, STOCK, last.stock); try{ stockNormalizeMemo(STOCK); }catch(_){}
       SHIP = {};
       STORES.forEach(s => { SHIP[s] = freshCatMap(); if(!ACTUAL[s]) ACTUAL[s] = freshCatMap(); });
       selected = STORES[0];
@@ -8760,6 +8863,7 @@ function handleActualFile(file){
     try{
       const data = new Uint8Array(ev.target.result);
       const wb = XLSX.read(data, {type:"array"});
+      if(isXlStatusWorkbook(wb)){ xlStatusApply(parseXlStatusWorkbook(wb), file); return; }   // build 413: 킹콩백화점_출고현황 엑셀
       const proceed = await ensureShipCategoriesResolved(wb);
       if(!proceed){ showNotice("업로드를 취소했습니다. 새 카테고리를 확정하지 않아 출고완료 데이터를 반영하지 않았습니다."); return; }
       const beforeCats = CATEGORIES.length;
@@ -13733,6 +13837,35 @@ function diagCacheKey(ctx){
           Object.keys(HQ_M).length, ctx.scopeMonths.join(","), shipMergePolicy].join("|");
 }
 // 한 매장·한 카테고리의 그 달 출고 PLT (본사↔센터 판정 + 가전센터 + 센터직출 + 신선 + 롯데제타)
+/* build 413: 출고현황 엑셀 ↔ 사이트 매장 출고 PLT 대조 (그 달) — 반올림은 표 출력 때 1회
+   엑셀 '출고내역'(= 출고현황(본사출고+직출) 시트)은 매장으로 간 직출(낙찰건)까지 이미 포함한 합계다. 그래서 엑셀 합 = 출고내역,
+   그중 직출 = 낙찰건(입고일자 기준)으로 보여 주고, 사이트 합 = 본사↔센터 판정값 + 가전 + 직출(신선·롯데 제외)과 비교한다. */
+function xlCmpHtml(m, ctx){
+  if(!XL_STATUS_INFO) return "";
+  const hqX = st=> Object.values(((XL_HQ_M||{})[m]||{})[st]||{}).reduce((a,v)=>a+num(v),0);
+  const dX = {}; Object.keys(XL_DIRECT_D||{}).forEach(d=>{ if(d.slice(0,7)!==m) return; Object.keys(XL_DIRECT_D[d]).forEach(st=>{ dX[st] = (dX[st]||0) + Object.values(XL_DIRECT_D[d][st]).reduce((a,v)=>a+num(v),0); }); });
+  const siteHq = st=>{ const cs = new Set(); [HQ_M,CENTER_M,APPLIANCE_M].forEach(M=> Object.keys(((M[m]||{})[st])||{}).forEach(c=>cs.add(c)));
+    let v = 0; cs.forEach(c=>{ if(!isPltCat(c)) return; v += mergePick(_mv(HQ_M,m,st,c), _mv(CENTER_M,m,st,c)) + _mv(APPLIANCE_M,m,st,c); }); return v; };
+  const siteD = st=> Object.keys(((CENTER_DIRECT_M[m]||{})[st])||{}).reduce((a,c)=> a + (isPltCat(c) ? _mv(CENTER_DIRECT_M,m,st,c) : 0), 0);
+  const all = Array.from(new Set([...Object.keys((XL_HQ_M||{})[m]||{}), ...Object.keys(dX), ...Object.keys(HQ_M[m]||{}), ...Object.keys(CENTER_M[m]||{}), ...Object.keys(CENTER_DIRECT_M[m]||{})])).filter(st=> hqX(st)||dX[st]||siteHq(st)||siteD(st));
+  if(!all.length) return "";
+  const R = st=>{ const nd = isNonDirectStore(st); return { st, x: nd ? (dX[st]||0) + hqX(st) : hqX(st), xd: dX[st]||0, b: siteHq(st), d: siteD(st) }; };
+  const rows = all.map(R), dir = rows.filter(r=>!isNonDirectStore(r.st)).sort((p,q)=>q.x-p.x), oth = rows.filter(r=>isNonDirectStore(r.st));
+  const f = v=> Math.round(v).toLocaleString(), df = v=>{ const x = Math.round(v); return x===0 ? `<td class="ok">0</td>` : `<td class="bad">${x>0?"+":""}${x.toLocaleString()}</td>`; };
+  const tr = r=> `<tr><td>${escHtml(r.st)}</td><td><b>${f(r.x)}</b></td><td class="mu">${f(r.xd)}</td><td>${f(r.b)}</td><td>${f(r.d)}</td><td><b>${f(r.b+r.d)}</b></td>${df(r.b+r.d-r.x)}</tr>`;
+  const T = (rs,st)=>({ st, x:rs.reduce((a,r)=>a+r.x,0), xd:rs.reduce((a,r)=>a+r.xd,0), b:rs.reduce((a,r)=>a+r.b,0), d:rs.reduce((a,r)=>a+r.d,0) });
+  const cin = (XL_CENTER_IN_M||{})[m]||{}, ex = (XL_EXCL_M||{})[m]||{};
+  const xlMs = (XL_STATUS_INFO.months||[]).filter(x=>x>="2026-01");
+  const siteMs = Array.from(new Set([...Object.keys(HQ_M||{}), ...Object.keys(CENTER_M||{})])).sort();
+  const lbl = (ctx && ctx.mLbl) ? ctx.mLbl(m) : m;
+  const body = `<div class="pq-legend"><span>엑셀(${escHtml(XL_STATUS_INFO.file||"")}) 보유 ${xlMs[0]||"-"} ~ ${xlMs.slice(-1)[0]||"-"} · 사이트 본사/센터 자료 ${siteMs[0]||"-"} ~ ${siteMs.slice(-1)[0]||"-"}</span>
+      <span>엑셀 합 = '출고내역'(본사출고, 매장 직출 포함) · 그중 직출 = 낙찰건 입고일자 기준 · 사이트 합 = 본사↔센터 판정값 + 가전 + 직출 (신선·롯데 제외)</span>
+      <span>직출 제외: 입고일자 미정 ${f(ex["미정"]||0)} · 기저귀/분유(택배) ${f(ex["택배"]||0)} PLT</span>
+      <span>물류센터 하차(매장 합계 제외): ${Object.keys(cin).map(k=>`${escHtml(k)} ${f(cin[k])}`).join(" · ")||"없음"}</span></div>
+    <div class="tblbox agg-scroll"><table class="g-tbl xlc-tbl"><thead><tr><th>매장</th><th>엑셀 합</th><th>그중 직출</th><th>사이트 본사·센터</th><th>사이트 직출</th><th>사이트 합</th><th>차 (사이트−엑셀)</th></tr></thead>
+    <tbody>${dir.map(tr).join("")}</tbody><tfoot>${tr(T(dir,"합계 (직영 매장)"))}${oth.length?`<tr class="pt-sep"><td colspan="7">가맹·센터·기타 — 매장 합계에서 제외 (엑셀 합 = 직출)</td></tr>`+oth.map(tr).join("")+tr(T(oth,"가맹·센터·기타 소계")):""}</tfoot></table></div>`;
+  return kkLazyDet('class="g-store-more g-more-hi" style="margin-top:12px"', `<summary>출고현황 엑셀 대조 — ${escHtml(lbl)} 매장별 출고 PLT (엑셀 출고내역 vs 사이트)</summary>`, body);
+}
 function diagQty(s, c, m){
   return mergePick(_mv(HQ_M,m,s,c), _mv(CENTER_M,m,s,c))
        + _mv(APPLIANCE_M,m,s,c) + _mv(CENTER_DIRECT_M,m,s,c)
@@ -14298,7 +14431,7 @@ function goalsRender10Body(ctx){
     STORES.forEach(st=>{ cs.forEach(c=>{ const v = diagQty(st,c,m); if(v>0){ (qM[m][st] = qM[m][st]||{})[c] = v; } }); }); });
   const q = (m,st,c)=> Math.round(((qM[m]||{})[st]||{})[c]||0);
   const qSt = (m,st)=> Math.round(Object.values((qM[m]||{})[st]||{}).reduce((a,v)=>a+v,0));
-  const qCat = (m,c)=> STORES.reduce((a,st)=>a+q(m,st,c),0);
+  const qCat = (m,c)=> Math.round(STORES.reduce((a,st)=>a+((((qM[m]||{})[st]||{})[c])||0),0));   // build 413: 반올림 1회
   // build 74: 사용자 요청 — "매장 카테고리별 목표 공급 수량 대비 현재 공급 PLT로 알아볼 수 있게".
   //   칸 = 실제 공급 PLT / 월 목표 PLT(공급계획) + 달성률. 색은 경과일 기준 페이스(진행 중인 달은 목표를 경과일 비례로 잘라 비교).
   const pStores = STORES.filter(st=> qSt(pm,st)>0 || (pPrev && qSt(pPrev,st)>0)).sort((a,b)=> qSt(pm,b)-qSt(pm,a));
@@ -14401,7 +14534,7 @@ function goalsRender10Body(ctx){
       ${_outSum>0?`<tr><td>계획 외 <span class="pq-sub">참고</span></td><td class="n">-</td><td class="n">${fmt1(_outSum)}</td><td class="n">-</td><td></td><td></td><td class="chips" style="color:var(--muted2)">${escHtml(_outE.map(([c,v])=>c+' '+Math.round(v)).join(' · '))} — 목표 없음 · 달성률 미반영</td></tr>`:""}</tfoot>
     </table></div>${srcNote}` : "";
   const pltQtyTable = D.rows.length ? `
-    ${kkLazyDet('class="g-store-more" style="margin-top:14px"', '<summary>매장 × 카테고리 상세표 — 목표 · 매장재고 · 이번달 공급 · 달성 (펼치기)</summary>', `
+    ${kkLazyDet('class="g-store-more g-more-hi" style="margin-top:14px"', '<summary>매장 × 카테고리 상세표 — 목표 · 매장재고 · 이번달 공급 · 달성 (펼치기)</summary>', `
     <div class="g-tbl-title" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <span>매장별 × 카테고리별 공급 PLT — 목표(공급계획) 대비 ${ctx.mLbl(pm)} 실제 공급</span>
     </div>
@@ -14426,26 +14559,37 @@ function goalsRender10Body(ctx){
   }).join("");
   // build 76: 월별 추이를 문장 목록 → 표로(매장 × 월 + 전월 대비). 이번 달 신선 파일이 없으면 모든 달을 신선 제외로 맞춰 비교.
   const freshSt = (m,st)=> Object.keys(((FRESH_M||{})[m]||{})[st]||{}).reduce((a,c)=>a+_mv(FRESH_M,m,st,c),0);
-  const tv = (m,st)=> Math.round(qSt(m,st) - (freshMissing ? freshSt(m,st) : 0));
-  const tRows = pStores.slice().sort((a,b)=> tv(pm,b)-tv(pm,a)).map(st=>{
+  const tvRaw = (m,st)=> Object.values((qM[m]||{})[st]||{}).reduce((a,v)=>a+v,0) - (freshMissing ? freshSt(m,st) : 0);
+  const tv = (m,st)=> Math.round(tvRaw(m,st));
+  // build 413: 서비스솔루션 · 가맹점 · 물류센터는 매장 합계에서 분리(아래 따로)
+  const _ptDirect = pStores.filter(st=>!isNonDirectStore(st)), _ptOther = pStores.filter(st=>isNonDirectStore(st));
+  const _ptRow = st=>{
     const cur = tv(pm,st), prv = pPrev ? tv(pPrev,st) : null;
     const d = prv==null ? null : cur-prv, dp = (prv>0) ? (cur/prv-1)*100 : null;
     return `<tr><td>${escHtml(st)}</td>${pMonths.map(m=>`<td${m===pm?' style="font-weight:700;color:var(--text)"':' class="mu"'}>${tv(m,st).toLocaleString()}</td>`).join("")}
       <td class="${d==null?'mu':d>0?'up':d<0?'dn':'mu'}">${d==null?'-':(d>0?'+':'')+d.toLocaleString()}</td>
       <td class="${dp==null?'mu':dp>0?'up':dp<0?'dn':'mu'}">${dp==null?'-':(dp>0?'+':'')+dp.toFixed(0)+'%'}</td></tr>`;
-  }).join("");
-  const _tm = m=> pStores.reduce((a,st)=>a+tv(m,st),0);
+  };
+  const _ptSort = a=> a.slice().sort((x,y)=> tv(pm,y)-tv(pm,x));
+  const tRows = _ptSort(_ptDirect).map(_ptRow).join("");
+  const _tm = m=> Math.round(_ptDirect.reduce((a,st)=>a+tvRaw(m,st),0));
+  const _tmO = m=> Math.round(_ptOther.reduce((a,st)=>a+tvRaw(m,st),0));
+  const _cin = m=> Math.round(Object.values((XL_CENTER_IN_M||{})[m]||{}).reduce((a,v)=>a+num(v),0));
+  const _ptOtherFoot = (_ptOther.length ? `<tr class="pt-sep"><td colspan="${pMonths.length+3}">가맹·센터·기타 — 매장 합계에서 제외</td></tr>` + _ptSort(_ptOther).map(_ptRow).join("")
+      + `<tr><td>가맹·센터·기타 소계</td>${pMonths.map(m=>`<td class="mu">${_tmO(m).toLocaleString()}</td>`).join("")}<td></td><td></td></tr>` : "")
+    + (pMonths.some(m=>_cin(m)) ? `<tr><td title="${escHtml("출고현황 엑셀 낙찰건 중 하차지가 물류센터(진천·이천 등)인 직출 입고 PLT — 입고일자 기준 · 기저귀/분유 택배 제외. 매장 합계에 안 더함(센터에서 매장으로 나갈 때 본사 출고로 다시 잡힘)")}">물류센터 직출 입고 (엑셀 · 합계 제외)</td>${pMonths.map(m=>`<td class="mu">${_cin(m)?_cin(m).toLocaleString():"·"}</td>`).join("")}<td></td><td></td></tr>` : "");
   const _tc = _tm(pm), _tp = pPrev ? _tm(pPrev) : null, _td = _tp==null?null:_tc-_tp, _tdp = _tp>0 ? (_tc/_tp-1)*100 : null;
-  const tFoot = `<tfoot><tr><td>합계</td>${pMonths.map(m=>`<td>${_tm(m).toLocaleString()}</td>`).join("")}<td class="${_td==null?'mu':_td>0?'up':_td<0?'dn':'mu'}">${_td==null?'-':(_td>0?'+':'')+_td.toLocaleString()}</td><td class="${_tdp==null?'mu':_tdp>0?'up':_tdp<0?'dn':'mu'}">${_tdp==null?'-':(_tdp>0?'+':'')+_tdp.toFixed(0)+'%'}</td></tr>
-    <tr><td>매장 평균 (${pStores.length}곳)</td>${pMonths.map(m=>`<td class="mu">${(_tm(m)/(pStores.length||1)).toFixed(1)}</td>`).join("")}<td></td><td></td></tr></tfoot>`;
+  const tFoot = `<tfoot><tr><td>합계 (직영 매장)</td>${pMonths.map(m=>`<td>${_tm(m).toLocaleString()}</td>`).join("")}<td class="${_td==null?'mu':_td>0?'up':_td<0?'dn':'mu'}">${_td==null?'-':(_td>0?'+':'')+_td.toLocaleString()}</td><td class="${_tdp==null?'mu':_tdp>0?'up':_tdp<0?'dn':'mu'}">${_tdp==null?'-':(_tdp>0?'+':'')+_tdp.toFixed(0)+'%'}</td></tr>
+    <tr><td>매장 평균 (${_ptDirect.length}곳)</td>${pMonths.map(m=>`<td class="mu">${(_tm(m)/(_ptDirect.length||1)).toFixed(1)}</td>`).join("")}<td></td><td></td></tr>${_ptOtherFoot}</tfoot>`;
   const pltTrendBlock = pStores.length ? `
     <div class="g-tbl-title" style="margin-top:22px">매장별 공급 PLT 월별 추이 (${pMonths.map(m=>ctx.mLbl(m)).join(" → ")})</div>
     <div class="pq-legend"><span>기준 달(${ctx.mLbl(pm)}) 공급 많은 순</span>${pm===ctx.curMonth?`<span>${ctx.mLbl(pm)}은 ${ctx.daysInMonth}일 중 ${ctx.elapsedDays}일 진행</span>`:""}${freshMissing?`<span style="color:var(--amber)">${ctx.mLbl(pm)} 신선 파일이 없어 모든 달을 신선 제외로 비교</span>`:""}</div>
     <div class="tblbox agg-scroll"><table class="g-tbl pt-tbl">
       <thead><tr><th>매장</th>${pMonths.map(m=>`<th>${ctx.mLbl(m)}</th>`).join("")}<th>전월 대비</th><th>증감률</th></tr></thead>
       <tbody>${tRows}</tbody>${tFoot}</table></div>
-    ${(()=>{ try{ const h = goalsSupCatTrendHtml(ctx, diagBuild(ctx), pm); return h ? kkLazyDet('class="g-store-more" style="margin-top:10px"', '<summary>카테고리별 공급 PLT 월별 추이 — 전사 (전월 · 전전월 대비)</summary>', h) : ""; }catch(e){ return ""; } })()}
-    ${kkLazyDet('class="g-store-more" style="margin-top:10px"', '<summary>매장별 카테고리 상세 월별 추이 보기 (매장을 누르면 펼쳐집니다)</summary>', `<div class="g-store-list" style="margin-top:8px">${pTrendRows}</div>`)}` : "";
+    ${(()=>{ try{ return xlCmpHtml(pm, ctx); }catch(e){ return ""; } })()}
+    ${(()=>{ try{ const h = goalsSupCatTrendHtml(ctx, diagBuild(ctx), pm); return h ? kkLazyDet('class="g-store-more g-more-hi" style="margin-top:10px"', '<summary>카테고리별 공급 PLT 월별 추이 — 전사 (전월 · 전전월 대비)</summary>', h) : ""; }catch(e){ return ""; } })()}
+    ${kkLazyDet('class="g-store-more g-more-hi" style="margin-top:10px"', '<summary>매장별 카테고리 상세 월별 추이 보기 (매장을 누르면 펼쳐집니다)</summary>', `<div class="g-store-list" style="margin-top:8px">${pTrendRows}</div>`)}` : "";
 
   const sorted = have.slice().sort((a,b)=>{ const av=a.revPct==null?-1:a.revPct, bv=b.revPct==null?-1:b.revPct; return av-bv; });
   const body = sorted.map(x=>`<tr>
@@ -14498,7 +14642,7 @@ function goalsRender10Body(ctx){
   //   매장별 도달 현황 표(table)는 '매장별 PLT 종합'(공급) + 01 요약(매출 달성률)과 같은 숫자 → 삭제. 상세표의 기대매출 열도 같은 이유로 삭제.
   //   출고 카테고리 구성 변화(옛 03 전 매장 진단)는 PLT라 여기 월별 추이에 합침. 상세표 · 단가 참고는 접어 둠.
   return monthBar + kpi + missNote + allocTable + pltTrendBlock + pltQtyTable
-    + `<details class="g-store-more" style="margin-top:10px"><summary>참고 — 카테고리별 단가 · 전환율 (계획표 산출 기준)</summary>${ref}</details>`;   // build 186: 매장 × 카테고리 전체 상세표 복원(카테고리별 매장 공급을 한눈에 — 사용자 요청)   // build 74: %만 있던 도달율 매트릭스는 위 목표 대비 표로 대체   // build 73: PLT 수량표·월별 추이 추가
+    + `<details class="g-store-more g-more-hi" style="margin-top:10px"><summary>참고 — 카테고리별 단가 · 전환율 (계획표 산출 기준)</summary>${ref}</details>`;   // build 186: 매장 × 카테고리 전체 상세표 복원(카테고리별 매장 공급을 한눈에 — 사용자 요청)   // build 74: %만 있던 도달율 매트릭스는 위 목표 대비 표로 대체   // build 73: PLT 수량표·월별 추이 추가
 }
 
 /* ================= build 287: 02 카테고리 분석 › 카테고리 월별 매출 추이 =================
@@ -17403,6 +17547,7 @@ async function handleFolderBatch(fileList, opts){
     if(/카테고리별매출/.test(p)) return "cat";
     if(/매장별매출/.test(p)) return "store";
     if(/매장재고|재고현황/.test(p)) return "stock";
+    if(/킹콩백화점_?출고현황/.test(p)) return "center";   // build 413
     if(/센터출고|출고내역서/.test(p)) return "center";
     if(/매출현황/.test(p)) return "store";
     return null;
@@ -17867,8 +18012,8 @@ document.getElementById("exportBtn").onclick=()=>{
   set(shipFootRow,1,"합계");
   let shipGrand=0;
   CATEGORIES.forEach((c,i)=>{
-    let sum=0; STORES.forEach(s=>sum+=planQty(s,c)+actualQty(s,c));
-    shipGrand+=sum; set(shipFootRow,2+i, sum||null);
+    let sum=0; STORES.forEach(s=>sum+=planQty(s,c)+actualQtyRaw(s,c));
+    shipGrand+=sum; set(shipFootRow,2+i, sum ? Math.round(sum*10)/10 : null);
   });
   set(shipFootRow,2+CATEGORIES.length, shipGrand||null);
 
