@@ -8517,8 +8517,8 @@ function parseShipmentWorkbook(wb){
         if(hasCate){
           flushLine();
           lastCat = ensureCategory(extractCategoryFromRaw(cateRaw), "출고내역서(하차지 블록)");
-          // build 425 사용자 지정: CATE가 "전산추적불가"뿐이고 REMARKS가 "하우저"면 하우저 가구 = 대형가구(XLW). 센터가 CATE 표기 누락(12/01 충주점 7PLT)
-          if(lastCat==="미분류" && /하우저/.test(remS)) lastCat = "대형가구";
+          // build 425 사용자 지정: CATE가 "전산추적불가"뿐이고 REMARKS가 "하우저"면 하우저(기존 '하우저' 카테고리와 같이 따로). 센터가 CATE 표기 누락(12/01 충주점 7PLT)
+          if(lastCat==="미분류" && /하우저/.test(remS)) lastCat = ensureCategory("하우저", "출고내역서(하차지 블록)");
           if(!firstCat) firstCat = lastCat;
           lastMode = /전체출고/.test(String(cateRaw)) ? "full" : "part";
           lastCode = /^XL[A-Z]$/.test(lastCat) ? lastCat : null;
