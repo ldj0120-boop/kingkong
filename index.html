@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 425 · 2026-12-02</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 426 · 2026-12-02</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11894,7 +11894,7 @@ function askPeriodFrom(t, last){
   return P.from ? P : null;
 }
 function askParseSlots(text, prev){
-  const raw = String(text||"").replace(/\s+/g," ").trim().replace(/(\d)\s*틀/g,"$1일").replace(/이틀/g,"2일").replace(/사흘/g,"3일").replace(/나흘/g,"4일");   // build 334: '2틀간 · 이틀간' = 2일간
+  const raw = String(text||"").replace(/\s+/g," ").trim().replace(/(\d)\s*틀/g,"$1일").replace(/이틀/g,"2일").replace(/사흘/g,"3일").replace(/나흘/g,"4일").replace(/(\d{1,2})\s*월\s*달(?!\s*성)/g,"$1월");   // build 334: '2틀간 · 이틀간' = 2일간 · build 426 (P261127-01): '9월달 이후' = '9월 이후'
   let t = raw; const last = askLastDataDate();
   const S = {}, used = [], notes = [], ask = [];
   // build 334: 'X 말고' — 그 지표는 빼고 읽음("매출말고 공급가" · "매출건수 말고 …")
@@ -12304,11 +12304,18 @@ function askLossRun(q, res, per){
 }
 
 // ---- 실행: {title, unit, total, rows:[{k, v, sub, share}], basis, notes, jump}
+function askFirstSalesDate(){ let m = ""; (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && (!m || h.date < m)) m = h.date; }); (SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && (!m || h.date < m)) m = h.date; }); return m; }   // build 426 (P261127-03)
 function askRun(q){
   const won = v => Math.round(v||0).toLocaleString();
   const res = { q, unit:"원", rows:[], total:null, basis:[], notes:q.notes, jump:null, extraHead:null };
   if(q.product) return askProductRun(q, res);   // build 293
   if(q.cat===KG_CAT && ["sales","count","avgTicket"].includes(q.metric) && !q.hours) return askKgRun(q, res);   // build 318: P261111-01
+  // build 426 (P261127-03): 매출 자료 시작일보다 앞 기간 — 전부 앞이면 '매출 자료는 X부터 — 2025년은 없음', 일부만 겹치면 겹치는 기간으로 계산(제목에 실제 기간)
+  if(["sales","count","avgTicket"].includes(q.metric) && q.from && q.to && !q.product){ const f0 = askFirstSalesDate();
+    if(f0 && q.from < f0){ const pe = q.to < f0 ? q.to : askAddDays(f0, -1), y0 = q.from.slice(0,4), y1 = pe.slice(0,4);
+      const lab = (q.from.slice(5)==="01-01" && pe.slice(5)==="12-31") ? (y0===y1 ? `${y0}년은` : `${y0}~${y1}년은`) : `${q.from}~${pe} 자료는`;
+      if(q.to < f0){ q.notes.unshift(`매출 자료는 ${f0}부터 있습니다 — ${lab} 없음`); q = Object.assign({}, q, { noSalesData:true }); res.q = q; }
+      else { q.notes.unshift(`매출 자료는 ${f0}부터 있습니다 — ${lab} 없어 ${f0}~${q.to}로 계산했습니다`); q = Object.assign({}, q, { from:f0, dates: q.dates ? q.dates.filter(d=> d >= f0) : q.dates }); res.q = q; } } }
   const per = q.dates ? q.dates.map(d=>d.slice(5)).join("·") : q.from ? (q.from===q.to ? q.from : `${q.from}~${q.to}`) : "";
   const cond = [q.stores ? q.stores.join("·") : (q.allStores||q.by==="store" ? "전 매장" : "전 매장"), q.cat, q.wd ? q.wd.map(x=>ASK_WD_NAME[x]).join("·")+"요일" : null, q.hours ? `${q.hours[0]}~${q.hours[1]}시` : null].filter(Boolean).join(" · ");
   const toRows = (o, f)=> Object.keys(o).map(k=> Object.assign({ k }, f(o[k], k)));
@@ -13076,7 +13083,7 @@ function askShow(slots, notes, asks, text){
     <span class="ask-rl">나눠 보기</span>${(["logi","dcount"].includes(q.metric) ? (q.places ? ["place"] : []).concat(["chan","store","month","day"]) : q.metric==="loss" ? ["item","store","month"] : ["store","cat","month","day"]).concat(q.cat==="킹고프리"?["storeDay"]:[]).concat(q.hours||q.metric==="sales"?["hour","wd"]:[]).map(k=> chip(ASK_BY_LABEL[k], {by:k}, q.by===k)).join("")}
     <span class="ask-rl">더</span>${chip(q.cmp?"비교 끄기":"전월 대비", q.cmp?{cmp:null, cmpPrev:false}:{cmpPrev:true}, false)}${chip(q.top?"전부 보기":"상위 5", q.top?{top:null}:{top:5, order:"desc"}, false)}${q.stores?chip("전 매장으로", {stores:null, allStores:true}, false):""}</div>`);
   // 자료가 없으면 자료 있는 달 제안
-  if(text && text===ASK_STATE.typed){ if(!rows.length) askLogEvent(text, "empty", { m:q.metric, f:q.from, to:q.to }); if((ASK_STATE.leftovers||[]).length) askLogEvent(text, "leftover", { lo:ASK_STATE.leftovers.slice(0,5) }); }   // build 297
+  if(text && text===ASK_STATE.typed){ if(!rows.length && !(res.q && res.q.noSalesData)) askLogEvent(text, "empty", { m:q.metric, f:q.from, to:q.to }); /* build 426: 자료 없는 기간(작년 등)은 못 알아들은 질문이 아님 */ if((ASK_STATE.leftovers||[]).length) askLogEvent(text, "leftover", { lo:ASK_STATE.leftovers.slice(0,5) }); }   // build 297
   if(!rows.length){ const ms = askDataMonths(q.metric).slice(-4).reverse();
     if(ms.length) refine.unshift(`<div class="ask-qbox"><div class="ask-q">이 조건엔 자료가 없습니다. 자료가 있는 달로 볼까요?</div><div class="ask-opts">${ms.map(m=> chip(`${+m.slice(5)}월`, { from:`${m}-01`, to:askMonthEnd(m) }, false)).join("")}</div></div>`); }
   const understood = q.used.length ? q.used.map(x=>`<span class="ask-chip">${escHtml(x)}</span>`).join("") : `<span class="ask-sub">조건 없음 — 기본값으로 봤습니다</span>`;
@@ -29644,7 +29651,7 @@ const IMPROVE_PROPOSALS = [
   { id:"P261127-01", date:"2026-11-27", area:"물어보기", title:"물어보기 'N월달 이후/부터' — '달'이 붙으면 그 달만 보는 문제",
     why:"11/25 '아산점 9월달 이후 매출상황 리뷰'가 9/1~9/30(한 달)로 잡힘. 지금 코드로 다시 해 보면 '아산점 9월 이후 매출' = 9/1~11/26인데 '아산점 9월달 이후 매출' = 9/1~9/30 — '달' 한 글자 때문에 '이후'가 무시됨.",
     what:"기간 읽기에서 'N월달'을 'N월'과 같게 처리('N월달 이후 · 부터 · 까지 · 이전' 모두). t_b<N> 사례에 '9월달 이후' · '9월달까지' · '10월달 매출' 추가.",
-    risk:"낮음 — 기간 읽기 한 곳만 바뀜. '달'이 붙은 다른 표현(이번달 · 지난달)은 그대로인지 같이 확인 필요.", done:"" },
+    risk:"낮음 — 기간 읽기 한 곳만 바뀜. '달'이 붙은 다른 표현(이번달 · 지난달)은 그대로인지 같이 확인 필요.", done:"build 426" },
   { id:"P261127-02", date:"2026-11-27", area:"물어보기", title:"물어보기 — '리뷰 · 상황 · 분석 · 정리' 같은 말을 상품 이름으로 찾지 않기",
     why:"같은 질문에서 '리뷰'가 상품 이름 찾기로 들어가 '★_(리뷰이벤트)휴이온 캄바스…' 등 4개 상품만 보고 0행(빈 결과)으로 끝남. 매장 매출을 물은 것인데 결과가 없음.",
     what:"질문 끝의 요청 말(리뷰 · 상황 · 현황 · 분석 · 정리 · 검토 · 보고)은 상품 찾기 단어에서 빼고, 상품만 걸려 0행이면 같은 조건의 매장 매출로 다시 보여 주며 '상품 「리뷰」는 무시함' 메모 표시.",
@@ -29652,7 +29659,7 @@ const IMPROVE_PROPOSALS = [
   { id:"P261127-03", date:"2026-11-27", area:"물어보기", title:"물어보기 — 자료가 없는 기간(작년 등)을 물으면 빈 결과 대신 '자료는 2026-01-01부터' 안내",
     why:"11/24 '용인점 작년매출'이 2025-01-01~2025-12-31로 잡혀 0행 · 메모 없음으로 끝남(실패 기록 empty). 매출 자료(카테고리 · 매장별 329일)는 2026-01-01부터만 있음.",
     what:"매출 질문 기간이 자료 시작일보다 앞이면 '매출 자료는 2026-01-01부터 있습니다 — 2025년은 없음'을 먼저 보여 주고, 일부만 겹치면 겹치는 기간으로 계산해 제목에 실제 기간 표시.",
-    risk:"낮음 — 표시만 바뀜. 작년 자료를 올리면 자동으로 사라짐.", done:"" },
+    risk:"낮음 — 표시만 바뀜. 작년 자료를 올리면 자동으로 사라짐.", done:"build 426" },
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
