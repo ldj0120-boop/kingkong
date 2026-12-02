@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 427 · 2026-12-02</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 428 · 2026-12-02</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21876,6 +21876,17 @@ async function fiComboWorkbook(C){
     ws.views = [{ state:"frozen", ySplit:3 }];
   });
   if(!wb.worksheets.length) throw new Error("엑셀에 넣을 행이 없습니다.");
+  { // build 428: 엑셀 칸 모서리 초록 삼각형(오류 검사 표시) 끄기 — 수식 칸마다 떠서 칸이 잘 안 보임
+    const wbuf = wb.xlsx.writeBuffer.bind(wb.xlsx);
+    wb.xlsx.writeBuffer = async (...a)=>{ const buf = await wbuf(...a);
+      try{ const JSZip = await fiLoadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", "JSZip");
+        const z = await JSZip.loadAsync(buf); const ig = `<ignoredErrors><ignoredError sqref="A1:Z1000" numberStoredAsText="1" formula="1" formulaRange="1" unlockedFormula="1" evalError="1"/></ignoredErrors>`;
+        for(const n of Object.keys(z.files).filter(n=> /^xl\/worksheets\/sheet\d+\.xml$/.test(n))){ let x = await z.file(n).async("string");
+          if(x.includes("<ignoredErrors")) continue; const m = x.search(/<(drawing|legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)\b|<\/worksheet>/); if(m < 0) continue;
+          z.file(n, x.slice(0,m) + ig + x.slice(m)); }
+        return await z.generateAsync({ type:"uint8array", compression:"DEFLATE" });
+      }catch(e){ console.warn("build 428 ignoredErrors", e); return buf; } };
+  }
   return wb;
 }
 /* build 241: 출고요청서 → 카톡용 이미지(PNG). 휴대폰에서 엑셀을 열어 복사하면 카톡에 글자만 붙는 문제 → 엑셀 시트와 같은 모양(제목 · 진행/완료/미진행 · 머리글 · 테두리)을 그림으로 그린다.
@@ -22364,7 +22375,8 @@ function fiTruckPlan0(rows){
   fiTruckDestPairMerge(out);        // build 373: 김해점 ↔ 동김해점은 상차 FC · 오전/오후 달라도 묶음
   // build 389: 차량 순서 = 출고일 → 1순위 상차지(FC) → 2순위 출고시간(오전 먼저)
   const amO = a=> /오전/.test(a||"") ? 0 : /오후/.test(a||"") ? 1 : 2;
-  out.sort((a,b)=> String(a.date||"").localeCompare(String(b.date||"")) || String(a.fc||"").localeCompare(String(b.fc||""), "ko") || amO(a.ampm)-amO(b.ampm) || String(a.time||"").localeCompare(String(b.time||"")) || (b.items.length>1?1:0)-(a.items.length>1?1:0) || b.plt-a.plt);   // build 390: 같은 상차지 · 시간 안에서는 합적 먼저, 그다음 단독
+  // build 428 (사용자): 오전 차 먼저(위) → 오후 차(아래), 그 안에서 상차지(FC)
+  out.sort((a,b)=> String(a.date||"").localeCompare(String(b.date||"")) || amO(a.ampm)-amO(b.ampm) || String(a.fc||"").localeCompare(String(b.fc||""), "ko") || String(a.time||"").localeCompare(String(b.time||"")) || (b.items.length>1?1:0)-(a.items.length>1?1:0) || b.plt-a.plt);   // build 390: 같은 상차지 · 시간 안에서는 합적 먼저, 그다음 단독
   const seq = {}; out.forEach(t=>{ seq[t.date] = (seq[t.date]||0)+1; t.no = seq[t.date]; });
   return out;
 }
@@ -22509,7 +22521,7 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
     { const pc = fiColL(C0+6), c7 = ws.getCell(top, C0+7); c7.value = fx(`SUM(${pc}${top}:${pc}${r-1})`, t.plt); }   // build 394: 차량 합계 = 이 차 PLT 합
     if(r - top > 1) (t.drops ? [0,1,7,8] : [0,1,4,7,8]).filter(ci=> !(amMix && ci===1)).forEach(ci=> ws.mergeCells(top, C0+ci, r-1, C0+ci));
     { // build 404: 차 경계 굵은 선(위 · 아래), 합친 칸은 맨 위 칸에도 아래 굵은 선 · 한 줄짜리 차는 글이 길면 두 줄 높이
-      const thin = { style:"thin", color:{ argb:"FFBFBFBF" } }, thick = { style:"medium", color:{ argb:"FF595959" } };
+      const thin = { style:"thin", color:{ argb:"FF000000" } }, thick = { style:"medium", color:{ argb:"FF000000" } };   // build 428 (사용자): 칸 경계가 흐려 헷갈림 → 안쪽 선도 검정
       for(let rr=top; rr<r; rr++) for(let ci=0; ci<NC; ci++){ const c = ws.getCell(rr, C0+ci);
         const vMaster = rr===top && r-top>1 && c.isMerged && c.master===c && ci!==10 && ci!==11;   // 세로로 합친 칸의 맨 위 칸
         c.style = Object.assign({}, c.style);   // build 411: 합친 칸은 ExcelJS가 style을 같이 써서 맨 아래 칸 선이 맨 위 칸 굵은 선을 덮음 → 칸마다 따로
