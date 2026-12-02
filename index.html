@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 423 · 2026-12-01</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 424 · 2026-12-02</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -5138,6 +5138,7 @@ function freshInfo(){
     (()=>{ const c = monthly("센터 출고", CENTER_M, maxKey(CENTER_D));   // build 153: 승현 사이트에서 받았으면 표시
       const sp = PLT_LIVE_META && PLT_LIVE_META.ship;
       if(sp && sp.last){ c.tip += ` · ${sp.src==="disp" ? "배차 앱(진천센터 📤 센터 출고내역서)" : "승현 사이트(출고내역서 올리기)"}에서 ${new Date(sp.at).toLocaleString("ko-KR")}에 받음 — ${sp.first}~${sp.last} ${sp.days}일치`; }
+      try{ c.tip += " · 배차 앱에서 10분마다 자동 받기(관리자 PC에서 사이트가 열려 있을 때)" + (DISP_SHIP_STATUS.state==="login" ? " · ⚠ 배차 앱 연결 안 됨 — 본사 이름 + PIN 필요" : DISP_SHIP_STATUS.state==="error" ? " · ⚠ 받기 오류: " + DISP_SHIP_STATUS.error : ""); }catch(_){}
       return c; })(),
     (()=>{ const c = monthly("신선 공급", FRESH_M, null);   // build 152: 승현 사이트에서 받았으면 받은 시각을 같이
       const fz = PLT_LIVE_META && PLT_LIVE_META.fresh; const cm = fmtDate(new Date()).slice(0,7);
@@ -18348,7 +18349,7 @@ function cloudInit(){
       try{ if(u) localStorage.setItem(ADMIN_HINT_LS, "1"); else localStorage.removeItem(ADMIN_HINT_LS); }catch(_){}
       updateCloudBadge();
       if(IS_ADMIN && !was) setTimeout(()=> afAuto("login"), 6000);
-      if(IS_ADMIN && !was) setTimeout(()=> dispShipSync(), 4000);   // build 406   // build 316: 관리자 로그인 6초 뒤 업로드 폴더 자동 읽기
+      if(IS_ADMIN && !was) setTimeout(()=> dispShipTick(), 4000);   // build 406 → 424: 10분마다   // build 316: 관리자 로그인 6초 뒤 업로드 폴더 자동 읽기
       if(IS_ADMIN && !was && maybeAutoAdoptCloud("login")) return;   // build 232
       if(IS_ADMIN && !was){ showNotice("관리자 모드로 전환됐습니다. 이제 업로드하면 모든 사람에게 실시간 공유됩니다."); cloudPush(); try{ Object.keys(HIST_SYNC).forEach(cloudHistPush); }catch(_){} }
       if(!IS_ADMIN && _cloudLastVal && _cloudApply) _cloudApply(_cloudLastVal);   // 로그인 안 됨 → 클라우드 최신 데이터로 보기
@@ -18736,13 +18737,46 @@ function pltShipApply(res){
    CENTER_D(창고 경유) · DIRECT_MAIN_D(본 파일 직출) · DIRECT_FILE_D(직출건 파일)에 넣는다. 그 뒤 이 화면에서 직접 올린 더 새 파일이 있는 날은 건드리지 않음. */
 const DISP_SHIP_TAG = "배차 앱(진천센터 업로드 · 센터 출고내역서)";
 let _dispShipBusy = false, DISP_SHIP_STATUS = { state:"idle" };
-async function dispShipSync(force){
+/* build 424: 배차 앱 로그인을 사이트가 알아서 — 본사 이름 + PIN을 이 PC에 한 번만 저장(kk_disp_hq_v1)해 두면
+   세션이 없을 때마다 조용히 다시 로그인(배차 앱 hq_login_id → 이메일, 비밀번호 kk#PIN). 저장값이 없을 때만 한 번 물어봄. */
+const DISP_HQ_LS = "kk_disp_hq_v1";
+async function dispEnsureLogin(c, ask){
+  const ses = await c.auth.getSession(); if(ses && ses.data && ses.data.session) return true;
+  let cr = null; try{ cr = JSON.parse(localStorage.getItem(DISP_HQ_LS)||"null"); }catch(_){}
+  const tryLogin = async (name, pin)=>{
+    const r = await c.rpc("hq_login_id", { p_name: name }); if(r.error) throw new Error(r.error.message);
+    const { error } = await c.auth.signInWithPassword({ email: r.data, password: "kk#" + pin }); if(error) throw new Error(/invalid/i.test(error.message) ? "PIN이 맞지 않습니다" : error.message);
+  };
+  if(cr && cr.name && cr.pin){ try{ await tryLogin(cr.name, cr.pin); return true; }catch(e){ DISP_SHIP_STATUS.loginErr = e.message; } }
+  if(!ask) return false;
+  return await new Promise(res=>{
+    let m = document.getElementById("dispHqModal");
+    if(!m){ m = document.createElement("div"); m.id = "dispHqModal"; m.className = "modal-overlay";
+      m.innerHTML = `<div class="modal-box" style="max-width:380px"><h3 style="margin-top:0">🔗 배차 앱 연결 (한 번만)</h3>
+        <div class="fi-mut" style="margin-bottom:10px">센터 출고내역서를 배차 앱에서 10분마다 자동으로 받아 옵니다. 배차 앱 <b>본사 이름 + PIN</b>을 한 번만 넣으면 이 PC에 저장돼 다음부터 묻지 않습니다.</div>
+        <form id="dispHqForm" style="display:flex;flex-direction:column;gap:8px"><input id="dispHqName" placeholder="본사 이름 (예: 본사)" value="본사" style="padding:8px">
+        <input id="dispHqPin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="padding:8px"><div id="dispHqMsg" style="color:var(--red);font-size:14px;min-height:16px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="act" id="dispHqCancel">나중에</button><button type="submit" class="act primary">연결</button></div></form></div>`;
+      document.body.appendChild(m); }
+    m.hidden = false;
+    m.querySelector("#dispHqCancel").onclick = ()=>{ m.hidden = true; res(false); };
+    m.querySelector("#dispHqForm").onsubmit = async e=>{ e.preventDefault();
+      const name = m.querySelector("#dispHqName").value.trim(), pin = m.querySelector("#dispHqPin").value.trim(), msg = m.querySelector("#dispHqMsg");
+      if(!name || !pin){ msg.textContent = "이름과 PIN을 넣어 주세요."; return; }
+      msg.textContent = "연결 중…";
+      try{ await tryLogin(name, pin); try{ localStorage.setItem(DISP_HQ_LS, JSON.stringify({ name, pin })); }catch(_){}
+        m.querySelector("#dispHqPin").value = ""; m.hidden = true; res(true); }
+      catch(err){ msg.textContent = "연결 실패: " + err.message; } };
+  });
+}
+async function dispShipSync(force, opt){
+  opt = opt || {};
   if(typeof IS_ADMIN==="undefined" || !IS_ADMIN || _dispShipBusy) return;
   if(typeof XLSX==="undefined" || !window.supabase || !window.supabase.createClient) return;
   _dispShipBusy = true;
   try{
     const c = await askDispClient();
-    const ses = await c.auth.getSession(); if(!(ses && ses.data && ses.data.session)){ DISP_SHIP_STATUS = { state:"login", at:new Date() }; return; }
+    if(!(await dispEnsureLogin(c, !!opt.ask))){ DISP_SHIP_STATUS = { state:"login", at:new Date(), loginErr:DISP_SHIP_STATUS.loginErr }; return; }
     const since = new Date(Date.now() - 400*864e5).toISOString();
     const { data: list, error } = await c.from("center_ship_files").select("id,center,kind,name,uploaded_at,days").gte("uploaded_at", since).order("uploaded_at");
     if(error) throw error;
@@ -18782,8 +18816,21 @@ async function dispShipSync(force){
   }catch(e){ DISP_SHIP_STATUS = { state:"error", at:new Date(), error:(e && e.message) || String(e) }; }
   finally{ _dispShipBusy = false; }
 }
-setInterval(()=>{ if(!document.hidden) dispShipSync(); }, 60000);
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) dispShipSync(); });
+/* build 424: 10분마다 배차 앱에서 받기(파일 목록이 안 바뀌었으면 다시 계산 안 함). 사이트를 열 때 · 창으로 돌아올 때도 10분 지났으면 바로.
+   마지막 확인 시각은 이 PC에 저장(kk_disp_ship_last_v1). 저장된 연결이 없으면 관리자에게 한 번만 이름 + PIN을 물어봄. */
+const DISP_SHIP_EVERY = 10*60000, DISP_SHIP_LAST_LS = "kk_disp_ship_last_v1";
+let _dispAsked = false;
+async function dispShipTick(){
+  if(document.hidden || typeof IS_ADMIN==="undefined" || !IS_ADMIN || _dispShipBusy) return;
+  let last = 0; try{ last = +localStorage.getItem(DISP_SHIP_LAST_LS) || 0; }catch(_){}
+  const first = !(PLT_LIVE_META && PLT_LIVE_META.ship && PLT_LIVE_META.ship.src==="disp");
+  if(!first && Date.now() - last < DISP_SHIP_EVERY) return;
+  const ask = !_dispAsked; _dispAsked = true;
+  await dispShipSync(false, { ask });
+  if(DISP_SHIP_STATUS.state==="ok" || DISP_SHIP_STATUS.state==="empty"){ try{ localStorage.setItem(DISP_SHIP_LAST_LS, String(Date.now())); }catch(_){} }
+}
+setInterval(dispShipTick, 60000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) dispShipTick(); });
 
 // build 151: 오늘 날짜 "(승현 실시간)" 재고 스냅샷 — 매장재고를 쓰는 화면(05 상세표·06 매장 분석·고정인수 분배 등)은
 //   STOCK_HISTORY 최신 스냅샷을 보므로 여기에도 넣는다. 승현 사이트에 없는 열(임박식품·사입 등)은 가장 최근 엑셀 스냅샷 값을 이어 쓴다.
@@ -18852,7 +18899,7 @@ async function pltLiveSync(){
       // build 153: 센터 출고내역서(창고 경유 + 직출)도 같은 로그인으로
       let ship = null, shipErr = null;
       // build 406: 센터 출고내역서는 배차 앱(진천센터 업로드)으로 대체 — 승현 사이트 출고내역서는 더 받지 않음(dispShipSync)
-      dispShipSync();
+      dispShipTick();   // build 424: 10분마다
       pltLiveStatus.ship = ship; pltLiveStatus.shipError = shipErr;
       // build 182: 매장 소진율용 일별 입고·해체 + 이월(최근 3개월)
       try{ const dl = await pltDailyFetch(); if(dl.rows){ PLT_DAILY = dl; try{ saveState(); }catch(_){} } }catch(e){ pltLiveStatus.dailyError = (e && e.message) || String(e); }
