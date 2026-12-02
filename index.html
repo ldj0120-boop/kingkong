@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 426 · 2026-12-02</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 427 · 2026-12-02</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22453,6 +22453,8 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
   // build 394: 위 출고요청서 칸을 수식으로 — 위 표에서 FC · 입차CODE · 도착지 · Group No · PLT · 카테 · 출고일시를 고치면 아래도 같이 바뀜
   const UL = k=> { const i = FI_DISP_KEYS.indexOf(k); return i<0 ? null : fiColL(2+i); };
   const up = x=> (upRef && x && x.r && (upRef.get(x.r._src) || upRef.get(x.r))) || null;
+  // build 427: 위 표를 줄 번호(=I6)로 가리키면 엑셀에서 위 표 행을 넣거나 지우거나 붙여넣을 때 #REF! → 입차CODE + Group Number로 찾기(절대 범위). 못 찾으면 "확인"
+  const U1 = 4, U2 = Math.max(U1, r0 - 1), UR = k=> { const c = UL(k); return c ? `$${c}$${U1}:$${c}$${U2}` : null; };
   const q = t=> String(t).replace(/"/g,'""').replace(/\n/g,'"&CHAR(10)&"');
   const fx = (formula, result)=> ({ formula, result: result==null ? "" : result });
   const H = ["차량","출고시간","상차지(FC)","입차CODE","도착지","Group Number","PLT","차량 합계","합적","카테.","비고 ※ Group No별 구분 하차"];   // build 380: 사용자 양식
@@ -22477,19 +22479,20 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
       const ap = amMix ? (x.fromAm ? "오전" : "오후") : o.출고시간, apTxt = amMix && x.fromAm ? `${ap} → 오후 배차` : ap;
       const v = [o.차량, o.출고일 ? `${o.출고일.slice(5)} ${apTxt}` : apTxt, x.r._fc||"", String(x.r.bidcode||"").trim(), t.drops ? `${dIdx+1}차 ${x.r.dest}` : o.도착지, /^\d+$/.test(gno) ? +gno : gno, x.unk ? null : x.plt, t.plt, o.합적, cat, note, null];
       const ur = up(x);
-      if(ur){   // build 394
-        const L = k=> UL(k)+ur;
+      if(ur){   // build 394 · build 427: 줄 번호 대신 입차CODE + Group으로 찾음
+        const kE = fiColL(C0+3)+r, kG = fiColL(C0+5)+r;
+        const M = `MATCH(1,INDEX((${UR("입차CODE")}&""=${kE}&"")*(((${UR("GroupNumber")}&""=${kG}&"")+(${UR("GroupNumber")}&""=""))>0),0),0)`;   // Group 빈 칸이면 입차CODE만
+        const L = k=> `INDEX(${UR(k)},${M})`, LX = (k, f)=> `IFERROR(${f ? f(L(k)) : L(k)},"확인")`;
         if((amMix || x === t.items[0]) && o.출고일) { const h = L("출고일시");   // build 399: 오전 건을 오후 차에 얹었으면 값(오후) 그대로
          v[1] = fx(`IFERROR(MID(${h},6,5)&"("&MID("일월화수목금토",WEEKDAY(DATEVALUE(LEFT(${h},10))),1)&")"&MID(${h},11,100),MID(${h},6,100))${amMix && x.fromAm ? '&" → 오후 배차"' : ""}`, v[1]); }
-        v[2] = fx(L("FC"), v[2]); v[3] = fx(L("입차CODE"), v[3]);
-        v[4] = t.drops ? fx(`"${dIdx+1}차 "&${L("도착지")}`, v[4]) : fx(L("도착지"), v[4]);
-        v[5] = fx(L("GroupNumber"), v[5]);
-        if(!x.unk && !x.split) v[6] = fx(L("PLT"), v[6]);
-        { const k = L("카테"); v[9] = fx(`IF(${k}="XLS","물/탄산수",IF(${k}="XLD","기저귀/분유",${k}))`, v[9]); }   // build 400
+        v[2] = fx(LX("FC"), v[2]);   // build 427: 입차CODE · Group Number = 값(찾는 열쇠)
+        v[4] = t.drops ? fx(`"${dIdx+1}차 "&${LX("도착지")}`, v[4]) : fx(LX("도착지"), v[4]);
+        if(!x.unk && !x.split) v[6] = fx(LX("PLT"), v[6]);
+        v[9] = fx(LX("카테", k=> `IF(${k}="XLS","물/탄산수",IF(${k}="XLD","기저귀/분유",${k}))`), v[9]);   // build 400
         if(t.items.length > 1){ const mixed = fiTruckCats(t).length > 1, rest = String(note).split(" · ").slice(mixed?2:1).join(" · ");
           const head = String(note).split(" · ")[0];
           if(head === `${t.drops ? `${dIdx+1}차 ` : ""}${String(x.r.dest||t.dest||"").trim()} 하차 (낙찰 ${fiTruckBno(x)}) / ${gno}` && x.r.dest)
-            v[10] = fx(`"${t.drops ? `${dIdx+1}차 ` : ""}"&${L("도착지")}&" 하차 (낙찰 "&${L("낙찰NO")}&") / "&${L("GroupNumber")}${mixed ? `&" · "&${L("카테")}&" 구분"` : ""}${rest ? `&" · ${q(rest)}"` : ""}`, note); }
+            v[10] = fx(`IFERROR("${t.drops ? `${dIdx+1}차 ` : ""}"&${L("도착지")}&" 하차 (낙찰 "&${L("낙찰NO")}&") / "&${kG}${mixed ? `&" · "&${L("카테")}&" 구분"` : ""}${rest ? `&" · ${q(rest)}"` : ""},"${q(note)}")`, note); }
       }
       // build 404 (사용자): 색 정리 — 칠 없음(차마다 흰색/옅은 회색), 칸 안 줄바꿈, 비고 검정(※ 있으면 빨강), 출고시간 오전 파랑 · 오후 빨강 글자만
       const band = ti % 2 ? fill("FFF7F7F7") : null;
@@ -22515,6 +22518,13 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
     }
   });
   { const pc = fiColL(C0+6), hd = tRow+2; t0.value = fx(`"${q(t0txt.split(" — ")[0])} — 총 ${T.length}대 · "&SUM(${pc}${hd}:${pc}${r-1})&"PLT  ${q(t0txt.split("PLT  ")[1]||"")}"`, t0txt); }   // build 394: 총 PLT = 아래 PLT 칸 합
+  if(upRef && UR("입차CODE") && UR("PLT")){   // build 427: 위 표에 나중에 넣은 건 · PLT가 아래 배차표와 다르면 제목 위 줄에 빨간 경고(엑셀은 합적을 다시 못 함 → 사이트에서 다시 받기)
+    const pc = fiColL(C0+6), hd = tRow+2, ec = fiColL(C0+3), uc = UR("입차CODE"), up_ = UR("PLT");
+    const miss = `SUMPRODUCT((${uc}<>"")*(COUNTIF($${ec}$${hd}:$${ec}$${r-1},${uc})=0))`, dif = `SUM(${up_})-SUM(${pc}${hd}:${pc}${r-1})`;
+    const w = ws.getCell(tRow - 1, C0);
+    w.value = fx(`IF(OR(${miss}>0,${dif}<>0),"⚠ 위 출고요청서와 아래 배차표가 다름 — 배차표에 없는 건 "&${miss}&"건 · PLT 차이 "&${dif}&" → 사이트에서 이 날짜 엑셀 다시 받기(합적 · 차 배정은 사이트에서 계산)","")`, "");
+    w.font = F(11, true, "FFC00000");
+  }
   return r;
 }
 function fiDispOutHtml(d){
