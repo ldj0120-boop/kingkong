@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 433 · 2026-12-03</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 434 · 2026-12-03</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11715,7 +11715,7 @@ function supplyAmtSplit(code, x, cb){
   if(c2) Object.keys(c2).forEach(k=>{ const g = SUPPLY_CATE2_GROUP[k], v = +c2[k] || 0; if(!g || !v) return; cb(g, v); rest -= v; });
   if(Math.abs(rest) >= 0.5) cb(SUPPLY_CODE_GROUP[code] || null, rest);
 }
-const ASK_EXAMPLES = ["매주 월요일 오전 11시 매장별 금액", "전 매장 10월 폐기비용", "가전 8월 공급액 총액", "이번 달 매장별 달성률", "용인점 지난달 카테고리별 매출", "XLC 9월 매장별 전환율", "주말 14~16시 매출", "9월 매장별 인건비"];
+const ASK_EXAMPLES = ["2026년 월별 매장별 객단가 결제건수 증감", "매주 월요일 오전 11시 매장별 금액", "전 매장 10월 폐기비용", "가전 8월 공급액 총액", "이번 달 매장별 달성률", "용인점 지난달 카테고리별 매출", "XLC 9월 매장별 전환율", "주말 14~16시 매출", "9월 매장별 인건비"];
 
 function askYm(d){ return fmtDate(d).slice(0,7); }
 function askLastDataDate(){ let m = ""; (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date > m) m = h.date; }); (SALES_HISTORY||[]).forEach(h=>{ if(h && h.date > m) m = h.date; }); return m || fmtDate(new Date()); }
@@ -12991,9 +12991,124 @@ function askClPanelHtml(){
     ${ASK_CL.calls?`<span class="ask-sub">이번 창에서 ${ASK_CL.calls}번 호출</span>`:""}</div>`;
 }
 
+/* build 434: 매장별 × 월별 객단가 · 결제건수 표(전월 대비 ▲▼) — "2026년 월별 매장별 객단가 결제건수 증가감표시해서 보여줘"
+   · 자료: STORE_SALES_HISTORY(청구금액 byStore · 전표건수 cnt). 객단가 = 청구금액 ÷ 결제건수(건수 있는 날만).
+   · 결제건수 전월比 = 일평균 결제건수 기준(영업일수 차이 보정). 객단가 전월比 = 객단가 그대로.
+   · 결제건수가 한 달 통째로 없는 달(5월): SALES_MIX 영수증 수 × 앞뒤 달 (전표건수 ÷ 영수증 수) 평균 → '추정'(노란 칸).
+   · 영업일 15일 미만 달 = 부분월(회색). 엑셀: 객단가 · 결제건수 · 일평균결제건수 · 근거자료 시트. */
+let ASK_MAT = null;
+function askMatDetect(t){
+  t = String(t||"");
+  return /(월별|달별|매월|월\s*별|월마다|달마다)/.test(t) && /(매장|점포|지점|점별)/.test(t) && /(객단가|객단|결제\s*건|건수)/.test(t);
+}
+function askMatBuild(t){
+  const P = askParseSlots(t, null), S = P.slots || {};
+  const last = askLastDataDate(), first = askFirstSalesDate() || `${last.slice(0,4)}-01-01`;
+  const ym = t.match(/(20\d{2}|\d{2})\s*년/); const y = ym ? (ym[1].length===2 ? "20"+ym[1] : ym[1]) : null;
+  let from = S.from || (y ? `${y}-01-01` : `${last.slice(0,4)}-01-01`), to = S.to || (y ? `${y}-12-31` : last);
+  if(y && S.from && S.from.slice(0,4)!==y){ from = `${y}-01-01`; to = `${y}-12-31`; }
+  if(to > last) to = last; if(from < first) from = first;
+  const wantAvg = /객단/.test(t), wantCnt = /결제\s*건|건수/.test(t), wantDay = /일평균|하루\s*평균/.test(t);
+  const q = { stores: S.stores || null };
+  const months = from <= to ? askMonthsIn(from, to) : [];
+  const D = {};   // D[store][ym] = { amt, amtC, cnt, d, dc }
+  (STORE_SALES_HISTORY||[]).forEach(h=>{ if(!h || !h.date || h.date < from || h.date > to || !h.byStore) return; const m = h.date.slice(0,7);
+    Object.keys(h.byStore).forEach(s=>{ if(!askInStores(q, s)) return; const v = +h.byStore[s]||0, c = h.cnt ? +h.cnt[s]||0 : 0;
+      const a = ((D[s] = D[s] || {})[m] = D[s][m] || { amt:0, amtC:0, cnt:0, d:0, dc:0 }); a.amt += v; a.d++; if(c > 0){ a.cnt += c; a.amtC += v; a.dc++; } }); });
+  // 영수증 수(SALES_MIX r) — 건수 없는 달 추정용
+  const R = {}; Object.keys(SALES_MIX||{}).forEach(d=>{ if(d < askAddDays(from,-62) || d > askAddDays(to,62)) return; const r = SALES_MIX[d] && SALES_MIX[d].r; if(!r) return; const m = d.slice(0,7);
+    Object.keys(r).forEach(s=>{ (R[s] = R[s] || {})[m] = (R[s][m]||0) + (+r[s]||0); }); });
+  const allM = askMonthsIn(askAddDays(from,-62), askAddDays(to, 62) > last ? last : askAddDays(to, 62));
+  const cntOf = (s, m)=>{ const a = D[s] && D[s][m]; if(a) return a.cnt; let c = 0; (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && h.date.slice(0,7)===m && h.cnt) c += +h.cnt[s]||0; }); return c; };
+  const estN = [];
+  Object.keys(D).forEach(s=>{ months.forEach(m=>{ const a = D[s][m]; if(!a || a.cnt > 0 || !a.amt) return; const rc = R[s] && R[s][m]; if(!rc) return;
+    const i = allM.indexOf(m), rs = [];
+    for(let k = 1; k <= 2 && rs.length < 2; k++){ [allM[i-k], allM[i+k]].forEach(mm=>{ if(!mm || rs.length >= 2) return; const c = cntOf(s, mm), r = R[s] && R[s][mm]; if(c > 0 && r > 0) rs.push(c / r); }); }
+    if(!rs.length) return; a.cnt = Math.round(rc * rs.reduce((x,v)=>x+v,0) / rs.length); a.amtC = a.amt; a.dc = a.d; a.est = true; estN.push(`${s} ${+m.slice(5)}월`); }); });
+  const stores = Object.keys(D).sort((a,b)=> Object.values(D[b]).reduce((x,v)=>x+v.amt,0) - Object.values(D[a]).reduce((x,v)=>x+v.amt,0));
+  const cell = a => a && a.cnt > 0 ? { amt:a.amt, cnt:a.cnt, d:a.dc, avg:a.amtC / a.cnt, cpd:a.cnt / Math.max(1, a.dc), est:!!a.est, part:a.dc < 15 } : null;
+  const rows = stores.map(s=> ({ k:s, c: months.map(m=> cell(D[s][m])) }));
+  const tot = months.map(m=>{ let amt = 0, cnt = 0, d = 0, est = false; stores.forEach(s=>{ const a = D[s][m]; if(a && a.cnt > 0){ amt += a.amtC; cnt += a.cnt; d = Math.max(d, a.dc); est = est || !!a.est; } });
+    return cnt > 0 ? { amt, cnt, d, avg: amt/cnt, cpd: cnt/Math.max(1,d), est, part: d < 15 } : null; });
+  const metrics = []; if(wantAvg || !wantCnt) metrics.push("avg"); if(wantCnt || !wantAvg) metrics.push("cnt"); if(wantDay) metrics.push("cpd");
+  return { t, from, to, last, months, rows, tot, metrics, estN, D, stores, notes: P.notes || [] };
+}
+function askMatChg(M, row, key, i){ const a = row[i], b = row[i-1]; const k = key==="avg" ? "avg" : "cpd"; if(!a || !b || !b[k]) return null; return a[k] / b[k] - 1; }
+function askMatHtml(M){
+  const lab = { avg:"객단가 (원)", cnt:"결제건수 (건 · 전월比는 일평균 기준)", cpd:"일평균 결제건수 (건/일)" };
+  const fmt = v => v==null ? "" : Math.round(v).toLocaleString();
+  const ch = p => p==null ? "" : `<div style="font-size:11px;font-weight:700;color:${p>0?"var(--up,#d32f2f)":p<0?"var(--down,#1565c0)":"inherit"}">${p>0?"▲":p<0?"▼":""}${Math.abs(p*100).toFixed(1)}%</div>`;
+  const bg = c => c && c.est ? "background:rgba(255,214,0,.22);" : c && c.part ? "background:rgba(128,128,128,.18);" : "";
+  const mh = M.months.map(m=> `<th style="text-align:center">${+m.slice(5)}월${m===M.last.slice(0,7) && M.last < askMonthEnd(m) ? `<div style="font-size:10px;font-weight:400">(${+M.last.slice(8)}일까지)</div>` : ""}</th>`).join("");
+  const tbl = key => `<div class="ask-q" style="margin:10px 0 4px">${lab[key]}</div><div class="tblbox" style="overflow:auto"><table class="g-tbl ask-tbl kk-keep"><thead><tr><th style="position:sticky;left:0;z-index:2">매장</th>${mh}</tr></thead><tbody>`
+    + [{ k:"전사 합계", c:M.tot, tot:true }].concat(M.rows).map(r=> `<tr${r.tot?` style="font-weight:800"`:""}><td style="position:sticky;left:0;background:var(--panel,#fff);z-index:1;white-space:nowrap"><b>${escHtml(r.k)}</b></td>`
+      + r.c.map((c,i)=> `<td class="num" style="text-align:right;${bg(c)}" title="${c ? `청구 ${fmt(c.amt)}원 · 결제 ${fmt(c.cnt)}건 · ${c.d}일${c.est?" · 결제건수 추정":""}` : "자료 없음"}">${c ? fmt(c[key]) : "-"}${ch(askMatChg(M, r.c, key, i))}</td>`).join("") + `</tr>`).join("")
+    + `</tbody></table></div>`;
+  return `<div class="ask-res-hd"><div class="ask-title">${escHtml(`전 매장 · ${M.from}~${M.to} · 월별 매장별 ${M.metrics.map(k=> ({avg:"객단가",cnt:"결제건수",cpd:"일평균 결제건수"})[k]).join(" · ")} (전월 대비)`)}</div><button type="button" class="ask-x" data-ask-close title="닫기">✕</button></div>
+    <div class="ask-big">${M.tot.filter(Boolean).length ? `객단가 ${fmt(M.tot.filter(Boolean).reduce((a,c)=>a+c.amt,0) / M.tot.filter(Boolean).reduce((a,c)=>a+c.cnt,0))}원 · 결제 ${fmt(M.tot.filter(Boolean).reduce((a,c)=>a+c.cnt,0))}건` : "자료 없음"} <button type="button" class="ask-opt" data-ask-matxlsx="1" style="margin-left:10px">⬇ 엑셀 받기</button></div>
+    <div class="ask-note">▲ 빨강 = 증가 · ▼ 파랑 = 감소 (전월 대비) · 노란 칸 = 결제건수 추정 · 회색 칸 = 영업일 15일 미만${M.estN.length?` · 추정: ${escHtml(M.estN.length > 4 ? M.estN.slice(0,3).join(", ")+` 외 ${M.estN.length-3}곳` : M.estN.join(", "))} (그 달 전표건수 없음 → 영수증 수 × 앞뒤 달 전표건수/영수증 비율)`:""}</div>
+    ${M.notes.length?`<div class="ask-note">${M.notes.map(escHtml).join(" · ")}</div>`:""}
+    ${M.rows.length ? M.metrics.map(tbl).join("") : `<div class="ask-note">조건에 맞는 자료가 없습니다.</div>`}
+    <div class="ask-basis">객단가 = 청구금액 ÷ 결제건수(전표건수, 건수 있는 날만) · 결제건수 전월比 = 일평균 기준 · 자료: 매장별 매출 파일(STORE_SALES_HISTORY)</div>`;
+}
+function askMatShow(t){
+  const box = document.getElementById("askResult"); if(!box) return; box.hidden = false;
+  try{ ASK_MAT = askMatBuild(t); box.innerHTML = askMatHtml(ASK_MAT); }catch(e){ box.innerHTML = `<div class="ask-err">계산 중 오류: ${escHtml(String(e && e.message || e))}</div>`; return; }
+  ASK_STATE.slots = null; ASK_STATE.text = t;
+  try{ const h = JSON.parse(localStorage.getItem("kk_ask_hist_v1")||"[]").filter(v=> v!==t); h.unshift(t); localStorage.setItem("kk_ask_hist_v1", JSON.stringify(h.slice(0,8))); askHistRender(); }catch(_){}
+}
+async function askMatXlsx(){
+  const M = ASK_MAT; if(!M) return;
+  const ExcelJS = await fiLoadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js", "ExcelJS");
+  const wb = new ExcelJS.Workbook();
+  const thin = { style:"thin", color:{ argb:"FFBFBFBF" } }, B = { top:thin, left:thin, bottom:thin, right:thin };
+  const fill = c => ({ type:"pattern", pattern:"solid", fgColor:{ argb:c } });
+  const HF = fill("FF1F3864"), EST = fill("FFFFF2CC"), PART = fill("FFEDEDED"), TOT = fill("FFDDEBF7");
+  const PCT = '[Red]▲0.0%;[Blue]▼0.0%;0.0%', F = { name:"맑은 고딕", size:10 };
+  const sheet = (name, title, key, note) => {
+    const ws = wb.addWorksheet(name, { views:[{ state:"frozen", xSplit:1, ySplit:5 }] });
+    ws.getCell(1,1).value = title; ws.getCell(1,1).font = { name:"맑은 고딕", size:14, bold:true };
+    ws.getCell(2,1).value = note; ws.getCell(2,1).font = { name:"맑은 고딕", size:9, color:{ argb:"FF595959" } };
+    ws.getCell(3,1).value = "▲ 빨강 = 증가 / ▼ 파랑 = 감소 (전월 대비)   노란칸 = 결제건수 추정(그 달 전표건수 없음)   회색칸 = 영업일 15일 미만(부분월)"; ws.getCell(3,1).font = { name:"맑은 고딕", size:9, color:{ argb:"FF595959" } };
+    ws.mergeCells(4,1,5,1); ws.getCell(4,1).value = "매장";
+    M.months.forEach((m,i)=>{ const c = 2 + i*2; ws.mergeCells(4,c,4,c+1);
+      ws.getCell(4,c).value = `${+m.slice(5)}월` + (m===M.last.slice(0,7) && M.last < askMonthEnd(m) ? ` (${+M.last.slice(5,7)}/${+M.last.slice(8)}까지)` : "");
+      ws.getCell(5,c).value = key==="avg" ? "객단가" : key==="cnt" ? "결제건수" : "일평균"; ws.getCell(5,c+1).value = "전월比"; });
+    const nc = 1 + M.months.length*2;
+    for(let r = 4; r <= 5; r++) for(let c = 1; c <= nc; c++){ const x = ws.getCell(r,c); x.fill = HF; x.font = Object.assign({}, F, { bold:true, color:{ argb:"FFFFFFFF" } }); x.alignment = { horizontal:"center", vertical:"middle" }; x.border = B; }
+    [{ k:"전사 합계", c:M.tot, tot:true }].concat(M.rows).forEach((row, ri)=>{ const r = 6 + ri;
+      const a = ws.getCell(r,1); a.value = row.k; a.border = B; a.font = Object.assign({}, F, { bold:!!row.tot }); if(row.tot) a.fill = TOT;
+      row.c.forEach((g,i)=>{ const c = 2 + i*2, v = ws.getCell(r,c), p = ws.getCell(r,c+1);
+        if(g) v.value = Math.round(g[key]); v.numFmt = "#,##0";
+        const chg = askMatChg(M, row.c, key, i); if(chg!=null){ p.value = chg; p.numFmt = PCT; }
+        [v,p].forEach(x=>{ x.border = B; x.font = Object.assign({}, F, { bold:!!row.tot }); if(row.tot) x.fill = TOT; else if(g && g.est) x.fill = EST; else if(g && g.part) x.fill = PART; });
+        if(row.tot && g && g.est) v.fill = EST; }); });
+    ws.getColumn(1).width = 13; for(let c = 2; c <= nc; c++) ws.getColumn(c).width = c % 2 === 0 ? 10 : 8;
+  };
+  const yr = M.from.slice(0,4)===M.to.slice(0,4) ? M.from.slice(0,4) : `${M.from.slice(0,4)}~${M.to.slice(0,4)}`;
+  sheet("객단가", `객단가 (원) — ${yr} 매장별 월별`, "avg", "객단가 = 청구금액 ÷ 결제건수(전표건수, 건수 있는 날만).");
+  sheet("결제건수", `결제건수 (건) — ${yr} 매장별 월별`, "cnt", "결제건수 = 월 합계. 전월比는 일평균 결제건수 기준(영업일수 차이 보정).");
+  sheet("일평균결제건수", `일평균 결제건수 (건/일) — ${yr} 매장별 월별`, "cpd", "일평균 = 월 결제건수 ÷ 자료 있는 영업일수.");
+  const w = wb.addWorksheet("근거자료", { views:[{ state:"frozen", ySplit:1 }] });
+  ["매장","월","청구금액","결제건수","영업일수","객단가","일평균건수","비고"].forEach((h,i)=>{ const x = w.getCell(1,i+1); x.value = h; x.fill = HF; x.font = Object.assign({}, F, { bold:true, color:{ argb:"FFFFFFFF" } }); x.border = B; x.alignment = { horizontal:"center" }; });
+  let r = 2;
+  M.stores.forEach(s=> M.months.forEach(m=>{ const a = M.D[s][m]; if(!a) return; const note = [];
+    if(a.est) note.push("결제건수 추정: 영수증 수 × 앞뒤 달 (전표건수/영수증 수) 평균"); if(a.d < 15) note.push("부분월"); if(m===M.last.slice(0,7) && M.last < askMonthEnd(m)) note.push(`${m}-01~${M.last}`);
+    const vals = [s, `${+m.slice(5)}월`, a.amt, a.cnt, a.d, { formula:`IFERROR(C${r}/D${r},"")` }, { formula:`IFERROR(D${r}/E${r},"")` }, note.join(" / ")];
+    vals.forEach((v,i)=>{ const x = w.getCell(r,i+1); x.value = v; x.border = B; x.font = F; if([2,3,5,6].includes(i)) x.numFmt = "#,##0"; });
+    if(a.est) w.getCell(r,4).fill = EST; r++; }));
+  [13,6,15,10,9,10,11,55].forEach((wd,i)=> w.getColumn(i+1).width = wd);
+  w.autoFilter = { from:{ row:1, column:1 }, to:{ row:Math.max(1,r-1), column:8 } };
+  w.getCell(r+1,1).value = `출처: PLT 출고 관리 사이트 매장별 매출(청구금액 · 전표건수), 추정 달은 상품 구성(SALES_MIX) 영수증 수. ${M.last} 기준.`; w.getCell(r+1,1).font = { name:"맑은 고딕", size:9, color:{ argb:"FF595959" } };
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${yr} 매장별 객단가 결제건수 월별.xlsx`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
 async function askRender(text){
   const t = String(text||"").trim(); const box = document.getElementById("askResult"); if(!box) return;
   if(!t){ box.hidden = true; box.innerHTML = ""; return; }
+  if(askMatDetect(t)){ askMatShow(t); return; }   // build 434: 월별 매장별 객단가 · 결제건수 표(전월 대비)
   const cached = askLLMCached(t);   // build 284: 전에 AI가 해석한 문장은 바로
   if(cached){ ASK_STATE.leftovers = []; ASK_STATE.sem = null; askShow(Object.assign({}, cached), ["🤖 전에 AI가 해석한 문장 — 바로 적용 (틀렸으면 칩으로 고치기)"], [], t); return; }
   ASK_STATE.prevForRerun = ASK_STATE.slots; ASK_STATE.typed = t; ASK_STATE.lastSemWords = [];   // build 297: 사용자가 쓴 글(기록용)   // 같은 질문을 다시 돌릴 때(비슷한 말 켜기) 이어서 묻기로 보지 않게
@@ -13126,6 +13241,7 @@ function askWire(){
     const kx = e.target.closest("[data-kgx]"); if(kx){ e.preventDefault(); kgDetXlsx(kx); return; }   // build 354
     const kf = e.target.closest("[data-kgf]"); if(kf){ e.preventDefault(); const det = kf.closest("tr.kg-det"), tr = det && det.previousElementSibling; if(tr){ det.remove(); tr.classList.remove("open"); tr._kgForce = true; kgDetToggle(tr); } return; }   // build 356
     const kr = e.target.closest("tr[data-kg]"); if(kr){ kgDetToggle(kr); return; }
+    if(e.target.closest("[data-ask-matxlsx]")){ askMatXlsx().catch(err=> alert("엑셀 만들기 실패: "+(err && err.message || err))); return; }   // build 434
     if(e.target.closest("[data-ask-close]")){ document.getElementById("askResult").hidden = true; ASK_STATE.slots = null; }
     if(e.target.closest("[data-ask-learnlist]")){ askLearnListRender(); if(typeof IS_ADMIN!=="undefined" && IS_ADMIN) askLogPull().then(n=>{ if(n) askLearnListRender(); }); return; }
     if(e.target.closest("[data-ask-logclear]")){ if(confirm("못 알아들은 검색 기록을 지울까요?")){ ASK_FAILLOG.length = 0; askLogSave(null); try{ const db = _fbDb(); if(db && IS_ADMIN) db.ref("asklog").remove().catch(()=>{}); }catch(_){} askLearnListRender(); } return; }
