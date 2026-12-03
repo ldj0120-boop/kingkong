@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 430 · 2026-12-03</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 431 · 2026-12-03</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21658,9 +21658,20 @@ function fiTruckLoadTag(r){
   if(!v || (/^XLS/i.test(String(r.type||"")) && v==="물/탄산수")) return "";
   return "중량물 " + v;
 }
+// build 430b: 저장된 배차 기록은 heavyNote가 예전 기준(5PLT)으로 비어 있음 → 그릴 때 낙찰파일 기록(EOS_HISTORY.heavy)에서 바로 찾음
+function fiHeavyLive(r){
+  try{
+    if(!r || typeof EOS_HISTORY==="undefined" || !Array.isArray(EOS_HISTORY)) return "";
+    const lot = String(r.lot || r.number || "").trim().toUpperCase(), fc = String(r.fc||"").replace(/[_\s]/g,"").toUpperCase(); if(!lot || !fc) return "";
+    const d6 = String(r.bidDate||"").replace(/\D/g,"").slice(-6), key = lot+"|"+fc;
+    const hs = EOS_HISTORY.filter(h=> h && h.heavy && h.heavy[key] && (h.lots||[]).map(x=> String(x).toUpperCase()).includes(lot));
+    const h = hs.find(h=> d6 && String(h.date||"").replace(/\D/g,"").slice(-6)===d6) || (d6 ? null : hs[0]);
+    return h ? eosHeavyNote(h.heavy[key]) : "";
+  }catch(_){ return ""; }
+}
 function fiLoadOf0(r){
   if(r.load!=null && String(r.load).trim()!=="") return String(r.load).trim();
-  if(r.heavyNote) return String(r.heavyNote).replace(/^중량물\s*/,"");
+  { const hn = r.heavyNote || fiHeavyLive(r); if(hn) return String(hn).replace(/^중량물\s*/,""); }
   if(/^XLS/i.test(String(r.type||""))) return "물/탄산수";
   return "";
 }
