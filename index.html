@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 432 · 2026-12-03</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 433 · 2026-12-03</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22064,9 +22064,10 @@ function fiTruckCap(t){ return Math.min(...(t.drops ? t.drops : [t.dest]).map(fi
 function fiCap2(t,u){ return Math.min(fiTruckCap(t), fiTruckCap(u)); }
 /* build 412 (사용자): XLK = 대형PLT. 11톤에 대형은 최대 6개, 일반은 18개 → 대형 1개 = 일반 3칸(FI_TRUCK_MAX / FI_LARGE_TRUCK_PLT).
    차 한도 비교는 PLT 수가 아니라 칸(load)으로. 표시 PLT는 그대로. 대형 카테고리 더 생기면 FI_LARGE_CATS에 */
-const FI_LARGE_CATS = ["XLK"];
+const FI_LARGE_CATS = ["XLK","XLW"];   // build 433 (사용자): XLW 대형가구도 대형PLT(11톤 6개)
 const FI_LARGE_TRUCK_PLT = 6;
-function fiIsLarge(r){ const a = String((r&&r.type)||"").trim().toUpperCase(), b = String((r&&r.typeSub)||"").trim().toUpperCase(); return FI_LARGE_CATS.includes(a) || FI_LARGE_CATS.includes(b); }
+function fiIsLarge(r){ const a = String((r&&r.type)||"").trim().toUpperCase(), b = String((r&&r.typeSub)||"").trim().toUpperCase(); if(FI_LARGE_CATS.includes(a) || FI_LARGE_CATS.includes(b)) return true;
+  try{ return fiIsBigPltFc(r); }catch(_){ return false; } }   // build 433: 적재물에 "대형PLT"로 나오는 상차지(금왕3 · 평택5 · 김해)는 카테 상관없이 대형
 function fiPltW(r){ return fiIsLarge(r) ? FI_TRUCK_MAX / FI_LARGE_TRUCK_PLT : 1; }
 function fiLoad(t){ return (t.items||[]).reduce((s,x)=> s + (+x.plt||0) * fiPltW(x.r), 0); }
 /* build 417 (사용자): 파주 · 의정부 가맹점 출고건은 합적 안 함 — 출고건(입차CODE)마다 단독 차. 다른 건과도, 같은 가맹점 건끼리도 안 묶음 */
