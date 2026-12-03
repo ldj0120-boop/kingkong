@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 436 · 2026-12-03</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 437 · 2026-12-04</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -3376,18 +3376,24 @@ function xlDirectMonths(){
   const site = new Set([...Object.keys(HQ_M||{}), ...Object.keys(CENTER_M||{})]);
   return Array.from(new Set(Object.keys(XL_DIRECT_D||{}).map(d=>d.slice(0,7)))).filter(m=> m>="2026-01" && site.has(m)).sort();
 }
-function rebuildCenterDirectM(){
+// build 437: 직출 날짜별 출처 선택을 한 곳으로 — 월 합계(CENTER_DIRECT_M)와 날짜별 그래프(mergedSupplyDaily)가 같은 출처를 쓰게.
+//   예전엔 그래프가 출고현황 엑셀(XL_DIRECT_D)을 안 봐서 11월 날짜별 합 2,123 vs 매장×카테고리 2,474처럼 어긋났다.
+function directDayPlan(){
   const xlMax = (XL_STATUS_INFO && XL_STATUS_INFO.maxDirect) || "";
   const xlM = new Set(xlDirectMonths());
   const useXl = d => xlM.has(d.slice(0,7)) && d <= xlMax;
   const dates = new Set([...Object.keys(DIRECT_MAIN_D||{}), ...Object.keys(DIRECT_FILE_D||{}), ...Object.keys(XL_DIRECT_D||{}).filter(useXl)]);
+  const srcOf = d => useXl(d) ? ((XL_DIRECT_D||{})[d] || {})
+      : (DIRECT_FILE_D && DIRECT_FILE_D[d]) ? DIRECT_FILE_D[d] : ((DIRECT_MAIN_D||{})[d] || {});
+  return { xlM, dates, srcOf };
+}
+function rebuildCenterDirectM(){
+  const { xlM, dates, srcOf } = directDayPlan();
   if(!dates.size) return;
   const out = {};
   xlM.forEach(m=>{ out[m] = {}; });
   dates.forEach(d=>{
-    const src = useXl(d) ? (XL_DIRECT_D[d] || {})
-      : (xlM.has(d.slice(0,7)) && d <= xlMax) ? {}
-      : (DIRECT_FILE_D && DIRECT_FILE_D[d]) ? DIRECT_FILE_D[d] : ((DIRECT_MAIN_D||{})[d] || {});
+    const src = srcOf(d);
     const m = d.slice(0,7);
     if(!out[m]) out[m] = {};
     Object.keys(src).forEach(st=>{
@@ -4521,7 +4527,8 @@ function applyStateObject(s){
     FRESH_SUMMARY_M = (s.FRESH_SUMMARY_M && typeof s.FRESH_SUMMARY_M==="object") ? s.FRESH_SUMMARY_M : {};
     FRESH_LIVE_D = (s.FRESH_LIVE_D && typeof s.FRESH_LIVE_D==="object") ? s.FRESH_LIVE_D : {};
     LOTTE_M = (s.LOTTE_M && typeof s.LOTTE_M==="object") ? s.LOTTE_M : {};
-    shipScope = s.shipScope || "all";
+    // build 437: 저장된 출고 월(관리자가 마지막에 고른 달)을 그대로 복원하면 뷰어가 6월 카드를 '이번달'로 봄 → 열 때마다 최신 출고 월로.
+    shipScope = (()=>{ try{ const ms = shipMonths(); return ms.length ? ms[ms.length-1] : "all"; }catch(_){ return "latest"; } })();
     // 구버전 저장 호환: 신선(신선식품·수박)이 FRESH_ACTUAL에만 있고 FRESH_M(월별)에 없으면, 최신 출고 월로 이관해 출고현황에 뜨게 한다.
     const _freshMHas = FRESH_M && Object.keys(FRESH_M).some(m=>FRESH_M[m] && Object.keys(FRESH_M[m]).length);
     const _freshAHas = FRESH_ACTUAL && Object.keys(FRESH_ACTUAL).some(st=>FRESH_ACTUAL[st] && Object.values(FRESH_ACTUAL[st]).some(v=>num(v)>0));
@@ -5231,6 +5238,7 @@ const storeListEl = document.getElementById("storeList");
 const storeListHd = storeListEl ? storeListEl.querySelector(".hd") : null;
 function renderShipScopeSelect(){
   const months = shipMonths();
+  if(shipScope==="latest") shipScope = months.length ? months[months.length-1] : "all";
   if(shipScope!=="all" && !months.includes(shipScope)) shipScope = "all";
   const opts = `<option value="all"${shipScope==="all"?' selected':''}>전체 (모든 달 합계)</option>` + months.map(m=>`<option value="${m}"${m===shipScope?' selected':''}>${m.replace('-','년 ')}월</option>`).join("");
   ["shipScopeSelect","shipScopeSelect2","shipScopeSelect3"].forEach(id=>{
@@ -7785,7 +7793,8 @@ function mergedSupplyDaily(){
     const pick = mergePick(hq, ce);
     return winCache[k] = (ce>0 && pick===ce) ? "center" : (hq>0 && pick===hq) ? "hq" : "none";
   };
-  const dates = new Set([...Object.keys(CENTER_D||{}), ...Object.keys(HQ_D||{}), ...Object.keys(DIRECT_MAIN_D||{}), ...Object.keys(DIRECT_FILE_D||{}), ...Object.keys(APPLIANCE_D||{})]);
+  const DP = directDayPlan();
+  const dates = new Set([...Object.keys(CENTER_D||{}), ...Object.keys(HQ_D||{}), ...DP.dates, ...Object.keys(APPLIANCE_D||{})]);
   dates.forEach(d=>{
     const m = d.slice(0,7);
     [["center",CENTER_D],["hq",HQ_D]].forEach(([src,D])=>{
@@ -7793,7 +7802,7 @@ function mergedSupplyDaily(){
       Object.keys(a).forEach(st=>{ if(!inStores.has(st)) return;
         Object.keys(a[st]||{}).forEach(c=>{ if(winner(m,st,c)===src) add(d, num(a[st][c])); }); });
     });
-    add(d, (DIRECT_FILE_D && DIRECT_FILE_D[d]) ? sumDay(DIRECT_FILE_D, d) : sumDay(DIRECT_MAIN_D, d));
+    add(d, DP.dates.has(d) ? sumDay({ [d]: DP.srcOf(d) }, d) : 0);   // build 437: 월 합계와 같은 직출 출처
     add(d, sumDay(APPLIANCE_D, d));
     if(!(d in out)) out[d] = 0;
   });
@@ -14818,7 +14827,9 @@ function goalsRender10Body(ctx){
   }).join("");
   // build 76: 월별 추이를 문장 목록 → 표로(매장 × 월 + 전월 대비). 이번 달 신선 파일이 없으면 모든 달을 신선 제외로 맞춰 비교.
   const freshSt = (m,st)=> Object.keys(((FRESH_M||{})[m]||{})[st]||{}).reduce((a,c)=>a+_mv(FRESH_M,m,st,c),0);
-  const tvRaw = (m,st)=> Object.values((qM[m]||{})[st]||{}).reduce((a,v)=>a+v,0) - (freshMissing ? freshSt(m,st) : 0);
+  // build 437: 신선 제외는 qM에 실제로 든 신선 카테고리만 뺀다. 예전엔 FRESH_M 전체(수박 '개수' 포함)를 빼서 인천 6월 -1,800 같은 음수가 났다.
+  const tvRaw = (m,st)=>{ const o = (qM[m]||{})[st]||{}, fr = freshMissing ? (((FRESH_M||{})[m]||{})[st]||{}) : {};
+    return Object.keys(o).reduce((a,c)=> a + (Object.prototype.hasOwnProperty.call(fr,c) ? 0 : o[c]), 0); };
   const tv = (m,st)=> Math.round(tvRaw(m,st));
   // build 413: 서비스솔루션 · 가맹점 · 물류센터는 매장 합계에서 분리(아래 따로)
   const _ptDirect = pStores.filter(st=>!isNonDirectStore(st)), _ptOther = pStores.filter(st=>isNonDirectStore(st));
