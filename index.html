@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 434 · 2026-12-03</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 435 · 2026-12-03</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -12152,12 +12152,15 @@ function askSales(q, wantCount){
     basis.push(`월 매출 = 매장별 매출 탭과 같은 값(monthStoreTotals · ${[...srcs].join("/")})`);
     return { out, basis, days: wm.length, src:[...srcs].join("/"), months: wm };
   }
-  const bill = new Map((STORE_SALES_HISTORY||[]).map(h=>[h.date, h])), cat = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])); let nb = 0, nr = 0;
+  const bill = new Map((STORE_SALES_HISTORY||[]).map(h=>[h.date, h])), cat = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])); let nb = 0, nr = 0; const noCnt = new Set();
   askDates(q).forEach(d=>{ const b = bill.get(d);
-    if(b && b.byStore && Object.keys(b.byStore).length){ days++; nb++; Object.keys(b.byStore).forEach(s=>{ if(askInStores(q, s)) add(keyOf(s, null, d), +b.byStore[s]||0, b.cnt ? +b.cnt[s]||0 : 0); }); return; }
-    const h = cat.get(d); if(!h || !h.byStoreCat) return; days++; nr++;
+    if(b && b.byStore && Object.keys(b.byStore).length){ days++; nb++; Object.keys(b.byStore).forEach(s=>{ if(!askInStores(q, s)) return; const c = b.cnt ? +b.cnt[s]||0 : 0;
+        if(wantCount && !(c > 0)){ if(+b.byStore[s]) noCnt.add(d); return; }   // build 435: 건수 없는 날 매출은 객단가 분자에서 뺌(5월 등 → 부풀림 방지)
+        add(keyOf(s, null, d), +b.byStore[s]||0, c); }); return; }
+    const h = cat.get(d); if(!h || !h.byStoreCat) return; if(wantCount){ noCnt.add(d); return; } days++; nr++;
     Object.keys(h.byStoreCat).forEach(s=>{ if(!askInStores(q, s)) return; add(keyOf(s, null, d), Object.values(h.byStoreCat[s]).reduce((a,v)=>a+(+v.amount||0),0), 0); }); });
   basis.push(`일 매출 = 매장별 매출 파일(청구금액)${nr?` · 그 파일이 없는 ${nr}일은 카테고리 파일 실매출액`:""}`);
+  if(wantCount && noCnt.size){ const ds = [...noCnt].sort(); q.notes.push(`결제건수 자료가 없는 ${ds.length}일(${ds[0]}~${ds[ds.length-1]})은 ${q.metric==="avgTicket"?"객단가 계산에서":"건수에서"} 뺐습니다`); }
   return { out, basis, days, src: nr && !nb ? "실매출액" : "청구금액" };
 }
 // 승현 공급액(전산작업 입고 판매가) — SUPPLY_AMT.d[날짜][매장][코드] = [금액, 수량] · 신선은 입고 PLT × 계획 단가(승현과 같은 방식)
