@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 431 · 2026-12-03</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 432 · 2026-12-03</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21664,11 +21664,44 @@ function fiHeavyLive(r){
     if(!r || typeof EOS_HISTORY==="undefined" || !Array.isArray(EOS_HISTORY)) return "";
     const lot = String(r.lot || r.number || "").trim().toUpperCase(), fc = String(r.fc||"").replace(/[_\s]/g,"").toUpperCase(); if(!lot || !fc) return "";
     const d6 = String(r.bidDate||"").replace(/\D/g,"").slice(-6), key = lot+"|"+fc;
+    { const M = fiHeavyMap(), f = (d6 && M[d6+"|"+key]) || null; if(f) return eosHeavyNote(f); }   // build 432: 배차 화면에서 올린 낙찰파일
     const hs = EOS_HISTORY.filter(h=> h && h.heavy && h.heavy[key] && (h.lots||[]).map(x=> String(x).toUpperCase()).includes(lot));
     const h = hs.find(h=> d6 && String(h.date||"").replace(/\D/g,"").slice(-6)===d6) || (d6 ? null : hs[0]);
     return h ? eosHeavyNote(h.heavy[key]) : "";
   }catch(_){ return ""; }
 }
+// build 432: 배차요청서 "⚖ 낙찰파일로 쌀·음료 찾기" — 낙찰파일 원본 시트 → 날짜(파일 이름 YYYYMMDD)|LOT|FC별 중량물, 이 PC에 저장
+const FI_HEAVY_LS = "kk_fi_heavy_v1";
+let _fiHeavyMap = null;
+function fiHeavyMap(){ if(_fiHeavyMap) return _fiHeavyMap; try{ _fiHeavyMap = JSON.parse(localStorage.getItem(FI_HEAVY_LS)||"{}") || {}; }catch(_){ _fiHeavyMap = {}; } return _fiHeavyMap; }
+async function fiHeavyFromFiles(files){
+  const M = fiHeavyMap(), got = [];
+  for(const file of files){
+    const m = /(20\d{2})(\d{2})(\d{2})/.exec(file.name||""); const d6 = m ? (m[1].slice(2)+m[2]+m[3]) : "";
+    const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type:"array", sheets:["원본"] }), ws = wb.Sheets["원본"];
+    if(!ws){ got.push(`${file.name}: 원본 시트 없음`); continue; }
+    const rows = []; XLSX.utils.sheet_to_json(ws, { header:1, range:"A3:S100000", raw:true, defval:null }).forEach(v=>{ if(v && v[1]!=null && v[2]!=null) rows.push(v); });
+    const H = eosHeavyOf(rows), dates = d6 ? [d6] : [];
+    if(!d6){ // 파일 이름에 날짜가 없으면 같은 LOT · FC 배차 기록의 낙찰일 전부
+      (FI_DISPATCH_HISTORY||[]).forEach(h=> (h.rows||[]).forEach(r=>{ const k = String(r.lot||"").toUpperCase()+"|"+String(r.fc||"").replace(/[_\s]/g,"").toUpperCase(); if(H[k]){ const x = String(r.bidDate||"").replace(/\D/g,"").slice(-6); if(x && !dates.includes(x)) dates.push(x); } })); }
+    dates.forEach(d=> Object.keys(H).forEach(k=>{ M[d+"|"+k] = H[k]; }));
+    got.push(`${file.name.slice(0,30)}: ${Object.keys(H).length}곳`);
+  }
+  try{ localStorage.setItem(FI_HEAVY_LS, JSON.stringify(M)); }catch(_){}
+  // 저장된 배차 기록 · 지금 연 배차의 비어 있는 heavyNote 채우기
+  let n = 0; const fill = r=>{ if(!r || r.heavyNote) return; const v = fiHeavyLive(r); if(v){ r.heavyNote = v; n++; } };
+  (FI_DISPATCH_HISTORY||[]).forEach(h=> (h.rows||[]).forEach(fill));
+  if(typeof _fiDisp!=="undefined" && _fiDisp) (_fiDisp.rows||[]).forEach(fill);
+  try{ fiDispPersist(); }catch(_){}
+  return { got, n };
+}
+document.addEventListener("change", async e=>{ const t = e.target; if(!t || !t.classList || !t.classList.contains("fi-heavy-file") || !t.files || !t.files.length) return;
+  const msg = t.closest(".fi-sec-t") && t.closest(".fi-sec-t").querySelector(".fi-heavy-msg"), say = x=>{ if(msg) msg.textContent = x; };
+  try{ say("읽는 중…"); const R = await fiHeavyFromFiles(Array.from(t.files));
+    try{ fiDispRenderOut(); }catch(_){} try{ fiComboRender(); }catch(_){}
+    const m2 = document.querySelector(".fi-heavy-msg"); if(m2) m2.textContent = `✓ ${R.got.join(" / ")} · ${R.n}건 채움`;
+  }catch(err){ say("⚠ 못 읽음: " + (err && err.message || err)); }
+  t.value = ""; });
 function fiLoadOf0(r){
   if(r.load!=null && String(r.load).trim()!=="") return String(r.load).trim();
   { const hn = r.heavyNote || fiHeavyLive(r); if(hn) return String(hn).replace(/^중량물\s*/,""); }
@@ -22457,7 +22490,7 @@ function fiTruckHtml(rows){   // build 422 (사용자): 엑셀 배차 블록과 
       }).join("") + `</tr>`;
     });
   });
-  return `<div class="fi-sec-t">🚚 배차요청서 (합적) — 총 ${T.length}대 · ${tot}PLT <span class="fi-mut">(합적 ${nM}대 · 1대 최대 ${FI_TRUCK_MAX}PLT · 대형 ${FI_LARGE_CATS.join('·')} ${FI_LARGE_TRUCK_PLT}PLT · 같은 출고일 · 시간 · 도착지 + 상차 FC 같거나 근처 ${FI_NEAR_KM}km 안)</span></div>
+  return `<div class="fi-sec-t">🚚 배차요청서 (합적) — 총 ${T.length}대 · ${tot}PLT <span class="fi-mut">(합적 ${nM}대 · 1대 최대 ${FI_TRUCK_MAX}PLT · 대형 ${FI_LARGE_CATS.join('·')} ${FI_LARGE_TRUCK_PLT}PLT · 같은 출고일 · 시간 · 도착지 + 상차 FC 같거나 근처 ${FI_NEAR_KM}km 안)</span>${rows.some(r=> r && r.lot) ? ` <label class="act fi-mini" style="cursor:pointer" title="임박 낙찰파일(xlsx, 원본 시트)을 고르면 센터별 쌀 · 물 · 음료 · 액체세제 PLT를 계산해 비고에 '중량물 …'로 넣음 (낙찰파일 기록이 없을 때)">⚖ 낙찰파일로 쌀·음료 찾기<input type="file" class="fi-heavy-file" accept=".xlsx,.xlsm,.xls" multiple hidden></label> <span class="fi-heavy-msg fi-mut"></span>` : ""}</div>
   <div class="fi-xprev"><table class="fi-trk"><thead><tr>${H.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function fiTruckText(rows){
