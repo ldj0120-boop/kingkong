@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 429 · 2026-12-02</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 430 · 2026-12-03</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21652,6 +21652,12 @@ function fiLoadOf(r){
   if(!fiIsBigPltFc(r) || /대형\s*PLT/i.test(v)) return v;
   return v ? `대형PLT · ${v}` : "대형PLT";
 }
+// build 430: 배차요청서(합적 표) 비고에 중량물(쌀 · 물 · 음료 · 액체세제) 표기 — 출고요청서 적재물과 같은 값, XLS 기본 "물/탄산수"는 카테에 이미 있어 뺌
+function fiTruckLoadTag(r){
+  if(!r) return ""; let v = ""; try{ v = fiLoadOf0(r); }catch(_){ v = ""; }
+  if(!v || (/^XLS/i.test(String(r.type||"")) && v==="물/탄산수")) return "";
+  return "중량물 " + v;
+}
 function fiLoadOf0(r){
   if(r.load!=null && String(r.load).trim()!=="") return String(r.load).trim();
   if(r.heavyNote) return String(r.heavyNote).replace(/^중량물\s*/,"");
@@ -22428,6 +22434,7 @@ function fiTruckHtml(rows){   // build 422 (사용자): 엑셀 배차 블록과 
       if(n > 1){ const mixed = fiTruckCats(t).length > 1;
         note = [`${t.drops ? `${dIdx+1}차 ` : ""}${String(x.r.dest||t.dest||"").trim()} 하차 (낙찰 ${fiTruckBno(x)}) / ${gno}${mixed ? " · "+cat+" 구분" : ""}`, note].filter(Boolean).join(" · "); }
       else if(!note) note = o.비고 || "";
+      { const hv = fiTruckLoadTag(x.r); if(hv) note = [note, hv].filter(Boolean).join(" · "); }   // build 430
       if(xi===0 && n > 1){ const rw = fiTruckRouteWarn(t); if(rw) note = (note ? note + "\n" : "") + "※ " + rw; }
       if(xi===0 && n > 1 && fiTruckCap(t) < FI_TRUCK_MAX) note += `\n※ ${(t.drops||[t.dest]).filter(d=> fiDestCap(d) < FI_TRUCK_MAX).join("·")} 11톤 입차 불가 — 작은 차(최대 ${fiTruckCap(t)}PLT)`;
       const ap = amMix ? (x.fromAm ? "오전 → 오후 배차" : "오후") : o.출고시간, tm = o.출고일 ? `${o.출고일.slice(5)} ${ap}` : ap;
@@ -22491,6 +22498,7 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
         const mixed = fiTruckCats(t).length > 1;
         note = [`${t.drops ? `${dIdx+1}차 ` : ""}${String(x.r.dest||t.dest||"").trim()} 하차 (낙찰 ${fiTruckBno(x)}) / ${gno}${mixed ? " · "+cat+" 구분" : ""}`, note].filter(Boolean).join(" · ");   // build 380: 사용자 양식
       }
+      { const hv = fiTruckLoadTag(x.r); if(hv) note = [note, hv].filter(Boolean).join(" · "); }   // build 430: 중량물(쌀 · 음료 등) 표기
       if(x === t.items[0]){ const rw = fiTruckRouteWarn(t); if(rw) note = (note ? note + "\n" : "") + "※ " + rw; }   // build 403: 어색한 동선 코멘트(차 첫 줄)
       const ap = amMix ? (x.fromAm ? "오전" : "오후") : o.출고시간, apTxt = amMix && x.fromAm ? `${ap} → 오후 배차` : ap;
       const v = [o.차량, o.출고일 ? `${o.출고일.slice(5)} ${apTxt}` : apTxt, x.r._fc||"", String(x.r.bidcode||"").trim(), t.drops ? `${dIdx+1}차 ${x.r.dest}` : o.도착지, /^\d+$/.test(gno) ? +gno : gno, x.unk ? null : x.plt, t.plt, o.합적, cat, note, null];
@@ -26808,9 +26816,9 @@ function eosYYMMDD(s){ const d = String(s||"").replace(/\D/g,""); return d.lengt
 // build 306: 중량물(적재물) — 쌀 · 물 · 음료 · 액체세제(가루 · 캡슐 · 시트 세제 제외)
 //   낙찰 원본 행(19열: Grouping|No.|FC|…|cate3[7]|cate4[8]|cate5[9]|로케이션[10]|…|상품명[14]|수량[15])에서 LOT|FC별 집계
 //   1 로케이션 = 1PLT. 그 PLT 수량 중 중량물이 50% 이상 = 단독, 20~50% = 혼적, 20% 미만은 안 셈.
-//   단독 + 혼적이 5PLT 이상인 센터만 적재물에 표기. 무게는 상품명 kg·g·L·ml × 입수로 추정.
-let EOS_HEAVY_MIN_PLT = 5, EOS_HEAVY_SOLO = 0.5, EOS_HEAVY_MIX = 0.2; const EOS_HEAVY_V = 2;
-const EOS_HEAVY_BASE = { heavyMinPlt:5, heavySolo:50, heavyMix:20 };   // build 317: ⚙ 설정 › 매장 · 규칙 표에서 바꿀 수 있음
+//   단독 + 혼적이 1PLT라도 있으면 적재물에 표기(build 430 사용자: 쌀 · 음료 있으면 별도 표기 — 예전 5PLT 이상만). 무게는 상품명 kg·g·L·ml × 입수로 추정.
+let EOS_HEAVY_MIN_PLT = 1, EOS_HEAVY_SOLO = 0.5, EOS_HEAVY_MIX = 0.2; const EOS_HEAVY_V = 3;   // build 430: 3 = 입수 앞에 있는 무게 계산 고침 → 예전 기록은 원본 시트로 다시 계산
+const EOS_HEAVY_BASE = { heavyMinPlt:1, heavySolo:50, heavyMix:20 };   // build 317: ⚙ 설정 › 매장 · 규칙 표에서 바꿀 수 있음
 (function(){ const r = (typeof KK_SET!=="undefined" && KK_SET.rules) || {};
   if(+r.heavyMinPlt>0) EOS_HEAVY_MIN_PLT = +r.heavyMinPlt; if(+r.heavySolo>0) EOS_HEAVY_SOLO = +r.heavySolo/100; if(+r.heavyMix>0) EOS_HEAVY_MIX = +r.heavyMix/100; })();
 function eosHeavyKind(c3, c4, c5, name){
@@ -26826,7 +26834,8 @@ function eosHeavyKind(c3, c4, c5, name){
 function eosItemKg(name){
   const n = String(name||""), m = /(\d+(?:\.\d+)?)\s*(kg|g|ml|l)(?![a-z])/i.exec(n); if(!m) return 0;
   const u = m[2].toLowerCase(); let w = +m[1] * (u==="kg"||u==="l" ? 1 : 0.001);
-  const rest = n.slice(m.index + m[0].length), c = /(?:[x×*]\s*)?(\d+)\s*(?:개입|개|병|팩|입|ea)(?![가-힣])/i.exec(rest) || /[x×*]\s*(\d+)/i.exec(n);
+  const rest = n.slice(m.index + m[0].length), CNT = /(?:[x×*]\s*)?(\d+)\s*(?:개입|개|병|팩|입|ea)(?![가-힣])/i;
+  const c = CNT.exec(rest) || /[x×*]\s*(\d+)/i.exec(n) || CNT.exec(n.slice(0, m.index));   // build 430: "24개입 190ml" · "6입 2L"처럼 입수가 용량 앞에 있어도 셈
   const k = c ? +c[1] : 1; return w * (k>0 && k<=200 ? k : 1);
 }
 function eosHeavyOf(rows){
@@ -26843,9 +26852,9 @@ function eosHeavyOf(rows){
   Object.values(out).forEach(f=>{ f.kg = Math.round(f.kg); });
   return out;
 }
-// 적재물 문구: "쌀·음료 15PLT(단독 13·혼적 2) 약 8.1톤" — 단독 + 혼적 5PLT 미만이면 빈칸
+// 적재물 문구: "쌀·음료 15PLT(단독 13·혼적 2) 약 8.1톤" — 단독 + 혼적 EOS_HEAVY_MIN_PLT(기본 1) 미만이면 빈칸
 function eosHeavyNote(f){
-  if(!f || f.v!==EOS_HEAVY_V) return "";
+  if(!f || !(f.v>=2)) return "";   // build 430: 원본 파일이 없어 다시 계산 못 한 예전(v2) 기록도 표기
   const n = (f.plt||0) + (f.mix||0); if(n < EOS_HEAVY_MIN_PLT) return "";
   const ks = Object.entries(f.k||{}), hq = ks.reduce((t,x)=> t+x[1], 0);   // 중량물 수량의 10% 미만 종류는 이름에서 뺌
   const kinds = ks.filter(x=> x[1] >= hq*0.1).sort((a,b)=> b[1]-a[1]).map(x=> x[0]==="세제" ? "액체세제" : x[0]).join("·");
@@ -29688,6 +29697,10 @@ const IMPROVE_PROPOSALS = [
     why:"11/24 '용인점 작년매출'이 2025-01-01~2025-12-31로 잡혀 0행 · 메모 없음으로 끝남(실패 기록 empty). 매출 자료(카테고리 · 매장별 329일)는 2026-01-01부터만 있음.",
     what:"매출 질문 기간이 자료 시작일보다 앞이면 '매출 자료는 2026-01-01부터 있습니다 — 2025년은 없음'을 먼저 보여 주고, 일부만 겹치면 겹치는 기간으로 계산해 제목에 실제 기간 표시.",
     risk:"낮음 — 표시만 바뀜. 작년 자료를 올리면 자동으로 사라짐.", done:"build 426" },
+  { id:"P261203-01", date:"2026-12-03", area:"물어보기", title:"물어보기 — 없는 매장 이름('부천점' · '시흥점' 등)을 다른 매장이나 전 매장으로 바꿔 답하지 않기",
+    why:"라이브에서 확인: '시흥점 11월 매출' → 기흥점 숫자 · '안양점' → 안중점 · '광명점' → 광주점(한 글자 다르면 비슷한 매장으로 바꿈, 메모 한 줄만). '부천점 11월 매출' · '분당점 11월 매출' → 메모 없이 전 매장 31.7억으로 답함. 11/18 실패 기록 '…여주 시흥 고양 김해 총비용'도 김해점만 잡힘.",
+    what:"'○○점'인데 매장 목록(27곳)에 없으면 ① 지역 글자(첫 글자)가 다른 비슷한 이름으로는 바꾸지 않고 ② 전 매장으로 넘어가지도 않고, 결과 대신 '부천점은 매장 목록에 없습니다(비슷한 이름: …)'를 보여 줌. 오타(예: 기흥정 · 용인 점)는 지금처럼 고쳐 찾음.",
+    risk:"낮음 — 표시만 바뀜. 새 매장이 생기면 매출 파일이 들어오는 날부터 자동으로 찾아짐.", done:"" },
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
