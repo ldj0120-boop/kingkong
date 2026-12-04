@@ -1729,6 +1729,9 @@
   .cv-kpi .v.cv-good{color:var(--green);} .cv-kpi .v.cv-bad{color:var(--red);}
   .cv-up{color:var(--up);font-weight:700;} .cv-dn{color:var(--down);font-weight:700;} .cv-na{color:var(--muted2);}
   .cv-tag{font-size:11px;font-weight:400;color:var(--muted2);border:1px solid var(--line);border-radius:99px;padding:0 6px;margin-left:4px;}
+  .cv-jd{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;white-space:nowrap}
+  .cv-jd.up{background:#e3f6e8;color:#1b7a3a} .cv-jd.dn{background:#fde7e7;color:#b3261e} .cv-jd.ok{background:var(--panel2);color:var(--muted)}
+  .cv-todo{margin:8px 0;line-height:1.9}
   .cv-only{font-size:13px;color:var(--muted);background:var(--panel2);border-radius:8px;padding:8px 12px;line-height:1.6;}
   .cv-chips{display:flex;flex-wrap:wrap;gap:6px;}
   .cv-chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13.5px;color:var(--text);cursor:pointer;font-family:inherit;min-height:32px;}
@@ -1974,7 +1977,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 440 · 2026-12-04</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 441 · 2026-12-04</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -15134,6 +15137,9 @@ function convPeriods(D){
   const ms = D.months; if(!ms.length) return [];
   const y = ms[ms.length-1].slice(0,4);
   const L = ms.map(m=>({ key:m, ms:[m], label:`${+m.slice(5)}월` }));
+  // build 441: 최근 3개월 합 = 기본 관리 기준(가전 · 가구처럼 입고가 몰리는 달/없는 달이 있어 한 달 전환율은 들쭉날쭉). 막 시작한 달(매출 10일 미만)은 빼고 셈.
+  { let e = ms.length-1; if(e>0 && D.lastSal[ms[e]] && +D.lastSal[ms[e]].slice(8) < 10) e--; const q = ms.slice(Math.max(0, e-2), e+1);
+    if(q.length>1) L.push({ key:"__3m__", ms:q, label:`최근 3개월 (${+q[0].slice(5)}~${+q[q.length-1].slice(5)}월)` }); }
   const ytd = ms.filter(m=> m.slice(0,4)===y);
   if(ytd.length>1) L.push({ key:"__ytd__", ms:ytd, label:`${y}년 누적 (${+ytd[0].slice(5)}~${+ytd[ytd.length-1].slice(5)}월)` });
   return L;
@@ -15145,14 +15151,14 @@ function convHtml(){
   if(!D.months.length) return `<div class="cv-empty">공급액과 매출이 같이 있는 달이 없습니다.</div>`;
   const P = convPeriods(D);
   // 기본 = 마지막 달, 단 그 달 매출 자료가 10일이 안 되면 그 전달(막 시작한 달은 공급 · 매출이 적어 전환율이 흔들림)
-  const mP = P.filter(p=> p.key!=="__ytd__"), lastP = mP[mP.length-1];
+  const mP = P.filter(p=> p.ms.length===1), lastP = mP[mP.length-1];
   const defP = mP.length>1 && D.lastSal[lastP.key] && +D.lastSal[lastP.key].slice(8) < 10 ? mP[mP.length-2] : lastP;
-  let per = P.find(p=> p.key===CONV_UI.per) || defP;
+  let per = P.find(p=> p.key===CONV_UI.per) || P.find(p=> p.key==="__3m__") || defP;   // build 441: 기본 = 최근 3개월
   const ms = per.ms, curM = ms[ms.length-1];
   // build 331: 진행 중인 달이면 전월도 같은 기간(1~N일)만
-  const upto = per.key!=="__ytd__" && D.lastSal[curM] && +D.lastSal[curM].slice(8) < goalsDaysInMonth(curM) ? +D.lastSal[curM].slice(8) : null;
+  const upto = per.ms.length===1 && D.lastSal[curM] && +D.lastSal[curM].slice(8) < goalsDaysInMonth(curM) ? +D.lastSal[curM].slice(8) : null;
   const prevLbl = m => `${+m.slice(5)}월${upto?` 1~${upto}일`:""}`;
-  const prevP = per.key!=="__ytd__" ? (()=>{ const i = D.months.indexOf(curM); return i>0 ? [D.months[i-1]] : null; })() : null;
+  const prevP = per.ms.length===1 ? (()=>{ const i = D.months.indexOf(curM); return i>0 ? [D.months[i-1]] : null; })() : null;
   const eok = v => { const a = Math.abs(v||0); return a>=1e8 ? ((v||0)/1e8).toFixed(2)+"억" : a>=1e4 ? Math.round((v||0)/1e4).toLocaleString()+"만" : Math.round(v||0).toLocaleString(); };
   const won = v => Math.round(v||0).toLocaleString('ko-KR');
   const pct = v => v==null ? "-" : (v>=1000 ? Math.round(v).toLocaleString() : v.toFixed(1))+"%";
@@ -15160,6 +15166,10 @@ function convHtml(){
   const compPrev = prevP ? convSum(convCells(D, prevP, null, upto)) : null;
   const tone = (v, base) => v==null || base==null ? "" : v >= base ? "cv-good" : "cv-bad";
   const dpp = (c, p) => c==null || p==null ? `<span class="cv-na">-</span>` : (()=>{ const d = c - p; return `<span class="${d>0?"cv-up":d<0?"cv-dn":""}">${d>0?"▲":d<0?"▼":"－"} ${Math.abs(d).toFixed(1)}%p</span>`; })();
+  // build 441: 관리 판정 — 같은 기간 · 같은 카테고리 전사 전환율 대비. 공급 1천만 원 미만은 판정 안 함.
+  const judge = (cv, base, a) => { if(cv==null || base==null || !(base>0)) return `<span class="cv-na">-</span>`; if(a < 1e7) return `<span class="cv-na">표본 작음</span>`;
+    const r = cv/base; if(r >= 1.3) return `<span class="cv-jd up" title="전사보다 ${r.toFixed(1)}배 잘 팔림 — 들어오는 대로 빠짐">▲ 공급 늘리기</span>`;
+    if(r <= 0.7) return `<span class="cv-jd dn" title="전사의 ${Math.round(r*100)}% — 받은 만큼 안 팔림(재고 쌓임)">▼ 재고 점검 · 공급 줄이기</span>`; return `<span class="cv-jd ok">적정</span>`; };
   const bar = (v, base, max) => { if(v==null) return `<span class="cv-na">-</span>`; const w = Math.max(1, Math.min(100, v/max*100));
     return `<div class="cv-bar ${tone(v, base)}"><i style="width:${w.toFixed(1)}%"></i>${base!=null?`<b style="left:${Math.min(100, base/max*100).toFixed(1)}%" title="전사 ${pct(base)}"></b>`:""}<span>${pct(v)}</span></div>`; };
   const view = CONV_UI.view==="cat" ? "cat" : "store";
@@ -15175,7 +15185,7 @@ function convHtml(){
       </div>
     </div>`;
   const kpiTile = (l, v, sub, cls, tip) => `<div class="cv-kpi"${tip?` title="${h(tip)}"`:""}><div class="l">${l}</div><div class="v${cls?" "+cls:""}">${v}</div>${sub?`<div class="s">${sub}</div>`:""}</div>`;
-  const perTxt = per.key==="__ytd__" ? per.label : `${curM.slice(0,4)}년 ${+curM.slice(5)}월`;
+  const perTxt = per.ms.length>1 ? per.label : `${curM.slice(0,4)}년 ${+curM.slice(5)}월`;
   const supTo = D.lastSup[curM] ? `공급 ~${+D.lastSup[curM].slice(5,7)}/${+D.lastSup[curM].slice(8)}` : "", salTo = D.lastSal[curM] ? `매출 ~${+D.lastSal[curM].slice(5,7)}/${+D.lastSal[curM].slice(8)}` : "";
   let body = "";
   if(view==="store"){
@@ -15206,13 +15216,13 @@ function convHtml(){
       </div>`;
     const sortBtns = [["amt","공급액순"],["sales","매출순"],["conv","전환율순"],["name","이름순"]].map(([k,l])=>`<button type="button" class="${srt===k?"act":""}" data-cv-sort="${k}">${l}</button>`).join("");
     const tbl = `<div class="cv-tbl-hd"><div class="cv-tbl-t">${h(store==="__all__"?"전 매장":store)} · 카테고리별 전환율 <span>(${h(perTxt)})</span></div><div class="cv-sort">${sortBtns}</div></div>
-      <div class="tblbox"><table class="g-tbl cv-tbl"><thead><tr><th>카테고리</th><th class="num">공급액</th><th class="num">비중</th><th class="num">매출</th><th style="min-width:200px">전환율 <span class="cv-na">(세로선 = 전사)</span></th>${pc?`<th class="num">전월 전환율${upto?`<br><span class="cv-na">${h(prevLbl(prevP[0]))}</span>`:""}</th><th class="num">증감</th>`:""}</tr></thead>
+      <div class="tblbox"><table class="g-tbl cv-tbl"><thead><tr><th>카테고리</th><th class="num">공급액</th><th class="num">비중</th><th class="num">매출</th><th style="min-width:200px">전환율 <span class="cv-na">(세로선 = 전사)</span></th>${store!=="__all__"?`<th>관리 판정 <span class="cv-na">(전사 대비)</span></th>`:""}${pc?`<th class="num">전월 전환율${upto?`<br><span class="cv-na">${h(prevLbl(prevP[0]))}</span>`:""}</th><th class="num">증감</th>`:""}</tr></thead>
       <tbody>${rows.map(r=>`<tr class="cv-row" data-cv-gocat="${h(r.g)}" title="누르면 '${h(r.g)}' 카테고리 기준으로 매장끼리 비교">
         <td class="cv-g">${h(r.g)}${r.g==="신선식품"?` <span class="cv-tag">추정</span>`:""}${r.g==="코드 미확인"?` <span class="cv-tag">카테고리 코드 없음</span>`:""}${r.cv!=null && r.cv < 3 && r.a > 1e7 ? ` <span class="cv-tag" title="공급은 큰데 같은 이름의 매출이 거의 없습니다 — 매출 파일에서는 다른 카테고리(예: 신선 · XLE)로 잡혔을 수 있습니다">매출 분류 확인</span>`:""}</td>
         <td class="num">${won(r.a)}</td><td class="num cv-na">${r.share.toFixed(1)}%</td><td class="num">${won(r.s)}</td>
-        <td>${r.g==="코드 미확인" ? `<span class="cv-na">매출 쪽 카테고리를 알 수 없음</span>` : bar(r.cv, store==="__all__" ? null : r.cb, mx)}</td>
+        <td>${r.g==="코드 미확인" ? `<span class="cv-na">매출 쪽 카테고리를 알 수 없음</span>` : bar(r.cv, store==="__all__" ? null : r.cb, mx)}</td>${store!=="__all__"?`<td>${r.g==="코드 미확인"?"":judge(r.cv, r.cb, r.a)}</td>`:""}
         ${pc?`<td class="num">${pct(r.pv)}</td><td class="num">${dpp(r.cv, r.pv)}</td>`:""}</tr>`).join("")}</tbody>
-      <tfoot><tr><td>합계</td><td class="num">${won(tot.a)}</td><td class="num">100%</td><td class="num">${won(tot.s)}</td><td>${bar(tot.conv, null, Math.max(100, tot.conv||0))}</td>${pc?`<td class="num">${pct(ptot.conv)}</td><td class="num">${dpp(tot.conv, ptot.conv)}</td>`:""}</tr></tfoot></table></div>
+      <tfoot><tr><td>합계</td><td class="num">${won(tot.a)}</td><td class="num">100%</td><td class="num">${won(tot.s)}</td><td>${bar(tot.conv, null, Math.max(100, tot.conv||0))}</td>${store!=="__all__"?`<td>${judge(tot.conv, comp.conv, tot.a)}</td>`:""}${pc?`<td class="num">${pct(ptot.conv)}</td><td class="num">${dpp(tot.conv, ptot.conv)}</td>`:""}</tr></tfoot></table></div>
       ${only.length?`<div class="cv-only"><b>공급 없이 팔린 카테고리</b> (전환율 계산에서 뺌 — 사입 · 새상품처럼 승현 전산작업 입고로 안 잡히는 물건): ${only.map(g=>`${h(g)} ${eok(cells[g].s)}원`).join(" · ")}</div>`:""}`;
     body = `<div class="cv-layout">${side}<div class="cv-main">${kpis}${tbl}${convTrendHtml(D, sel, null, `${store==="__all__"?"전 매장":store} · 전 카테고리`)}</div></div>`;
   } else {
@@ -15237,11 +15247,15 @@ function convHtml(){
       </div>`;
     const sortBtns = [["conv","전환율순"],["amt","공급액순"],["sales","매출순"],["name","이름순"]].map(([k,l])=>`<button type="button" class="${srt===k?"act":""}" data-cv-sort="${k}">${l}</button>`).join("");
     const tbl = `<div class="cv-tbl-hd"><div class="cv-tbl-t">${h(cat)} · 매장별 전환율 <span>(${h(perTxt)} · 매장 ${rows.length}곳)</span></div><div class="cv-sort">${sortBtns}</div></div>
-      <div class="tblbox"><table class="g-tbl cv-tbl"><thead><tr><th class="num">#</th><th>매장</th><th class="num">공급액</th><th class="num">매출</th><th style="min-width:220px">전환율 <span class="cv-na">(세로선 = 전사 ${pct(cb)})</span></th>${prevP?`<th class="num">전월 전환율${upto?`<br><span class="cv-na">${h(prevLbl(prevP[0]))}</span>`:""}</th><th class="num">증감</th>`:""}</tr></thead>
-      <tbody>${rows.map((r,i)=>`<tr class="cv-row" data-cv-gostore="${h(r.s)}" title="누르면 ${h(r.s)}의 카테고리별 전환율"><td class="num cv-na">${i+1}</td><td class="cv-g">${h(r.s)}</td><td class="num">${won(r.a)}</td><td class="num">${won(r.sv)}</td><td>${bar(r.cv, cb, mx)}</td>${prevP?`<td class="num">${pct(r.pv)}</td><td class="num">${dpp(r.cv, r.pv)}</td>`:""}</tr>`).join("")}</tbody>
-      <tfoot><tr><td></td><td>합계</td><td class="num">${won(compCells[cat].a)}</td><td class="num">${won(compCells[cat].s)}</td><td>${bar(cb, null, Math.max(100, cb||0))}</td>${prevP?`<td class="num">${pct(pcv)}</td><td class="num">${dpp(cb, pcv)}</td>`:""}</tr></tfoot></table></div>
+      <div class="tblbox"><table class="g-tbl cv-tbl"><thead><tr><th class="num">#</th><th>매장</th><th class="num">공급액</th><th class="num">매출</th><th style="min-width:220px">전환율 <span class="cv-na">(세로선 = 전사 ${pct(cb)})</span></th><th>관리 판정 <span class="cv-na">(전사 대비)</span></th>${prevP?`<th class="num">전월 전환율${upto?`<br><span class="cv-na">${h(prevLbl(prevP[0]))}</span>`:""}</th><th class="num">증감</th>`:""}</tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr class="cv-row" data-cv-gostore="${h(r.s)}" title="누르면 ${h(r.s)}의 카테고리별 전환율"><td class="num cv-na">${i+1}</td><td class="cv-g">${h(r.s)}</td><td class="num">${won(r.a)}</td><td class="num">${won(r.sv)}</td><td>${bar(r.cv, cb, mx)}</td><td>${judge(r.cv, cb, r.a)}</td>${prevP?`<td class="num">${pct(r.pv)}</td><td class="num">${dpp(r.cv, r.pv)}</td>`:""}</tr>`).join("")}</tbody>
+      <tfoot><tr><td></td><td>합계</td><td class="num">${won(compCells[cat].a)}</td><td class="num">${won(compCells[cat].s)}</td><td>${bar(cb, null, Math.max(100, cb||0))}</td><td></td>${prevP?`<td class="num">${pct(pcv)}</td><td class="num">${dpp(cb, pcv)}</td>`:""}</tr></tfoot></table></div>
       ${noSup.length?`<div class="cv-only">공급 없이 ${h(cat)} 매출만 있는 매장(이월 재고 등 · 전환율 계산 불가): ${noSup.map(s=> `${h(s)} ${eok((convCells(D, ms, [s])[cat]||{}).s)}원`).join(" · ")}</div>`:""}`;
-    body = `<div class="cv-main cv-full">${chips}${kpis}${tbl}${convTrendHtml(D, null, cat, `전 매장 · ${cat}`)}</div>`;
+    const big = rows.filter(r=> r.a >= 1e7 && cb > 0), upS = big.filter(r=> r.cv/cb >= 1.3), dnS = big.filter(r=> r.cv/cb <= 0.7);
+    const todo = (upS.length || dnS.length) ? `<div class="cv-only cv-todo"><b>${h(cat)} 관리 포인트 (${h(perTxt)})</b><br>
+      ${upS.length?`<span class="cv-jd up">▲ 공급 늘리기</span> ${upS.map(r=> `${h(r.s)} ${pct(r.cv)}`).join(" · ")}<br>`:""}
+      ${dnS.length?`<span class="cv-jd dn">▼ 재고 점검 · 공급 줄이기</span> ${dnS.map(r=> `${h(r.s)} ${pct(r.cv)}`).join(" · ")}`:""}</div>` : "";
+    body = `<div class="cv-main cv-full">${chips}${kpis}${todo}${tbl}${convTrendHtml(D, null, cat, `전 매장 · ${cat}`)}</div>`;
   }
   // build 438: 1~8월 공급 자료 불완전 안내
   const warn = (()=>{ const old = ms.filter(m=> m < "2026-09"); if(!old.length) return "";
