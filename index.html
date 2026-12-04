@@ -1769,6 +1769,7 @@
   .px-stk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
   .px-stk-c{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12.5px}
   .px-stk-c.z{opacity:.45}
+  .px-stk-c.on{border-color:#1a73e8;box-shadow:0 0 0 1px #1a73e8;opacity:1}
 </style>
 <style id="bentoTheme">
   /* ===== build 237: 사이트 전체 벤토(시안 4) — 밝은 회색 바탕 · 흰 둥근 칸 · 굵은 글씨 · 늘어남 빨강 / 줄어듦 파랑 ===== */
@@ -1977,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 442 · 2026-12-04</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 443 · 2026-12-04</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -20102,7 +20103,7 @@ const PX_CATS = [
   { k:"기타", label:"기타 (FC파손·사입·임박 등)", plan:[], comps:["기타"], outside:true },
   { k:"신선", label:"신선 (목표·출고만)", plan:["신선"], comps:[] },
 ];
-const PX_UI = { cat:"", month:"", sort:"pace", dir:1, open:new Set() };
+const PX_UI = { cat:"", month:"", sort:"pace", dir:1, open:new Set(), card:"" };
 /* build 361: '지금 재고' 칸을 누르면 그 매장 카테고리별 재고(승현 사이트 이월+입고−해체, 받아 둔 PLT_DAILY만 씀 → 바로 뜸).
    열린 매장만 계산. 카테고리 10종 + 입고 · 해체(고른 기간). */
 const pxOpen = k=> PX_UI.open.has(k);
@@ -20112,9 +20113,42 @@ function pxStockRowHtml(P, r, per){
   const cs = SX_COMPS.map(c=>{ const xs = r.members.map(s=> sxStore(P, s, [c], per)); const any = xs.some(x=> x.now!=null);
     return { c, now: any ? xs.reduce((a,x)=> a+(+x.now||0),0) : null, inb: xs.reduce((a,x)=> a+(+x.inb||0),0), out: xs.reduce((a,x)=> a+(+x.out||0),0) }; });
   const tot = cs.reduce((a,x)=> a+(+x.now||0),0) || 1;
-  const cell = x=> `<div class="px-stk-c${x.now>0?"":" z"}"><div class="fi-mut">${escHtml(x.c)}</div><b>${n1(x.now)}</b>${x.now>0?`<span class="fi-mut"> ${Math.round(x.now/tot*100)}%</span>`:""}<div class="fi-mut" style="font-size:11px">입고 ${n1(x.inb)} · 해체 ${n1(x.out)}</div></div>`;
+  const cell = x=> `<div class="px-stk-c${x.now>0?"":" z"}${PX_UI.card===r.label+"|"+x.c?" on":""}" data-px-card="${escHtml(r.label+"|"+x.c)}" title="누르면 현재고 계산 풀이" style="cursor:pointer"><div class="fi-mut">${escHtml(x.c)}</div><b>${n1(x.now)}</b>${x.now>0?`<span class="fi-mut"> ${Math.round(x.now/tot*100)}%</span>`:""}<div class="fi-mut" style="font-size:11px">입고 ${n1(x.inb)} · 해체 ${n1(x.out)}</div></div>`;
   return `<tr class="px-stk-row"><td colspan="15"><div style="font-size:12.5px;margin:2px 0 6px"><b>${escHtml(r.label)}</b> 카테고리별 매장 재고 (PLT · 승현 사이트 마지막 입력${r.last?` ${r.last.slice(5)}`:""}) · 입고 · 해체 = ${escHtml(per.label)}</div>
-    <div class="px-stk-grid">${cs.map(cell).join("")}</div></td></tr>`;
+    <div class="px-stk-grid">${cs.map(cell).join("")}</div>${PX_UI.card && PX_UI.card.startsWith(r.label+"|") ? pxCardDetailHtml(P, r, PX_UI.card.slice(r.label.length+1)) : ""}</td></tr>`;
+}
+/* build 443: 카테고리 카드를 누르면 현재고 계산 풀이 — 이번 달 이월 + 입고 − 해체 = 현재고 (PLT, 날짜별). */
+function pxCardDetailHtml(P, r, c){
+  const n1 = v=> v==null ? "-" : (Math.round(v*10)/10).toLocaleString();
+  const D = P.d || {}, C = P.carry || {}, today = fmtDate(new Date()), m = today.slice(0,7);
+  const carry = r.members.map(s=>{ const x = (C[m]||{})[s]; return x && x[c]!=null ? +x[c]||0 : (x ? 0 : null); });
+  const hasCarry = carry.some(v=> v!=null), base = carry.reduce((a,v)=> a+(+v||0),0);
+  const days = []; let inb = 0, out = 0, st = base;
+  for(let t=m+"-01"; t<=today; t=sxDay(t,1)){ let i = 0, o = 0;
+    r.members.forEach(s=>{ const v = ((D[t]||{})[s]||{})[c]; if(v){ i += +v[0]||0; o += +v[1]||0; } });
+    if(i||o){ inb += i; out += o; st += i - o; days.push({ t, i, o, st }); } }
+  const now = base + inb - out;
+  const memb = r.members.length>1 ? `<div class="fi-mut" style="font-size:11px">묶인 매장 ${r.members.map((s,k)=> `${escHtml(s)} 이월 ${n1(carry[k])}`).join(" · ")}</div>` : "";
+  const rows = days.length ? days.map(d=> `<tr><td>${d.t.slice(5)}</td><td class="n">${d.i?"+"+n1(d.i):""}</td><td class="n">${d.o?"−"+n1(d.o):""}</td><td class="n"><b>${n1(d.st)}</b></td></tr>`).join("")
+    : `<tr><td colspan="4" class="fi-mut">이번 달 입고 · 해체 입력 없음</td></tr>`;
+  return `<div style="margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;max-width:520px">
+    <div><b>${escHtml(r.label)} · ${escHtml(c)} 현재고 ${hasCarry?n1(now):"-"} PLT</b> <span class="fi-mut">(${+m.slice(5)}월 1일~오늘)</span></div>
+    <div style="margin:4px 0">${+m.slice(5)}월 이월 <b>${hasCarry?n1(base):"없음"}</b> + 입고 <b>${n1(inb)}</b> − 해체 <b>${n1(out)}</b> = <b>${hasCarry?n1(now):"- (이월 입력 없음)"}</b></div>${memb}
+    <table class="fi-tbl" style="margin-top:4px;font-size:12px"><thead><tr><th>날짜</th><th class="n">입고</th><th class="n">해체</th><th class="n">재고</th></tr></thead><tbody>
+    <tr><td class="fi-mut">이월</td><td></td><td></td><td class="n">${hasCarry?n1(base):"-"}</td></tr>${rows}</tbody></table></div>${pxStockMatrixHtml(P, r, c)}`;
+}
+/* build 443: 승현 사이트 '재고' 탭처럼 전 매장 × 카테고리 현재고(PLT) 표. 누른 매장 줄 · 카테고리 칸 강조. */
+function pxStockMatrixHtml(P, r, c){
+  const n0 = v=> v==null ? "·" : v===0 ? "·" : (Math.round(v*10)/10).toLocaleString();
+  const m = fmtDate(new Date()).slice(0,7), per = pxPeriod(m);
+  const ss = [...new Set([].concat(Object.keys((P.carry||{})[m]||{}), ...Object.entries(P.d||{}).filter(([t])=> t>=m+"-01").map(([,o])=> Object.keys(o))))].sort((a,b)=> a.localeCompare(b,"ko"));
+  const tot = SX_COMPS.map(()=> 0); let gt = 0;
+  const rows = ss.map(s=>{ const v = SX_COMPS.map(k=> sxStore(P, s, [k], per).now); if(v.every(x=> x==null)) return "";
+    const sum = v.reduce((a,x)=> a+(+x||0),0); v.forEach((x,i)=> tot[i] += +x||0); gt += sum; const on = r.members.includes(s); const last = (P.last||{})[s];
+    return `<tr${on?' style="background:#eef4ff"':""}><td><b>${escHtml(s)}</b>${last?` <span class="fi-mut" style="font-size:11px">${last.slice(5)}</span>`:""}</td>${v.map((x,i)=> `<td class="n"${SX_COMPS[i]===c?' style="background:#fff4d6"':""}>${n0(x)}</td>`).join("")}<td class="n"><b>${n0(sum)}</b></td></tr>`; }).join("");
+  return `<div style="margin-top:10px;font-size:12.5px"><b>전 매장 카테고리별 현재고</b> <span class="fi-mut">(PLT · 이월 + 입고 − 해체, 승현 사이트 재고 탭과 같은 계산)</span></div>
+    <div style="overflow:auto;max-height:420px"><table class="fi-tbl" style="font-size:12px;margin-top:4px"><thead><tr><th>매장</th>${SX_COMPS.map(k=> `<th class="n"${k===c?' style="background:#fff4d6"':""}>${escHtml(k)}</th>`).join("")}<th class="n">합계</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td><b>합계</b></td>${tot.map((x,i)=> `<td class="n"${SX_COMPS[i]===c?' style="background:#fff4d6"':""}><b>${n0(x)}</b></td>`).join("")}<td class="n"><b>${n0(gt)}</b></td></tr></tfoot></table></div>`;
 }
 function pxMonths(){ const t = fmtDate(new Date()), m = t.slice(0,7); const d = new Date(m+"-01T00:00:00"); d.setMonth(d.getMonth()-1); return [m, fmtDate(d).slice(0,7)]; }
 function pxPeriod(m){ const t = fmtDate(new Date()); if(m===t.slice(0,7)) return { s:m+"-01", e:t, label:`${+m.slice(5)}월 (1일~오늘)`, ongoing:true };
@@ -20201,7 +20235,8 @@ function sxRender(){
 function wireSell(){
   const el = document.getElementById("sxBody"); if(!el || el._wired) return; el._wired = true;
   el.addEventListener("change", e=>{ const t = e.target; if(t.dataset.px){ PX_UI[t.dataset.px] = t.value; sxRender(); } });
-  el.addEventListener("click", e=>{ const sk = e.target.closest("[data-px-stk]"); if(sk){ const k = sk.dataset.pxStk; if(PX_UI.open.has(k)) PX_UI.open.delete(k); else PX_UI.open.add(k); sxRender(); return; }
+  el.addEventListener("click", e=>{ const pc = e.target.closest("[data-px-card]"); if(pc){ const k = pc.dataset.pxCard; PX_UI.card = PX_UI.card===k ? "" : k; sxRender(); return; }
+    const sk = e.target.closest("[data-px-stk]"); if(sk){ const k = sk.dataset.pxStk; if(PX_UI.open.has(k)) PX_UI.open.delete(k); else PX_UI.open.add(k); sxRender(); return; }
     const h = e.target.closest("[data-px-sort]"); if(!h) return; const k = h.dataset.pxSort;
     if(PX_UI.sort===k) PX_UI.dir = -PX_UI.dir; else { PX_UI.sort = k; PX_UI.dir = ["label","left","pace","rate"].includes(k) ? 1 : -1; } sxRender(); });
 }
