@@ -1977,7 +1977,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 441 · 2026-12-04</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 442 · 2026-12-04</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -4062,7 +4062,7 @@ function buildStateObject(){
       STORES, STOCK, CATEGORIES, CATEGORY_ORIGIN, SHIP, ACTUAL,
       HQ_ACTUAL, APPLIANCE_ACTUAL, CENTER_DIRECT_ACTUAL, FRESH_ACTUAL, CENTER_M, HQ_M, APPLIANCE_M, CENTER_DIRECT_M, DIRECT_MAIN_D, DIRECT_FILE_D, XL_DIRECT_D, XL_CENTER_IN_M, XL_EXCL_M, XL_HQ_M, XL_STATUS_INFO, CENTER_D, HQ_D, APPLIANCE_D, DAY_SRC, UNMATCHED_WHERE, FRESH_M, FRESH_LIVE_D, FRESH_SUMMARY_M, LOTTE_M, shipScope, HQ_SUPPLY_HISTORY, APPLIANCE_SUPPLY_HISTORY, unmatchedHQStores, unmatchedApplianceStores,
       selected, SUPPLY_HISTORY, STOCK_HISTORY, unmatchedActualStores,
-      SALES, SALES_HISTORY, STORE_SALES_HISTORY, unmatchedSalesStores, selectedSalesDate, periodA, periodB, periodMode, periodCmpMonth, periodBStart, periodBEnd, periodStore, SALES_CAT_MAP, SHIP_CAT_MAP, SPECIAL_DAYS, goalsScope, selectedSalesMonth, FIXED_INTAKE_HISTORY, FI_ELIG, FI_SETTINGS_SAVED, FI_DISPATCH_HISTORY, selectedMonthlyStore, IMPROVE_DECISIONS: (typeof IMPROVE_DECISIONS!=="undefined" && IMPROVE_DECISIONS) || {}, IMPROVE_REQUESTS: (typeof IMPROVE_REQUESTS!=="undefined" && IMPROVE_REQUESTS) || [], STAR_ACK: (typeof STAR_ACK!=="undefined" && STAR_ACK) || {}, FI_DISP_DEL_IDS: fiDispDelList(), salesViewMode, EVENTS_COMMON, EVENTS_STORE, PLT_LIVE_META, PLT_DAILY, OPS_PLAN, COST_LIVE, SUPPLY_AMT, ASK_LEARN, ASK_FAILLOG, ASK_CL_CFG, PROCESSED_FILES, CENTER_STOCK: (typeof CENTER_STOCK!=="undefined" ? CENTER_STOCK : null),
+      SALES, SALES_HISTORY, STORE_SALES_HISTORY, unmatchedSalesStores, selectedSalesDate, periodA, periodB, periodMode, periodCmpMonth, periodBStart, periodBEnd, periodStore, SALES_CAT_MAP, SHIP_CAT_MAP, SPECIAL_DAYS, goalsScope, selectedSalesMonth, FIXED_INTAKE_HISTORY, FI_ELIG, FI_SETTINGS_SAVED, FI_DISPATCH_HISTORY, selectedMonthlyStore, IMPROVE_DECISIONS: (typeof IMPROVE_DECISIONS!=="undefined" && IMPROVE_DECISIONS) || {}, IMPROVE_REQUESTS: (typeof IMPROVE_REQUESTS!=="undefined" && IMPROVE_REQUESTS) || [], STAR_ACK: (typeof STAR_ACK!=="undefined" && STAR_ACK) || {}, FI_DISP_DEL_IDS: fiDispDelList(), salesViewMode, EVENTS_COMMON, EVENTS_STORE, PLT_LIVE_META, PLT_DAILY, OPS_PLAN, COST_LIVE, SUPPLY_AMT, SALES_C2, ASK_LEARN, ASK_FAILLOG, ASK_CL_CFG, PROCESSED_FILES, CENTER_STOCK: (typeof CENTER_STOCK!=="undefined" ? CENTER_STOCK : null),
       basedateIdx: (typeof basedateEl!=="undefined" && basedateEl.value!=="") ? +basedateEl.value : STOCK_HISTORY.length-1
   };
 }
@@ -4478,7 +4478,8 @@ function applyStateObject(s){
     if(s.PLT_DAILY && typeof s.PLT_DAILY==="object" && s.PLT_DAILY.d) PLT_DAILY = s.PLT_DAILY;   // build 182
     if(s.OPS_PLAN && typeof s.OPS_PLAN==="object" && s.OPS_PLAN.months) OPS_PLAN = s.OPS_PLAN;   // build 280 승현 운영계획
     if(s.COST_LIVE && typeof s.COST_LIVE==="object" && s.COST_LIVE.labor) COST_LIVE = s.COST_LIVE;   // build 280 승현 인건비 · 폐기비용
-    if(s.SUPPLY_AMT && typeof s.SUPPLY_AMT==="object" && s.SUPPLY_AMT.d) SUPPLY_AMT = s.SUPPLY_AMT;   // build 281 승현 공급액(전산작업)
+    if(s.SUPPLY_AMT && typeof s.SUPPLY_AMT==="object" && s.SUPPLY_AMT.d) SUPPLY_AMT = s.SUPPLY_AMT;
+    if(s.SALES_C2 && typeof s.SALES_C2==="object" && s.SALES_C2.m) SALES_C2 = s.SALES_C2;   // build 442   // build 281 승현 공급액(전산작업)
     if(Array.isArray(s.ASK_FAILLOG)){ try{ s.ASK_FAILLOG.forEach(e=>{ if(!e || !e.k) return; const cur = ASK_FAILLOG.find(x=> x.k===e.k); if(!cur) ASK_FAILLOG.push(e); else if((e.at||"") > (cur.at||"")) Object.assign(cur, e); }); ASK_FAILLOG.sort((a,b)=> (a.at||"").localeCompare(b.at||"")); if(ASK_FAILLOG.length > ASK_LOG_MAX) ASK_FAILLOG.splice(0, ASK_FAILLOG.length - ASK_LOG_MAX); }catch(_){} }   // build 297 못 알아들은 검색 기록
     if(s.ASK_CL_CFG && typeof s.ASK_CL_CFG==="object" && typeof s.ASK_CL_CFG.url==="string"){ ASK_CL_CFG = s.ASK_CL_CFG; try{ localStorage.setItem("kk_askcl_cfg_v1", JSON.stringify(ASK_CL_CFG)); }catch(_){} try{ askHistRender(); }catch(_){} }   // build 307 Claude 연결 주소(뷰어 공유)
     if(s.ASK_LEARN && typeof s.ASK_LEARN==="object"){ try{ Object.keys(s.ASK_LEARN).forEach(w=>{ if(!ASK_LEARN[w] || (s.ASK_LEARN[w].at||"") > (ASK_LEARN[w].at||"")) ASK_LEARN[w] = s.ASK_LEARN[w]; }); }catch(_){} }   // build 283 배운 말
@@ -11727,7 +11728,7 @@ const SUPPLY_BY_C2_CODES = { "임박":1, "데드우드":1 };
 function supplyByC2(code){ return !SUPPLY_CODE_GROUP[code] || !!SUPPLY_BY_C2_CODES[code]; }
 const SUPPLY_C2_NOCODE = { "생활용품":"XLA", "완구/취미":"XLA", "출산/유아":"XLA" };
 function supplyC2NoCode(k){ if(SUPPLY_C2_NOCODE[k]) return SUPPLY_C2_NOCODE[k]; let c = null; try{ c = classifySalesCategory(k); }catch(_){} c = c ? salesCatGroup(c) : null; return c==="신선식품" ? null : c; }   // 신선 공급액은 입고 PLT × 단가(FRESH_M)로만
-const SUPPLY_C2V = Object.keys(SUPPLY_CATE2_GROUP).sort().map(k=> k+">"+SUPPLY_CATE2_GROUP[k]).join(",") + "|nocode4";   // build 439: cate2가 빈 줄(고가 시트)은 applianceCat — 1~8월 가전 대부분이 여기 있었음
+const SUPPLY_C2V = Object.keys(SUPPLY_CATE2_GROUP).sort().map(k=> k+">"+SUPPLY_CATE2_GROUP[k]).join(",") + "|nocode4|all5";   // build 439: cate2가 빈 줄(고가 시트)은 applianceCat — 1~8월 가전 대부분이 여기 있었음
 // 코드 한 칸 x = [금액, 수량, {CATE2: 금액}] → cb(묶음, 금액). 묶음 null = 코드 미확인
 function supplyAmtSplit(code, x, cb){
   let rest = +x[0] || 0; const c2 = x[2];
@@ -13395,6 +13396,37 @@ setTimeout(()=>{ try{ askWire(); }catch(_){} }, 0);
 /* build 281: 승현 공급액(1번 전산작업 입고금액) — snapshots(날짜별) items_agg {store, code, cate2, qty, amount}
    SUPPLY_AMT = { at, first, last, d:{날짜:{매장:{코드:[금액, 수량]}}}, unmatched } · 하루에 한 번은 전부, 그 사이엔 최근 10일만 다시 받음 */
 var SUPPLY_AMT = null;
+/* build 442: 승현 매출(store_daily_sales — 매장 · 날짜 · CATE2, 승현 '5. 매장운영 › 현황' 실제매출과 같은 출처)
+   SALES_C2 = { at, fullAt, last, m:{월:{매장:{CATE2:금액}}}, d:{날짜:{매장:{CATE2:금액}}} } — d는 지난달 1일부터(같은 기간 비교용), 그 전은 월 합계만 */
+var SALES_C2 = null;
+const SALES_C2_FRESH = ["신선관","신선식품","축산","냉장식품","과일","곡물","생수/음료","채소","로켓프레시"];   // 승현 Es: 소속 '신선'
+function salesC2Group(c){ c = String(c||"").split(">")[0].trim();   // "패션의류 > 균일가" → 패션의류(승현과 같음)
+  if(SALES_C2_FRESH.includes(c)) return "신선식품"; if(c==="[미분류]" || !c) return "(미분류)"; if(c==="가전/디지털") return "가전디지털"; return c; }
+function salesC2Store(label){ return opsStoreName(String(label||"").replace(/^킹콩백화점\s*/,"").trim()); }
+async function pltSalesC2Fetch(){
+  const sb = pltLiveClient, now = new Date(), pm = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  const full = !SALES_C2 || !SALES_C2.fullAt || (Date.now() - new Date(SALES_C2.fullAt).getTime()) > 7*24*36e5;
+  const from = full ? "2026-01-01" : fmtDate(pm);
+  const rows = [];
+  for(let off=0; off<400000; off+=6000){
+    const res = await Promise.all([0,1,2,3,4,5].map(i=> sb.from("store_daily_sales").select("date,label,category,amount").gte("date", from).order("id").range(off+i*1000, off+i*1000+999)));
+    let more = true; res.forEach(r=>{ if(r.error) throw r.error; (r.data||[]).forEach(x=> rows.push(x)); if(!r.data || r.data.length < 1000) more = false; });
+    if(!more) break;
+  }
+  return { rows, full, from, dFrom: fmtDate(pm) };
+}
+function salesC2Apply(res){
+  const base = (!res.full && SALES_C2) ? SALES_C2 : { m:{}, d:{} };
+  const m = base.m || {}, d = {}; const unm = new Set();
+  Object.keys(m).forEach(k=>{ if(k >= res.from.slice(0,7)) delete m[k]; });
+  res.rows.forEach(r=>{ const date = String(r.date||"").slice(0,10); if(!date) return; const st = salesC2Store(r.label); if(STORES.indexOf(st) < 0){ unm.add(String(r.label)); return; }
+    const g = salesC2Group(r.category), v = Number(r.amount)||0; if(!v) return; const mm = date.slice(0,7);
+    const M = m[mm] || (m[mm] = {}); const X = M[st] || (M[st] = {}); X[g] = (X[g]||0) + v;
+    if(date >= res.dFrom){ const D = d[date] || (d[date] = {}); const Y = D[st] || (D[st] = {}); Y[g] = (Y[g]||0) + v; } });
+  const ks = Object.keys(d).sort(); let last = ks[ks.length-1] || null; if(!last){ const mk = Object.keys(m).sort(); last = mk.length ? mk[mk.length-1]+"-28" : null; }
+  SALES_C2 = { at:new Date().toISOString(), fullAt: res.full ? new Date().toISOString() : (base.fullAt||null), last, m, d, unmatched:[...unm] };
+  return { rows: res.rows.length, last };
+}
 async function pltSupplyAmtFetch(){
   const sb = pltLiveClient, full = !SUPPLY_AMT || !SUPPLY_AMT.fullAt || SUPPLY_AMT.c2v !== SUPPLY_C2V || (Date.now() - new Date(SUPPLY_AMT.fullAt).getTime()) > 20*36e5;
   const from = full ? "2000-01-01" : askAddDays(SUPPLY_AMT.last || "2000-01-01", -10);
@@ -13415,7 +13447,7 @@ function supplyAmtApply(res){
       if(st==="패션관광주점" && date < "2026-08-23" && !/패션/.test(String(it.store))) st = "광주점"; if(STORES.indexOf(st) < 0){ unm.add(String(it.store)); return; }
       const code = String(it.code || "미확인"); const o = day[st] || (day[st] = {}); const x = o[code] || (o[code] = [0,0]);
       x[0] += Number(it.amount)||0; x[1] += Number(it.qty)||0;
-      const c2 = String(it.cate2||it.applianceCat||"").trim(); if(SUPPLY_CATE2_GROUP[c2] || (c2 && supplyByC2(code))){ const cm = x[2] || (x[2] = {}); cm[c2] = (cm[c2]||0) + (Number(it.amount)||0); } }); });   // build 329
+      const c2 = String(it.cate2||it.applianceCat||"").trim() || "(미분류)"; /* build 442: CATE2는 늘 저장(05 전환율 = 승현과 같은 CATE2 축) */ { const cm = x[2] || (x[2] = {}); cm[c2] = (cm[c2]||0) + (Number(it.amount)||0); } }); });   // build 329
   const ks = Object.keys(d).sort();
   SUPPLY_AMT = { at:new Date().toISOString(), fullAt: res.full ? new Date().toISOString() : (base.fullAt||null), c2v: res.full ? SUPPLY_C2V : (base.c2v||null), first:ks[0]||null, last:ks[ks.length-1]||null, d, unmatched:[...unm] };
   return { days: res.rows.length, first: SUPPLY_AMT.first, last: SUPPLY_AMT.last };
@@ -15091,30 +15123,39 @@ function freshAmtIn(m, d1, d2){
 function convData(){
   const S = (typeof SUPPLY_AMT!=="undefined" && SUPPLY_AMT && SUPPLY_AMT.d) ? SUPPLY_AMT : null;
   const H = SALES_HISTORY || [];
-  const key = [S ? S.at+"|"+S.last : "-", H.length, H.length ? H[H.length-1].date : "", Object.keys(FRESH_M||{}).join(","), Object.keys(FRESH_LIVE_D||{}).length, OPS_PLAN && OPS_PLAN.at || ""].join("|");
+  const C2 = (typeof SALES_C2!=="undefined" && SALES_C2 && SALES_C2.m) ? SALES_C2 : null;   // build 442: 있으면 승현과 같은 CATE2 축
+  const key = [C2 ? "c2|"+C2.at : "xl", S ? S.at+"|"+S.last : "-", H.length, H.length ? H[H.length-1].date : "", Object.keys(FRESH_M||{}).join(","), Object.keys(FRESH_LIVE_D||{}).length, OPS_PLAN && OPS_PLAN.at || ""].join("|");
   if(_convCache.key === key) return _convCache.data;
   const A = {}, AF = {}, SL = {}, lastSup = {}, lastSal = {};
   const put = (o, m, s, g, v)=>{ const M = o[m] || (o[m] = {}); const X = M[s] || (M[s] = {}); X[g] = (X[g]||0) + v; };
   if(S) Object.keys(S.d).forEach(d=>{ const m = d.slice(0,7); if(!lastSup[m] || d > lastSup[m]) lastSup[m] = d;
-    const x = S.d[d]; Object.keys(x).forEach(s=> Object.keys(x[s]).forEach(code=> supplyAmtSplit(code, x[s][code], (g, v)=>{ if(v) put(A, m, s, g || "코드 미확인", v); }))); });   // build 329: CATE2 우선
-  H.forEach(h=>{ if(!h || !h.date || !h.byStoreCat) return; const m = h.date.slice(0,7); if(!lastSal[m] || h.date > lastSal[m]) lastSal[m] = h.date;
+    const x = S.d[d]; Object.keys(x).forEach(s=> Object.keys(x[s]).forEach(code=> convSupSplit(C2, code, x[s][code], (g, v)=>{ if(v) put(A, m, s, g || "코드 미확인", v); }))); });   // build 329: CATE2 우선
+  if(C2){ Object.keys(C2.m).forEach(m=> Object.keys(C2.m[m]).forEach(s=> Object.keys(C2.m[m][s]).forEach(g=> put(SL, m, s, g, C2.m[m][s][g]))));
+    const ld = {}; Object.keys(C2.d||{}).forEach(d=>{ const m = d.slice(0,7); if(!ld[m] || d > ld[m]) ld[m] = d; });
+    Object.keys(C2.m).forEach(m=>{ lastSal[m] = ld[m] || (m + "-" + String(goalsDaysInMonth(m)).padStart(2,"0")); }); }
+  else H.forEach(h=>{ if(!h || !h.date || !h.byStoreCat) return; const m = h.date.slice(0,7); if(!lastSal[m] || h.date > lastSal[m]) lastSal[m] = h.date;
     Object.keys(h.byStoreCat).forEach(s=> Object.keys(h.byStoreCat[s]).forEach(c=>{ const v = +(h.byStoreCat[s][c]||{}).amount || 0; if(v) put(SL, m, s, salesCatGroup(c), v); })); });
   // 신선 = 입고 PLT × 그 달 계획 단가 — build 331: 진행 중인 달은 매출 마지막 날까지만(전에는 달 전체 PLT라 공급액이 부풀었음)
   Object.keys(FRESH_M||{}).forEach(m=>{ const cut = lastSal[m] ? +lastSal[m].slice(8) : goalsDaysInMonth(m);
     const x = freshAmtIn(m, 1, cut); Object.keys(x).forEach(s=> put(AF, m, s, "신선식품", x[s])); });
   const months = Array.from(new Set([...Object.keys(A), ...Object.keys(AF)])).filter(m=> SL[m]).sort();
-  const data = { A, AF, SL, months, lastSup, lastSal, have: !!S, S, H, _part:{} };
+  const data = { A, AF, SL, months, lastSup, lastSal, have: !!S, S, H, C2, _part:{} };
   _convCache = { key, data }; return data;
 }
 // 기간(달 목록) · 매장(null = 전 매장) → {g: {a, s}} (a = 공급액, s = 매출)
 // build 331: 한 달의 1~upto일만 (전월 같은 기간 비교용)
+const CONV_C2_ALIAS = { "대형가전":"가전디지털", "생활가전":"가전디지털", "계절가전":"가전디지털", "생산가전":"가전디지털", "가전/디지털":"가전디지털" };   // 전산작업 가전 시트 applianceCat 세부 이름
+// build 442: CATE2 축이면 공급도 CATE2 그대로(승현 '카테고리별 (CATE2)' 표와 같음), 아니면 예전 XL 묶음
+function convSupSplit(C2, code, x, cb){ if(!C2) return supplyAmtSplit(code, x, cb);
+  let rest = +x[0] || 0; const c2 = x[2]; if(c2) Object.keys(c2).forEach(k=>{ const v = +c2[k] || 0; if(!v) return; cb(CONV_C2_ALIAS[k] || k, v); rest -= v; }); if(Math.abs(rest) >= 0.5) cb("(미분류)", rest); }
 function convPart(D, m, upto){
   const k = m+"|"+upto; if(D._part[k]) return D._part[k];
   const A = {}, AF = {}, SL = {}; const put = (o, s, g, v)=>{ const X = o[s] || (o[s] = {}); X[g] = (X[g]||0) + v; };
   if(D.S) Object.keys(D.S.d).forEach(d=>{ if(d.slice(0,7)!==m || +d.slice(8) > upto) return; const x = D.S.d[d];
-    Object.keys(x).forEach(s=> Object.keys(x[s]).forEach(code=> supplyAmtSplit(code, x[s][code], (g, v)=>{ if(v) put(A, s, g || "코드 미확인", v); }))); });
+    Object.keys(x).forEach(s=> Object.keys(x[s]).forEach(code=> convSupSplit(D.C2, code, x[s][code], (g, v)=>{ if(v) put(A, s, g || "코드 미확인", v); }))); });
   const fx = freshAmtIn(m, 1, upto); Object.keys(fx).forEach(s=> put(AF, s, "신선식품", fx[s]));
-  (D.H||[]).forEach(h=>{ if(!h || !h.date || !h.byStoreCat || h.date.slice(0,7)!==m || +h.date.slice(8) > upto) return;
+  if(D.C2) Object.keys(D.C2.d||{}).forEach(d=>{ if(d.slice(0,7)!==m || +d.slice(8) > upto) return; const x = D.C2.d[d]; Object.keys(x).forEach(s=> Object.keys(x[s]).forEach(g=> put(SL, s, g, x[s][g]))); });
+  else (D.H||[]).forEach(h=>{ if(!h || !h.date || !h.byStoreCat || h.date.slice(0,7)!==m || +h.date.slice(8) > upto) return;
     Object.keys(h.byStoreCat).forEach(s=> Object.keys(h.byStoreCat[s]).forEach(c=>{ const v = +(h.byStoreCat[s][c]||{}).amount || 0; if(v) put(SL, s, salesCatGroup(c), v); })); });
   return (D._part[k] = { A, AF, SL });
 }
@@ -15227,7 +15268,7 @@ function convHtml(){
     body = `<div class="cv-layout">${side}<div class="cv-main">${kpis}${tbl}${convTrendHtml(D, sel, null, `${store==="__all__"?"전 매장":store} · 전 카테고리`)}</div></div>`;
   } else {
     const compCells = convCells(D, ms, null);
-    const cats = Object.keys(compCells).filter(g=> compCells[g].a>0 && g!=="코드 미확인").sort((a,b)=> compCells[b].a - compCells[a].a);
+    const cats = Object.keys(compCells).filter(g=> compCells[g].a >= (D.C2 ? 1e7 : 1) && g!=="코드 미확인" && g!=="(미분류)").sort((a,b)=> compCells[b].a - compCells[a].a);
     const cat = cats.includes(CONV_UI.cat) ? CONV_UI.cat : cats[0];
     const cb = compCells[cat] && compCells[cat].a>0 ? compCells[cat].s/compCells[cat].a*100 : null;
     const chips = `<div class="cv-chips">${cats.map(g=>{ const c = compCells[g]; return `<button type="button" class="cv-chip${g===cat?" on":""}" data-cv-cat="${h(g)}">${h(g)}<small>${pct(c.s/c.a*100)}</small></button>`; }).join("")}</div>`;
@@ -15259,7 +15300,7 @@ function convHtml(){
   }
   // build 438: 1~8월 공급 자료 불완전 안내
   const warn = (()=>{ const old = ms.filter(m=> m < "2026-09"); if(!old.length) return "";
-    const cc = convCells(D, old, null); let tot = 0; Object.keys(cc).forEach(g=> tot += cc[g].a); const unk = (cc["코드 미확인"]||{}).a || 0;
+    const cc = convCells(D, old, null); let tot = 0; Object.keys(cc).forEach(g=> tot += cc[g].a); const unk = ((cc["코드 미확인"]||{}).a || 0) + (D.C2 ? ((cc["(미분류)"]||{}).a || 0) : 0);
     return `<div class="cv-only" style="background:#fff4e5;color:#8a4b00"><b>⚠ ${old.map(m=> +m.slice(5)+"월").join("·")} 공급 자료 불완전 — 카테고리별 전환율은 참고만</b><br>
       · 승현 전산작업에 상품 카테고리도 없는 입고 ${eok(unk)}원(공급액의 ${tot?Math.round(unk/tot*100):0}%) → 어느 카테고리인지 몰라 빠짐<br>
       ${old.some(m=> m < "2026-06") ? "· 신선식품 공급(입고 PLT)은 6월부터 있음 → 그 전 달 신선은 전환율 계산 안 됨<br>" : ""}
@@ -15301,7 +15342,7 @@ function renderConv(){
   const w = document.getElementById("goals12Wrap"); if(!w) return;
   try{ w.innerHTML = convHtml(); }catch(e){ console.error(e); w.innerHTML = `<div class="g-tbl-sub" style="color:var(--red)">전환율 화면을 만드는 중 오류: ${escHtml(String(e&&e.message||e))}</div>`; }
   const meta = document.getElementById("goals12Meta");
-  if(meta){ const D = _convCache.data; meta.textContent = D && D.have ? `공급액 = 승현 1번 전산작업 (${SUPPLY_AMT.first||"?"} ~ ${SUPPLY_AMT.last||"?"}) · 매출 = 카테고리별 매출 파일 · 승현 '입출고금액 › 전환율' 화면 배치` : ""; }
+  if(meta){ const D = _convCache.data; meta.textContent = D && D.have ? `공급액 = 승현 1번 전산작업 (${SUPPLY_AMT.first||"?"} ~ ${SUPPLY_AMT.last||"?"}) · 매출 = ${D.C2 ? "승현 매출(킹고프리 매일 받기 · CATE2) — 승현 '5. 매장운영 › 현황'과 같은 기준" : "카테고리별 매출 파일"} · 승현 '입출고금액 › 전환율' 화면 배치` : ""; }
   convWire();
 }
 function convWire(){
@@ -19189,6 +19230,7 @@ async function pltLiveSync(){
       catch(e){ pltLiveStatus.costError = (e && e.message) || String(e); }
       // build 281: 승현 공급액(1번 전산작업 입고금액) — 물어보기 '공급액' · '전환율'
       try{ const sr = await pltSupplyAmtFetch(); pltLiveStatus.supplyAmt = supplyAmtApply(sr); }catch(e){ pltLiveStatus.supplyAmtError = (e && e.message) || String(e); }
+      try{ const cr2 = await pltSalesC2Fetch(); pltLiveStatus.salesC2 = salesC2Apply(cr2); }catch(e){ pltLiveStatus.salesC2Error = (e && e.message) || String(e); }   // build 442
       try{ _g11Cache.key = ""; }catch(_){}
       try{ saveState(); }catch(_){}
       if(ship && ship.days) PLT_LIVE_META = Object.assign({}, PLT_LIVE_META||{}, { ship });
