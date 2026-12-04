@@ -1974,7 +1974,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 439 · 2026-12-04</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 440 · 2026-12-04</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11719,13 +11719,16 @@ const SUPPLY_CODE_GROUP = { XLA:"XLA", XLB:"가전", XLK:"가전", XLC:"XLC", XL
 const SUPPLY_CATE2_GROUP = { "가전디지털":"가전", "가구/홈인테리어":"대형가구" };
 // build 438: 로트 코드가 없는(미확인) 입고는 CATE2 전부로 나눔 — 1~8월 전산작업은 코드가 90% 넘게 비어 XLA·XLC·XLE 공급액이 0에 가까웠음.
 //   매출 쪽과 같은 분류(classifySalesCategory → salesCatGroup). 생활용품 · 완구 · 출산/유아는 낙찰파일 기준 XLA(2026-10-27 사용자 지정).
+// build 440: 임박 · 데드우드는 상품 카테고리가 아니라 로트 성격 → 매출은 식품 · 패션 등으로 잡히므로 공급도 CATE2로 나눔(전엔 임박 8% · 데드우드 0%, XLE 부풀음)
+const SUPPLY_BY_C2_CODES = { "임박":1, "데드우드":1 };
+function supplyByC2(code){ return !SUPPLY_CODE_GROUP[code] || !!SUPPLY_BY_C2_CODES[code]; }
 const SUPPLY_C2_NOCODE = { "생활용품":"XLA", "완구/취미":"XLA", "출산/유아":"XLA" };
 function supplyC2NoCode(k){ if(SUPPLY_C2_NOCODE[k]) return SUPPLY_C2_NOCODE[k]; let c = null; try{ c = classifySalesCategory(k); }catch(_){} c = c ? salesCatGroup(c) : null; return c==="신선식품" ? null : c; }   // 신선 공급액은 입고 PLT × 단가(FRESH_M)로만
-const SUPPLY_C2V = Object.keys(SUPPLY_CATE2_GROUP).sort().map(k=> k+">"+SUPPLY_CATE2_GROUP[k]).join(",") + "|nocode3";   // build 439: cate2가 빈 줄(고가 시트)은 applianceCat — 1~8월 가전 대부분이 여기 있었음
+const SUPPLY_C2V = Object.keys(SUPPLY_CATE2_GROUP).sort().map(k=> k+">"+SUPPLY_CATE2_GROUP[k]).join(",") + "|nocode4";   // build 439: cate2가 빈 줄(고가 시트)은 applianceCat — 1~8월 가전 대부분이 여기 있었음
 // 코드 한 칸 x = [금액, 수량, {CATE2: 금액}] → cb(묶음, 금액). 묶음 null = 코드 미확인
 function supplyAmtSplit(code, x, cb){
   let rest = +x[0] || 0; const c2 = x[2];
-  const noCode = !SUPPLY_CODE_GROUP[code];
+  const noCode = supplyByC2(code);
   if(c2) Object.keys(c2).forEach(k=>{ const g = SUPPLY_CATE2_GROUP[k] || (noCode ? supplyC2NoCode(k) : null), v = +c2[k] || 0; if(!g || !v) return; cb(g, v); rest -= v; });
   if(Math.abs(rest) >= 0.5) cb(SUPPLY_CODE_GROUP[code] || null, rest);
 }
@@ -13404,10 +13407,12 @@ function supplyAmtApply(res){
   const d = base.d, unm = new Set(base.unmatched||[]);
   if(!res.full) Object.keys(d).forEach(k=>{ if(k >= res.from) delete d[k]; }); else Object.keys(d).forEach(k=> delete d[k]);
   res.rows.forEach(r=>{ const date = String(r.date||"").slice(0,10); if(!date) return; const day = d[date] = {};
-    (r.items_agg||[]).forEach(it=>{ const st = opsStoreName(it.store); if(STORES.indexOf(st) < 0){ unm.add(String(it.store)); return; }
+    (r.items_agg||[]).forEach(it=>{ let st = opsStoreName(it.store);
+      // build 440: 신광주점 = 폐점 전(~2026-08-22)엔 광주점(build 348 규칙: 패션관광주점 통합은 폐점 뒤 날짜만). 전엔 1~7월 광주점 공급 19억이 패션관광주점으로 가서 광주점은 매출만, 패션관은 공급만.
+      if(st==="패션관광주점" && date < "2026-08-23" && !/패션/.test(String(it.store))) st = "광주점"; if(STORES.indexOf(st) < 0){ unm.add(String(it.store)); return; }
       const code = String(it.code || "미확인"); const o = day[st] || (day[st] = {}); const x = o[code] || (o[code] = [0,0]);
       x[0] += Number(it.amount)||0; x[1] += Number(it.qty)||0;
-      const c2 = String(it.cate2||it.applianceCat||"").trim(); if(SUPPLY_CATE2_GROUP[c2] || (c2 && !SUPPLY_CODE_GROUP[code])){ const cm = x[2] || (x[2] = {}); cm[c2] = (cm[c2]||0) + (Number(it.amount)||0); } }); });   // build 329
+      const c2 = String(it.cate2||it.applianceCat||"").trim(); if(SUPPLY_CATE2_GROUP[c2] || (c2 && supplyByC2(code))){ const cm = x[2] || (x[2] = {}); cm[c2] = (cm[c2]||0) + (Number(it.amount)||0); } }); });   // build 329
   const ks = Object.keys(d).sort();
   SUPPLY_AMT = { at:new Date().toISOString(), fullAt: res.full ? new Date().toISOString() : (base.fullAt||null), c2v: res.full ? SUPPLY_C2V : (base.c2v||null), first:ks[0]||null, last:ks[ks.length-1]||null, d, unmatched:[...unm] };
   return { days: res.rows.length, first: SUPPLY_AMT.first, last: SUPPLY_AMT.last };
