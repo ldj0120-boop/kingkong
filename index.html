@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 448 · 2026-12-08</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 449 · 2026-12-08</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -4944,8 +4944,8 @@ function auditStoreData(out){
       const hh = h.byStoreHour && h.byStoreHour[st]; if(hh && Object.keys(hh).length){ const t = Object.values(hh).reduce((x,v)=> x + (+v.amount||0), 0); if(Math.abs(t-ak) > Math.max(10000, ak*0.01)) P.hour.push(`${h.date} ${st}: 시간대 ${_aw(t)} · 카테고리 ${_aw(a)}`); }
       // 상품 구성(SALES_MIX) 매장 합 = 카테고리 합
       const mx = SALES_MIX && SALES_MIX[h.date] && SALES_MIX[h.date].s; if(mx && Object.keys(mx).length){ const m = mx[st] ? Object.values(mx[st]).reduce((x,v)=> x + (+v[0]||0), 0) : 0; if(Math.abs(m-ak) > Math.max(10000, ak*0.01)) P.mix.push(`${h.date} ${st}: 상품 구성 ${_aw(m)} · 카테고리 ${_aw(a)}`); }
-      // ★ 리퀴 매출은 그 매장 매출보다 클 수 없음
-      const sv = h.star && h.star[st]; if(sv!=null && sv > a + 1000){ const k = starAckKey(h.date, st, sv, a), t = `${h.date} ${st}: ★ ${_aw(sv)} > 매출 ${_aw(a)}`; if(starAcked(k)) P.starOk.push({ k, t, d:h.date, st }); else P.star.push({ k, t, d:h.date, st }); }   // build 339
+      // build 449: ★ 리퀴 매출 > 매장 매출 검사 끔 — 다른 상품 반품(마이너스)이 있으면 정상적으로 생김(사용자 12/8: 오류 아님)
+      if(false){ const sv = h.star && h.star[st]; if(sv!=null && sv > a + 1000){ const k = starAckKey(h.date, st, sv, a), t = `${h.date} ${st}: ★ ${_aw(sv)} > 매출 ${_aw(a)}`; if(starAcked(k)) P.starOk.push({ k, t, d:h.date, st }); else P.star.push({ k, t, d:h.date, st }); } }   // build 339
       // 오픈 전 · 폐점 뒤 매출
       const pf = storeProfile(st); if((pf.open && h.date < pf.open) || (pf.close && h.date > pf.close)) P.life.push(`${h.date} ${st} ${_aw(a)}원 (${pf.open ? pf.open+" 오픈" : pf.close+" 폐점"})`);
       // 매출은 있는데 월 목표 없음(센터 · 가맹 제외)
