@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 444 · 2026-12-07</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 445 · 2026-12-07</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11760,11 +11760,12 @@ const ASK_STOP = new Set(["수량","판매량","판매수량","판매금액","�
 let ASK_STATE = { slots:null, text:"" };
 function askLev(a, b){ if(a===b) return 0; const m = a.length, n = b.length; if(Math.abs(m-n) > 2) return 9; let prev = Array.from({length:n+1}, (_,j)=>j);
   for(let i=1;i<=m;i++){ const cur = [i]; for(let j=1;j<=n;j++) cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1]===b[j-1]?0:1)); prev = cur; } return prev[n]; }
+const ASK_NOT_STORE_RE = /(기준|문제|개선|차이|공통|장단|시작|출발|종착|편의|백화|대리|가맹|직영|할인|지|분기|교차|중간|최고|최저|반환|변곡|정|요|만|약|강|단|장|허|맹|이|관|각|전|매장|모든)점$/;   // build 445: '기준점 · 문제점 · 편의점 · 전지점'은 매장 이름으로 안 봄
 function askStoreClosed(s){ const p = storeProfile(s) || {}; return !!(p.close && p.close < fmtDate(new Date())); }
 // 매장 찾기: 정확한 이름 > '점' 뺀 이름 > 이름에 들어 있음(여러 곳이면 되묻기) > 오타(한 글자 차이)
 function askStoreResolve(text){
   const all = askStoreList(), words = (text.match(/[가-힣A-Za-z0-9]+/g) || []);
-  const picked = [], ambig = [], fuzzy = [], usedWords = [];
+  const picked = [], ambig = [], fuzzy = [], usedWords = [], unknown = [];   // build 445: P261203-01 unknown = 매장 목록에 없는 '○○점'
   const strip = w => { const out = [w]; const m = w.match(/^(.{2,}?)(에서는|에서|으로|은|는|이|가|을|를|의|에|도|만|로|랑|과|와|점은|점의)$/); if(m) out.push(m[1]); return out; };
   words.forEach(w0=>{ for(const w of strip(w0)){
     if(w.length < 2 || ASK_STOP.has(w) || /^\d/.test(w) || /요일$|시$|월$|월달$|일$/.test(w) && !all.includes(w)) continue;
@@ -11775,10 +11776,16 @@ function askStoreResolve(text){
       picked.push(ex); usedWords.push(w0); return; }
     if(inc.length===1){ picked.push(inc[0]); usedWords.push(w0); return; }
     if(inc.length>1){ ambig.push({ token:w, cands:inc }); usedWords.push(w0); return; }
-    if(w.length>=3 && !ASK_METRIC_WORDS[w] && !/[a-z]/i.test(w)){ const cands = all.filter(s=> askLev(w, s)<=1 || askLev(w, s.replace(/점$/,""))<=1);
+    if(w.length>=3 && !ASK_METRIC_WORDS[w] && !/[a-z]/i.test(w)){ const cands = all.filter(s=> (askLev(w, s)<=1 || askLev(w, s.replace(/점$/,""))<=1) && w[0]===s[0] && !/점$/.test(w));   // build 445: 지역 글자가 바뀐 이름(시흥점→기흥점 · 안양점→안중점)은 오타로 안 봄
       if(cands.length===1){ fuzzy.push({ token:w0, store:cands[0] }); picked.push(cands[0]); usedWords.push(w0); return; } }
-  } });
-  return { stores:[...new Set(picked)], ambig, fuzzy, usedWords };
+  }
+    const um = w0.match(/^([가-힣]{2,}점)(에서는|에서|으로|은|는|이|가|을|를|의|에|도|만|로|랑|과|와)?$/);   // build 445: 목록에 없는 '○○점'
+    if(um && !ASK_NOT_STORE_RE.test(um[1])){ const u = um[1];
+      const al = (typeof STORE_ALIASES!=="undefined" && STORE_ALIASES[u]) || ""; if(al && all.includes(al)){ picked.push(al); usedWords.push(w0); return; }
+      const ur = u.replace(/점$/,""), near = all.map(s=>({ s, d: askLev(ur, s.replace(/점$/,"")) })).filter(x=> x.d<=1 || (x.d<=2 && ur.length>=3)).sort((a,b)=> a.d-b.d).map(x=> x.s).slice(0, 3);
+      if(!unknown.some(x=> x.token===u)) unknown.push({ token:u, near }); usedWords.push(w0); }
+  });
+  return { stores:[...new Set(picked)], ambig, fuzzy, usedWords, unknown };
 }
 /* build 293: 날짜 여러 개 · 26년 · 'N개월간' · 상품 이름 검색 */
 // "26년10월30일 31일 1일" · "10/30, 10/31, 11/1" · "2026-10-30 2026-10-31" · "30, 31, 1일" · "10월 30일~11월 1일"
@@ -11990,6 +11997,8 @@ function askParseSlots(text, prev){
   const R = askStoreResolve(t.replace(/전\s*매장|전체\s*매장|모든\s*매장/g, " "));
   if(R.stores.length) S.stores = R.stores;
   R.fuzzy.forEach(f=> notes.push(`'${f.token}' → ${f.store}(으)로 봤습니다`));
+  (R.unknown||[]).forEach(u=> ask.push({ block:true, unknownStore:u.token, q:`'${u.token}'은 매장 목록에 없습니다${u.near.length?` (비슷한 이름: ${u.near.join(" · ")})`:""} — 어느 매장으로 볼까요?`,   // build 445: P261203-01
+    opts: u.near.map(s=>({ label: s + (askStoreClosed(s)?" (폐점)":""), set:{ stores:[...(S.stores||[]), s] } })).concat(S.stores && S.stores.length ? [{ label:`'${u.token}' 빼고 ${S.stores.join(" · ")}만`, set:{ stores:S.stores } }] : [{ label:"전 매장 합계로 보기", set:{ allStores:true } }]) }));
   R.ambig.forEach(a=> ask.push({ block:true, q:`'${a.token}'는 어느 매장인가요?`, opts: a.cands.map(s=>({ label: s + (askStoreClosed(s)?" (폐점)":""), set:{ stores:[...(S.stores||[]), s] } })).concat([{ label:"전부 합쳐서", set:{ stores:[...(S.stores||[]), ...a.cands] } }]) }));
   let rest = t; R.usedWords.forEach(w=>{ rest = rest.replace(w, " "); });
   // 카테고리
@@ -13249,7 +13258,7 @@ async function askRender(text){
       if(r.pairs.length){ ASK_STATE.lastSemWords = r.pairs.map(x=> x.word); askLogEvent(t, "sem", { sem: r.pairs.map(x=> x.word+"="+x.label) });
         const up = askSemCount(r.pairs); if(up.length) P.notes.push(`🧠 자주 쓰여 배운 말로 올림: ${up.join(", ")}`); } }catch(_){}
   }
-  if(askClReady() && askClAuto() && (ASK_CL_AUTO_RE.test(t) || (ASK_STATE.leftovers||[]).length || (P.ask||[]).some(a=> a.block))){   // build 307: 못 알아들은 말 · 분석 질문 → Claude
+  if(askClReady() && askClAuto() && (ASK_CL_AUTO_RE.test(t) || (ASK_STATE.leftovers||[]).length || (P.ask||[]).some(a=> a.block)) && !(P.ask||[]).some(a=> a.unknownStore)){   // build 445: 없는 매장 이름은 AI로 안 넘김   // build 307: 못 알아들은 말 · 분석 질문 → Claude
     if((ASK_STATE.leftovers||[]).length) askLogEvent(t, "leftover", { lo:ASK_STATE.leftovers.slice(0,5) });
     else if((P.ask||[]).some(a=> a.block)) askLogEvent(t, "block", { q:(P.ask||[]).filter(a=> a.block).map(a=> a.q).join(" / ") });
     if(!(P.ask||[]).some(a=> a.block) && !askClCacheGet(t)){ ASK_STATE.leftovers = []; askClShowQuiet(P.slots, P.notes, t); ASK_CL.keepRule = true; }   // build 314: 규칙 결과 먼저(바로) · AI 답은 오면 바꿈
@@ -30127,7 +30136,7 @@ const IMPROVE_PROPOSALS = [
   { id:"P261203-01", date:"2026-12-03", area:"물어보기", title:"물어보기 — 없는 매장 이름('부천점' · '시흥점' 등)을 다른 매장이나 전 매장으로 바꿔 답하지 않기",
     why:"라이브에서 확인: '시흥점 11월 매출' → 기흥점 숫자 · '안양점' → 안중점 · '광명점' → 광주점(한 글자 다르면 비슷한 매장으로 바꿈, 메모 한 줄만). '부천점 11월 매출' · '분당점 11월 매출' → 메모 없이 전 매장 31.7억으로 답함. 11/18 실패 기록 '…여주 시흥 고양 김해 총비용'도 김해점만 잡힘.",
     what:"'○○점'인데 매장 목록(27곳)에 없으면 ① 지역 글자(첫 글자)가 다른 비슷한 이름으로는 바꾸지 않고 ② 전 매장으로 넘어가지도 않고, 결과 대신 '부천점은 매장 목록에 없습니다(비슷한 이름: …)'를 보여 줌. 오타(예: 기흥정 · 용인 점)는 지금처럼 고쳐 찾음.",
-    risk:"낮음 — 표시만 바뀜. 새 매장이 생기면 매출 파일이 들어오는 날부터 자동으로 찾아짐.", done:"" },
+    risk:"낮음 — 표시만 바뀜. 새 매장이 생기면 매출 파일이 들어오는 날부터 자동으로 찾아짐.", done:"build 445" },
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
