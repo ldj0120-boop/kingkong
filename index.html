@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 445 · 2026-12-07</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 446 · 2026-12-07</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -5371,7 +5371,7 @@ function renderPanel(){
 // afterChange()에서 매번 호출되므로 업로드·초기화 어느 쪽이든 자동으로 반영된다.
 function refreshSlotStates(){
   const set = (id,on)=>{ const el=document.getElementById(id); if(el) el.classList.toggle("loaded", !!on); };
-  const anyStock = STORES.some(s => (STOCK[s]||[]).some(v => v!==null && v!==undefined && v!==""));
+  
   const anyVal = obj => !!obj && STORES.some(s => obj[s] && Object.values(obj[s]).some(v => num(v)>0));
   set("importActualBtn",    SUPPLY_HISTORY.length>0 || anyVal(ACTUAL));            // 센터 출고내역서
   set("importHQBtn",        HQ_SUPPLY_HISTORY.length>0 || anyVal(HQ_ACTUAL));      // 본사 출고내역서
@@ -5897,51 +5897,7 @@ function renderSalesMonthlyCore(){
   // C: build 256 — 목표 대비 달성률 · 인센티브 구간 표는 목표매출 › 01 요약 한 곳으로 옮김(goalsIncentiveTableHtml).
   //   여기는 바로 가기 한 줄만.
   let C = `<div class="kk-moved" style="padding:12px 4px 2px;font-size:13px;color:var(--muted2);">목표 대비 달성률 · 인센티브 구간 → <a href="#" class="kk-jump" data-jump="goals:01">목표매출 › 01 요약에서 보기</a></div>`;
-  if(false) try{
-    const ctx = goalsBuildContext();
-    if(ctx && ctx.rows && ctx.rows.length){
-      const cm = ctx.mLbl(ctx.curMonth);
-      const rows2 = (selectedMonthlyStore==="__all__") ? ctx.rows : ctx.rows.filter(r=>r.store===storeSalesGroup(selectedMonthlyStore));
-      if(rows2.length){
-        // 2026-09-23: 사용자 지적 — "일할" 값만 보이면 매장 월 목표매출 원본 금액(엑셀과 대조 가능한
-        // 숫자)을 못 알아본다("매장별 월 총 목표 매출액이 나와야지 왜 일할로 쪼개고 앉아서 못알아보게
-        // 만드냐고"). goalsRender02가 예전에 쓰던 방식대로 "월 목표매출(그 달 전체)"을 주 컬럼으로
-        // 다시 보여주고, 일할 환산값은 달성률 계산 근거로서 옆에 참고용으로만 남긴다.
-        const body2 = rows2.map(r=>{
-          const band = goalsIncentiveBand(r.dev);
-          const tier = goalsTier(r.pct);
-          const bc = tier.cls==="g-tier-great"?"var(--green)":tier.cls==="g-tier-good"?"var(--good2)":tier.cls==="g-tier-warn"?"var(--bad2)":"var(--red)";
-          return `<tr>
-            <td title="${escHtml(r.label)}">${escHtml(r.label)}</td>
-            <td class="tgt-col"><span class="num" style="color:var(--amber)">${Math.round(r.target).toLocaleString()}</span></td>
-            <td class="tgt-col" style="font-size:12.5px;color:var(--muted2);"><span class="num">${Math.round(r.proratedTarget).toLocaleString()}</span></td>
-            <td class="g-act"><span class="num">${Math.round(r.actual).toLocaleString()}</span><div class="g-actbar" title="목표(일할) 대비 ${r.pct.toFixed(1)}% · 세로선=100%"><i style="width:${(Math.min(120,r.pct)/1.2).toFixed(1)}%;background:${bc}"></i><b></b></div></td>
-            <td class="total-col" style="${goalsHeatBg((r.pct/100)/1.2)}"><span class="num">${r.pct.toFixed(1)}%</span></td>
-            <td class="g-band"><span class="g-store-badge ${band.cls}" style="font-size:12px;padding:2px 7px;">${escHtml(band.label)}</span></td>
-          </tr>`;
-        }).join("");
-        const totTargetFull2 = rows2.reduce((a,r)=>a+r.target,0);
-        const totTarget2 = rows2.reduce((a,r)=>a+r.proratedTarget,0);
-        const totActual2 = rows2.reduce((a,r)=>a+r.actual,0);
-        // build 244: 표 아래 따로 있던 달성률 막대 목록은 실적 칸 안의 막대로 합침(같은 내용 두 번 → 한 곳)
-        const rankList2 = false ? `<div class="g-rank-list">${ctx.rows.map(r=>{
-            const tier = goalsTier(r.pct);
-            const c = tier.cls==="g-tier-great"?"var(--green)":tier.cls==="g-tier-good"?"var(--good2)":tier.cls==="g-tier-warn"?"var(--bad2)":"var(--red)";
-            return `<div class="g-rank-row" title="${escHtml(r.label)} · 달성률 ${r.pct.toFixed(1)}%"><span class="g-rank-num">${r.rank}</span>
-              <span class="g-rank-name">${escHtml(r.label)}</span>
-              <div class="mini-bar" style="flex:1;"><div class="mini-bar-fill" style="width:${Math.min(100,r.pct).toFixed(1)}%;background:${c}"></div></div>
-              <span class="g-rank-pct">${r.pct.toFixed(1)}%</span></div>`;
-          }).join("")}</div>` : "";
-        C = `<div style="padding:16px 4px 4px;font-family:'Gothic A1';font-size:13.5px;letter-spacing:.06em;color:var(--muted2);">${escHtml(cm)} 목표매출 대비 달성률 · 인센티브 구간 (달성률은 ${ctx.daysInMonth}일 중 ${ctx.elapsedDays}일 경과 일할 환산 기준 · 달성률 낮은 순)</div>
-          ${goalsSalesGapNoteHtml(ctx)}
-          <div class="tblbox"><table class="g-tbl"><thead><tr><th>매장</th><th class="tgt-col">월 목표매출<br><span style="font-weight:400;color:var(--muted2);font-size:11.5px;">(그 달 전체)</span></th><th class="tgt-col">목표(일할)<br><span style="font-weight:400;color:var(--muted2);font-size:11.5px;">(${ctx.elapsedDays}/${ctx.daysInMonth}일 환산)</span></th><th>실적<br><span style="font-weight:400;color:var(--muted2);font-size:11.5px;">(막대 = 달성률 · 세로선 100%)</span></th><th class="total-col">달성률</th><th>인센티브 구간</th></tr></thead>
-          <tbody>${body2}</tbody>
-          <tfoot><tr><td>합계</td><td class="tgt-col"><span class="num" style="color:var(--amber)">${Math.round(totTargetFull2).toLocaleString()}</span></td><td class="tgt-col" style="font-size:12.5px;color:var(--muted2);"><span class="num">${Math.round(totTarget2).toLocaleString()}</span></td><td><span class="num">${Math.round(totActual2).toLocaleString()}</span></td><td class="total-col"><span class="num">${totTarget2>0?(totActual2/totTarget2*100).toFixed(1):'0.0'}%</span></td><td></td></tr></tfoot>
-          </table></div>
-          ${rankList2}`;
-      }
-    }
-  }catch(_){}
+  
   // 카테고리별 월 점유율 (실매출액 기준) — 매장 선택 시 그 매장만, 전체면 합산
   const catMonth = {};
   months.forEach(m=>{
@@ -6054,7 +6010,7 @@ function renderSalesMonthTotals(){
   renderSalesMonTotCat();
   const st = selectedMonTotStore;
   const won = v => Math.round(v).toLocaleString('ko-KR') + "원";
-  const eok = v => (v/1e8).toFixed(1) + "억";
+  
   const dim = m => { const [y,mo]=m.split('-').map(Number); return new Date(y,mo,0).getDate(); };
   const prevOf = m => { const [y,mo]=m.split('-').map(Number); const d=new Date(y,mo-2,1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
   const rows = months.map(m=>{
@@ -6069,34 +6025,11 @@ function renderSalesMonthTotals(){
     }
     return r;
   });
-  const maxV = Math.max(1, ...rows.map(r=>r.total));
+  
   const cur = selectedSalesDate ? selectedSalesDate.slice(0,7) : months[months.length-1];
-  const dl = (c, p) => {
-    if(p==null) return `<span class="delta na" style="color:var(--muted2);">-</span>`;
-    if(!(p>0)) return c>0 ? `<span class="delta up">신규</span>` : `<span class="delta na" style="color:var(--muted2);">-</span>`;
-    const pct = (c-p)/p*100, cls = pct>0?'up':(pct<0?'down':''), ar = pct>0?'▲':(pct<0?'▼':'－');
-    return `<span class="delta ${cls}">${ar} ${Math.abs(pct).toFixed(1)}%</span>`;
-  };
+  
   const stLabel = (st==="__all__" ? "전 매장 합계" : st) + (monthlyCatOn() ? ` · ${selectedMonthlyCat}` : "");
-  const body = rows.slice().reverse().map(r=>{
-    const [y,mo] = r.month.split('-');
-    const w = r.total>0 ? Math.max(1, r.total/maxV*100) : 0;
-    const cmpTxt = r.partial ? `전월 1~${r.lastDay}일 대비` : `전월 대비`;
-    const tip = `${y}년 ${+mo}월 · ${stLabel}
-${monthlyCatOn()?`${selectedMonthlyCat} 매출`:"총매출"}: ${won(r.total)} (${r.source} 기준)
-자료 있는 날: ${r.days}일${r.last?` (마지막 ${r.last})`:''}${r.partial?` — 아직 ${dim(r.month)}일까지 다 안 올라온 달`:''}
-일평균: ${r.days?won(r.total/r.days):'-'}
-${r.prevFull!=null ? `전월(${prevOf(r.month)}) 전체: ${won(r.prevFull)}` : '전월 자료 없음'}${r.partial && r.prevSame!=null ? `
-전월 같은 기간(1~${r.lastDay}일): ${won(r.prevSame)}` : ''}
-줄을 누르면 이 달로 이동합니다(위 기준일 · 아래 화면 모두).`;
-    return `<div class="sm-row${r.month===cur?' sel':''}${r.partial?' part':''}" data-month="${r.month}" data-tip="${escHtml(tip)}" role="button" tabindex="0">
-      <div class="m">${y}년 ${mo}월<small>${r.partial?`진행 중 · ${r.lastDay}일까지`:`${r.days}일 자료`}</small></div>
-      <div class="bar"><i style="width:${w}%"></i></div>
-      <div class="v">${won(r.total)}<small>${eok(r.total)}</small></div>
-      <div class="d">${dl(r.total, r.prevSame)}<small>${r.prevSame!=null?cmpTxt:'전월 자료 없음'}</small></div>
-      <div class="a">일평균 ${r.days?won(r.total/r.days):'-'}</div>
-    </div>`;
-  }).join("");
+  
   // 연도별 합계
   const years = Array.from(new Set(rows.map(r=>r.month.slice(0,4))));
   const yearSum = years.map(y=>{ const rs = rows.filter(r=>r.month.slice(0,4)===y); const t = rs.reduce((a,r)=>a+r.total,0);
@@ -7411,7 +7344,7 @@ function hourlyShareTable(hourly){
 // (예: 2026-09-28 추석 대체공휴일, 2026-06-03 지방선거일)가 빠져 있어 달력에 안 잡히는 문제가 있었다.
 // holidayName()은 정식 공휴일·대체공휴일 목록(KR_HOLIDAYS)과 사용자가 직접 추가한 지정휴일까지
 // 포함하므로, 이 파일 안 어디서든 공휴일 여부는 이 함수 하나로 통일한다.
-function selectDetailDay(d){ selectedDetailDay = d; const sel=document.getElementById("salesDetailDay"); if(sel) sel.value=d; renderSalesDetail(); saveState(); }
+
 function renderSalesDetailCalendar(){
   const month = eventMonth(); if(!month) return "";
   const p = month.split("-"); const y=+p[0], mo=+p[1]; if(!y||!mo) return "";
@@ -7658,7 +7591,7 @@ function renderSalesDetail(){
     : `<div class="insight-tag">매장 상세 자동 분석</div><p class="trend-empty">카테고리별 매출 파일(상품별)을 올리면 전일·전주·전월 대비 분석이 여기에 표시됩니다.</p>`;
   // 행사/프로모션 입력 + 자동 참고 코멘트
   const evMonth = eventMonth();
-  const commonEv = EVENTS_COMMON[evMonth] || "";
+  
   const storeEv = EVENTS_STORE[eventStoreKey(s, evMonth)] || "";
   const evLabel = evMonth ? evMonth.replace('-','년 ')+"월" : "";
   const eventBlock = `
@@ -10829,29 +10762,7 @@ function goalsMonthlyHistory(store, months, curMonth){
 function goalsLine(text){ return `<div style="font-size:13px;color:var(--muted2);margin-top:3px;">${text}</div>`; }
 // 매장 카드 안에 넣을 "카테고리 구성비 - 전사 평균 격차" 전체 표(엑셀 v2 03/04시트와 동일 — 강점/기회 1개씩만이 아니라
 // 그 매장에 존재하는 카테고리 전부를 격차 큰 순으로 나열한다).
-function goalsDiagTableHtml(diag){
-  if(!diag || !diag.diffs.length) return "";
-  const maxAbs = Math.max(1, ...diag.diffs.map(d=>Math.max(d.storePct,d.companyPct)));
-  const rows = diag.diffs.map(d=>{
-    const deltaCls = d.diff>=0 ? "pos":"neg";
-    const deltaSign = d.diff>=0 ? "+":"";
-    return `<div class="g-diag-row">
-      <span class="g-diag-name" title="${escHtml(d.cat)}">${escHtml(d.cat)}</span>
-      <div class="g-diag-bars" title="매장 ${d.storePct.toFixed(1)}% · 전사 ${d.companyPct.toFixed(1)}%">
-        <div class="store-bar" style="width:${Math.min(100,d.storePct/maxAbs*100).toFixed(1)}%"></div>
-        <div class="company-bar" style="width:${Math.min(100,d.companyPct/maxAbs*100).toFixed(1)}%"></div>
-      </div>
-      <span class="g-diag-num">${d.storePct.toFixed(1)}%</span>
-      <span class="g-diag-num">${d.companyPct.toFixed(1)}%</span>
-      <span class="g-diag-delta ${deltaCls}">${deltaSign}${d.diff.toFixed(1)}%p</span>
-    </div>`;
-  }).join("");
-  return `<div class="g-diag-wrap">
-    <div class="g-diag-title">카테고리 구성비 — 매장 vs 전사 평균 (격차 큰 순, 전체 ${diag.diffs.length}개 카테고리)</div>
-    <div class="g-diag-row hd"><span></span><span>매장(위) · 전사(아래)</span><span>매장%</span><span>전사%</span><span>격차</span></div>
-    ${rows}
-  </div>`;
-}
+
 // build 89: 매장 카드의 "카테고리 구성(실매출액)"을 매장마다 월을 골라 볼 수 있게 한다.
 //   기본값 = 위 "분석 기간"(예전과 동일). 드롭다운에서 달을 고르거나, 아래 월별 달성률 막대를 클릭하면
 //   그 매장 카드만 그 달 카테고리 점유율로 바뀐다(다른 매장·다른 화면은 그대로). 선택은 이 브라우저 세션 동안 유지.
@@ -10897,21 +10808,7 @@ function goalsPeakHoursHtml(store, months){
     ${top.map((x,i)=>`<div class="g-peakhr-r${i===0?' top':''}"><span class="h">${x.h}~${x.h+1}시</span><span class="v">${fmtW(x.a)} · ${(x.a/tot*100).toFixed(0)}%</span></div>`).join("")}
   </div>`;
 }
-function goalsCatColHtml(r, ctx){
-  const store = r.store;
-  const scopeData = (r.diag && r.diag.chartData && r.diag.chartData.length) ? r.diag.chartData : null;
-  const have = new Set(SALES_HISTORY.map(h=> h && h.date ? h.date.slice(0,7) : null));
-  const months = ctx.months.filter(m=> have.has(m));
-  let sel = GOALS_CAT_MONTH[store] || "__scope__";
-  if(sel!=="__scope__" && !months.includes(sel)) sel = "__scope__";
-  const opts = `<option value="__scope__"${sel==="__scope__"?' selected':''}>분석 기간 (${escHtml(ctx.scopeLabel)})</option>`
-    + months.slice().reverse().map(m=>`<option value="${m}"${m===sel?' selected':''}>${+m.slice(5)}월 (${m.slice(0,4)})</option>`).join("");
-  return `<div class="g-store-catcol" data-catcol-store="${escHtml(store)}" data-scope-label="${escHtml(ctx.scopeLabel)}">
-    <div class="g-store-catt"><span class="g-sec-title" style="margin:0">카테고리 구성 (실매출액)</span>
-      <select class="g-catmonth" data-catmonth-store="${escHtml(store)}" title="이 매장의 카테고리 점유율을 볼 달">${opts}</select></div>
-    <div class="g-store-catbody">${goalsCatColInner(store, sel, scopeData, ctx.scopeLabel)}</div>
-  </div>`;
-}
+
 // 드롭다운 변경 · 월별 막대 클릭 → 그 매장 카드의 카테고리 구성만 다시 그린다(이벤트 위임, 한 번만 연결).
 let _goalsCatMonthWired = false;
 function wireGoalsCatMonth(){
@@ -10969,15 +10866,7 @@ function wireGoalsCatMonth(){
    cat만 → 그 카테고리 월별 매출(실매출액) · 둘 다 → 그 달 그 카테고리 일자별. 카드 맨 아래 패널에 막대그래프로 표시. */
 let GOALS_DRILL = {};
 // build 96: 매장 바로가기 바 — 매장명 버튼(달성률 색)을 누르면 그 매장 카드로 스크롤 + 잠깐 강조. 화면 위에 붙어 따라다님(sticky).
-function goalsStoreNavHtml(rows, scopeId){
-  if(!rows || !rows.length) return "";
-  const col = p => p>=100 ? "var(--green)" : p>=80 ? "var(--good2)" : p>=65 ? "var(--bad2)" : "var(--red)";
-  const sorted = rows.slice().sort((a,b)=> String(a.label||a.store).localeCompare(String(b.label||b.store), "ko"));
-  return `<div class="g-store-nav-wrap"><div class="g-store-nav" data-nav-scope="${scopeId}">
-    <span class="g-store-nav-t">매장 바로가기</span>
-    ${sorted.map(r=>`<button class="g-store-nav-b" data-goto-store="${escHtml(r.store)}" title="${escHtml(r.label||r.store)} · 달성률 ${r.pct.toFixed(1)}%"><span class="nm">${escHtml(r.store)}</span><span class="pc" style="color:${col(r.pct)}">${r.pct.toFixed(0)}%</span></button>`).join("")}
-  </div></div>`;
-}
+
 try{
   if(typeof document!=="undefined") document.addEventListener("click", e=>{
     const b = e.target && e.target.closest ? e.target.closest("[data-goto-store]") : null;
@@ -11114,58 +11003,9 @@ function goalsDrillRender(store){
 try{ if(typeof document!=="undefined") wireGoalsCatMonth(); }catch(_){}
 // build 88: 대표 매장(합산 매장 포함)의 그 달 매출건수. 매장별 매출(청구금액) 파일의 전표 행 수.
 //   cnt가 없는 날(build 88 이전에 올린 파일)이 섞이면 partial=true.
-function goalsMonthReceiptCount(store, ym){
-  const members = new Set(storeGroupMembers(store));
-  let n = 0, days = 0, daysWith = 0;
-  STORE_SALES_HISTORY.forEach(h=>{
-    if(!h || !h.date || h.date.slice(0,7)!==ym) return;
-    days++;
-    if(!h.cnt) return;
-    daysWith++;
-    Object.keys(h.cnt).forEach(k=>{ if(members.has(storeSalesGroup(resolveStoreName(k))) || members.has(k)) n += h.cnt[k]||0; });
-  });
-  if(!daysWith) return null;
-  return { n, partial: daysWith < days, days, daysWith };
-}
+
 // 매장 카드 안 월별 달성률 이력 전체(엑셀 v2 07시트와 동일 — 추세 한 줄 문구뿐 아니라 있는 달 전부를 막대로 표시).
-function goalsMonthStripHtml(hist, curMonth, store){
-  if(!hist || !hist.points.length) return "";
-  // build 88: 옆으로 스크롤되던 좁은 막대 → 카드 전체 폭을 쓰는 격자(달 수만큼 균등 분할, 스크롤 없음).
-  //   막대 아래에 달성률과 실적(억/만원)을 함께 쓰고, 마우스를 올리면 실적·목표·달성률·매출건수 말풍선을 띄운다.
-  const short = v => v>=1e8 ? (v/1e8).toFixed(2)+"억" : Math.round(v/1e4).toLocaleString()+"만";
-  const cells = hist.points.map(p=>{
-    const tier = goalsTier(p.pct);
-    const color = tier.cls==="g-tier-great" ? "var(--green)" : tier.cls==="g-tier-good" ? "var(--good2)" : tier.cls==="g-tier-warn" ? "var(--bad2)" : "var(--red)";
-    const h = Math.max(4, Math.min(100, p.pct));
-    const isCur = p.month===curMonth;
-    const gap = (typeof GOALS_SALES_GAPS!=="undefined" && GOALS_SALES_GAPS) ? GOALS_SALES_GAPS[p.month] : null; // build 67
-    let rc = null; try{ rc = store ? goalsMonthReceiptCount(store, p.month) : null; }catch(_){ rc = null; }
-    const cntTxt = rc ? `${rc.n.toLocaleString()}건${rc.partial?` (${rc.daysWith}/${rc.days}일분)`:''}` : "집계 전*";
-    const avgTxt = rc && rc.n>0 && !rc.partial ? `${Math.round(p.actual/rc.n).toLocaleString()}원` : "-";
-    const tip = `<div class="gm-tip">
-        <div class="t-hd">${p.month.replace('-','년 ')}월${isCur?' (진행중 · 일할 환산)':''}</div>
-        <div class="t-row"><span>실적</span><b>${Math.round(p.actual).toLocaleString()}원</b></div>
-        <div class="t-row"><span>목표</span><b>${Math.round(p.target).toLocaleString()}원</b></div>
-        <div class="t-row"><span>달성률</span><b style="color:${color}">${p.pct.toFixed(1)}%</b></div>
-        <div class="t-row"><span>매출건수</span><b>${cntTxt}</b></div>
-        <div class="t-row"><span>객단가</span><b>${avgTxt}</b></div>
-        ${rc?'':'<div class="t-note">* 폴더 불러오기를 한 번 다시 하면 채워집니다</div>'}
-        ${gap?`<div class="t-warn">⚠ 매출 결측: ${escHtml(salesGapText(gap))} (달성률 과소 가능)</div>`:''}
-      </div>`;
-    const isSel = store && typeof GOALS_CAT_MONTH!=="undefined" && GOALS_CAT_MONTH[store]===p.month;
-    return `<div class="g-month-cell${isCur?' cur':''}${isSel?' sel':''}" tabindex="0"${store?` data-store="${escHtml(store)}" data-month="${p.month}" title=""`:''}>
-      <div class="mm">${p.month.slice(5)}월${isCur?'*':''}</div>
-      <div class="mb"><div class="mb-fill" style="height:${h}%;background:${color}"></div>${p.pct>100?'<div class="mb-over">▲</div>':''}</div>
-      <div class="mv" style="color:${color}">${p.pct.toFixed(0)}%${gap?'<span style="color:var(--amber)">⚠</span>':''}</div>
-      <div class="ma">${short(p.actual)}</div>
-      ${tip}
-    </div>`;
-  }).join("");
-  return `<div class="g-month-wrap g-month-wide">
-    <div class="g-month-title"><span class="g-sec-title" style="margin:0;display:inline">월별 달성률 이력</span> <span class="g-month-meta">데이터 있는 ${hist.points.length}개월 · 전체 평균 <b>${hist.avg!=null?hist.avg.toFixed(1)+'%':'-'}</b> · 최근 3개월 평균 <b>${hist.recent3!=null?hist.recent3.toFixed(1)+'%':'-'}</b>${hist.recentCount!=null&&hist.recentCount<3?` (결측 제외 ${hist.recentCount}개월)`:''} · *진행중(일할 환산) · ⚠매출 파일 빠진 날 있음 · 막대에 마우스를 올리면 매출건수 · 클릭하면 그 달 카테고리 구성</span></div>
-    <div class="g-month-strip" style="grid-template-columns:repeat(${hist.points.length},minmax(0,1fr))">${cells}</div>
-  </div>`;
-}
+
 // 전사 카테고리별 매출·PLT당 효율 표(엑셀 v2 05시트와 동일한 정보를 사이트에도 그대로 표시).
 /* ===================================================================================
    엑셀 리포트(매장별_매출카테고리분석_목표달성방안_v2)의 7개 시트를 이 탭 안에 1:1로 재현한다.
@@ -11250,35 +11090,7 @@ function goalsUnsoldCategories(companyCat, scopeMonths){
 // 신규/소규모 매장에서 "강점 +64%p" 같은 진단이 표본이 너무 작아 의미가 없는데도 확신에 찬 문장으로
 // 나가는 게 문제였다). 판단·추천 문장은 전부 없애고, 최근 3개월 실제 매출 금액과 그 달 일할 목표
 // 대비 값만 사실 그대로 나열한다 — "강점"·"기회"·"추세 판단"·"레버리지" 같은 해석은 하지 않는다.
-function goalsNarrative(r, ctx){
-  const months = ctx.months.slice(-3);
-  const won = n => Math.round(n).toLocaleString();
-  const cells = months.map(m=>{
-    const st = storeActiveDays(r.store, m, m===ctx.curMonth ? ctx.elapsedDays : null);
-    const isCur = m===ctx.curMonth;
-    // build 92: 3칸 가로 타일(왼쪽 좁은 열에 세로로 쌓여 빈 공간이 크던 문제)
-    if(st.days<=0){
-      return `<div class="g-r3"><div class="r3-m">${+m.slice(5)}월</div><div class="r3-v" style="color:var(--muted2)">${st.state==="before"?"미오픈":"폐점"}</div></div>`;
-    }
-    const actual = ctx.monthMaps[m] ? (ctx.monthMaps[m].map[r.store]||0) : 0;
-    if(actual<=0 && !isCur){
-      return `<div class="g-r3"><div class="r3-m">${+m.slice(5)}월</div><div class="r3-v" style="color:var(--muted2)">결측</div></div>`;
-    }
-    const t = r.target*(st.days/st.dim);
-    const pct = t>0 ? actual/t*100 : null;
-    const col = pct==null ? "var(--muted2)" : pct>=100 ? "var(--green)" : pct>=80 ? "var(--good2)" : pct>=60 ? "var(--bad2)" : "var(--red)";
-    return `<div class="g-r3${isCur?' cur':''}">
-      <div class="r3-m">${+m.slice(5)}월${isCur?' <span>진행중</span>':''}</div>
-      <div class="r3-v">${won(actual)}<small>원</small></div>
-      <div class="r3-p">${pct!=null?`목표 대비 <b style="color:${col}">${pct.toFixed(1)}%</b>`:''}</div>
-      ${pct!=null?`<div class="r3-bar"><i style="width:${Math.min(100,pct).toFixed(1)}%;background:${col}"></i></div>`:''}
-    </div>`;
-  }).join("");
-  return `<div class="g-narr">
-    <div class="g-sec-title">최근 3개월 실적</div>
-    <div class="g-r3-row">${cells}</div>
-  </div>`;
-}
+
 
 /* ---- 7개 시트가 공유하는 계산을 한 번만 수행해서 넘겨준다(매장별 진단·월별 이력 등 중복 계산 방지) ---- */
 // build 67: 달 중간에 매출 파일이 빠진 날짜를 찾는다. 경과일은 "그 달 마지막 업로드 날짜"로만 정해지므로,
@@ -12696,7 +12508,7 @@ async function askSemApply(P){
   return out;
 }
 // ---- ③ 브라우저 AI(WebLLM)
-async function askLLMSupported(){ try{ if(typeof window.__askLLMMock==="function") return true; if(!navigator.gpu) return false; const ad = await navigator.gpu.requestAdapter(); return !!ad; }catch(_){ return false; } }
+
 async function askLLMEnsure(onProgress){
   if(ASK_LLM.state==="ready") return true; if(ASK_LLM.p) return ASK_LLM.p;
   ASK_LLM.state = "loading"; ASK_LLM.pct = 0;
@@ -13525,15 +13337,9 @@ function goalsRender01(ctx){
   const cm = ctx.mLbl(ctx.curMonth);
 
   // build 256: 전사 카테고리 구성(도넛)은 매장별 매출 › 월별 매출의 '월별 카테고리 점유율'과 같은 숫자라 빼고 바로 가기만 둠
-  const companyCatData = [];
+  
   const donutHtml = `<div class="kk-moved" style="margin:14px 0 4px;font-size:13px;color:var(--muted2);">카테고리별 매출 점유율 → <a href="#" class="kk-jump" data-jump="sales:salesMonTotCard">매장별 매출 › 월별 매출에서 보기</a> · 카테고리 변화 원인 → <a href="#" class="kk-jump" data-jump="goals:04">02 카테고리 분석</a></div>`;
-  const _oldDonut = companyCatData.length
-    ? `<div class="g-summary-cat">
-        <div class="donut-hero-wrap">${buildDonutSVG(companyCatData, 158)}
-          <div class="donut-hero-caption"><div class="dh-total">${Math.round(ctx.companyTotal).toLocaleString()}<span class="won">원</span></div>
-          <div class="dh-sub">전사 카테고리 구성 · 실매출액</div></div></div>
-        <div style="flex:1;min-width:220px;">${buildSharePercentBars(companyCatData, {compact:true})}</div>
-      </div>` : "";
+  
 
   // 2026-09-23 사용자 요청 — "01번 요약 방법론에 쓸데없는거 다 지우고 전사 달성율과 월 목표매출
   // 위험군 달성률 등 대시보드만 보이게 해주세요". 아래 4개 g-note-card(데이터 기준/핵심 가정/
@@ -13543,27 +13349,13 @@ function goalsRender01(ctx){
   // 2026-09-30 build 68: 위험군(65% 미만)만 보여주니 21곳 중 17곳만 떠서 "매장이 몇 개인데 17개만 나오냐"는
   // 지적 → 대상 매장 전체를 달성률 낮은 순으로 보여주고, 막대마다 65%(점선)·100%(실선) 기준선을 긋고,
   // 65% 경계에 구분선을 넣어 위험군이 어디까지인지 한눈에 보이게 했다. 계산(ctx.rows)은 그대로.
-  const dangerRows = ctx.rows.filter(r=>r.pct<65);
-  const maxPct = ctx.rows.reduce((a,r)=>Math.max(a,r.pct),0);
-  const scaleMax = Math.min(150, Math.max(100, Math.ceil(maxPct/10)*10));   // 100% 넘는 매장도 막대 길이가 구분되게
-  const tierColor = pct=>{ const t=goalsTier(pct).cls;
-    return t==="g-tier-great"?"var(--green)":t==="g-tier-good"?"var(--good2)":t==="g-tier-warn"?"var(--bad2)":"var(--red)"; };
-  const rankRowHtml = r=>{
-    const w = Math.min(100, r.pct/scaleMax*100);
-    const title = `${r.label} · 달성률 ${r.pct.toFixed(1)}% (${goalsTier(r.pct).label}) · 실적 ${Math.round(r.actual).toLocaleString()}원 / 목표(일할) ${Math.round(r.proratedTarget).toLocaleString()}원`;
-    return `<div class="g-rank-row" title="${escHtml(title)}"><span class="g-rank-num">${r.rank}</span>
-          <span class="g-rank-name">${goalsStoreLabelHtml(r)}</span>
-          <div class="g-rank-bar"><div class="fill" style="width:${w.toFixed(1)}%;background:${tierColor(r.pct)}"></div>
-            <div class="ref" style="left:${(65/scaleMax*100).toFixed(1)}%"></div><div class="ref r100" style="left:${(100/scaleMax*100).toFixed(1)}%"></div></div>
-          <span class="g-rank-pct" style="color:${tierColor(r.pct)}">${r.pct.toFixed(1)}%</span></div>`;
-  };
-  const safeRows = ctx.rows.filter(r=>r.pct>=65);
-  const dangerListHtml = ctx.rows.length
-    ? `<div class="g-rank-list">${dangerRows.map(rankRowHtml).join("")}
-        ${dangerRows.length && safeRows.length ? `<div class="g-rank-sep">위 ${dangerRows.length}곳 위험군 · 65% 기준선 · 아래 ${safeRows.length}곳</div>` : ""}
-        ${safeRows.map(rankRowHtml).join("")}</div>
-       ${dangerRows.length ? "" : `<p class="g-note-p" style="color:var(--green);">위험군(달성률 65% 미만) 매장 없음</p>`}`
-    : `<p class="g-note-p">목표가 등록된 대상 매장이 없습니다.</p>`;
+  
+  
+     // 100% 넘는 매장도 막대 길이가 구분되게
+  
+  
+  
+  
 
   return `<div class="stat-row">
       ${statCard(`전사 달성률 · ${ctx.curMonth} (${ctx.daysInMonth}일 중 ${ctx.elapsedDays}일 경과)`, totalPct.toFixed(1)+"%", [
@@ -13983,22 +13775,7 @@ function goalsRender05(ctx){
 // PLT당 매출효율 가로막대(엑셀 05시트 막대차트에 대응)
 
 /* build 150: 04 전 매장 진단 맨 위 — 달성률 그룹별 매장 버튼(누르면 06 매장 분석에서 그 매장만) */
-function goalsTierCompactHtml(ctx){
-  const cm = ctx.mLbl(ctx.curMonth);
-  const col = p => p>=100 ? "var(--green)" : p>=80 ? "var(--good2)" : p>=65 ? "var(--bad2)" : "var(--red)";
-  const tiers = [
-    {key:"t1", title:"① 최우선 대응 (65% 미만)", test:r=>r.pct<65},
-    {key:"t2", title:"② 개선 필요 (65~80%)",     test:r=>r.pct>=65 && r.pct<80},
-    {key:"t3", title:"③ 목표 근접 (80~95%)",     test:r=>r.pct>=80 && r.pct<95},
-    {key:"t4", title:"④ 달성 우수 (95% 이상)",   test:r=>r.pct>=95},
-  ];
-  const rowsHtml = tiers.map(t=>{
-    const list = (ctx.rows||[]).filter(t.test).sort((a,b)=>a.pct-b.pct);
-    const btns = list.map(r=>`<button type="button" class="g-store-nav-b" data-open-g11="${escHtml(r.store)}" title="${escHtml(r.label||r.store)} · ${escHtml(cm)} 달성률 ${r.pct.toFixed(1)}% — 눌러서 05 매장 분석으로"><span class="nm">${escHtml(r.label||r.store)}</span><span class="pc" style="color:${col(r.pct)}">${r.pct.toFixed(0)}%</span></button>`).join("");
-    return `<div class="gtc-row"><div class="g-tier-hd ${t.key} gtc-hd">${escHtml(t.title)}<span class="cnt">${list.length}곳</span></div><div class="gtc-list">${btns || '<span style="color:var(--muted2);font-size:13.5px">해당 매장 없음</span>'}</div></div>`;
-  }).join("");
-  return `<div class="g-tbl-title">${escHtml(cm)} 달성률 그룹 — 매장을 누르면 05 매장 분석에서 그 매장만 봅니다</div><div class="gtc-wrap">${rowsHtml}</div>`;
-}
+
 try{
   // build 270: 매장 분석 → 매장별 매출 › 일별 매출(그 매장 · 그 달)
   if(typeof document!=="undefined") document.addEventListener("click", e=>{
@@ -14018,85 +13795,8 @@ try{
 /* ---------------- 06_매장별실행방안 ---------------- */
 // build 108: 04 전 매장 진단의 매장 카드 한 장 — 06 매장 분석에서도 같은 카드를 쓴다(opts.compact: 07에 이미 있는
 //   최근 3개월 실적·월별 달성률 이력은 빼고 숫자 줄·카테고리 구성·드릴다운·구성비 격차만).
-function goalsStoreCardHtml(r, ctx, opts){
-  opts = opts || {};
-  const cm = ctx.mLbl(ctx.curMonth);
-  const won = v => Math.round(v).toLocaleString();
-      const tier = goalsTier(r.pct);
-  const band = goalsIncentiveBand(r.dev);
-  const gaugeColor = tier.cls==="g-tier-great"?"var(--green)":tier.cls==="g-tier-good"?"var(--good2)":tier.cls==="g-tier-warn"?"var(--bad2)":"var(--red)";
-  const cumTxt = (r.cum && !r.cum.gap)
-    ? `${won(r.cum.actualCum)} / ${won(r.cum.targetCum)}원 (${r.cum.pct.toFixed(1)}%)`
-    : `결측으로 산출 제외`;
-  const cumDelta = (r.cum && !r.cum.gap)
-    ? `<span style="color:${r.cum.actualCum>=r.cum.targetCum?'var(--up)':'var(--down)'}">${r.cum.actualCum>=r.cum.targetCum?'+':'−'}${won(Math.abs(r.cum.actualCum-r.cum.targetCum))}원</span>`
-    : `<span style="color:var(--muted2)">${escHtml(ctx.missingMonths[r.store]||'-')}</span>`;
-  const kpis = [
-    // 월 목표(그 달 전체 금액)와 일할 목표(경과일까지 잘라낸 금액)는 다른 숫자다 — 나란히 보여준다.
-    {k:"월 목표매출",     v:`<b style="color:var(--amber)">${won(r.target)}원</b>`},
-    {k:`${cm} 실적`,      v:`${won(r.actual)}원`},
-    {k:`${cm} 목표(일할·${r.activeDays}/${r.monthDays}일)`, v:`${won(r.proratedTarget)}원`},
-    {k:"목표 대비 편차",   v:`<span style="color:${r.dev>=0?'var(--up)':'var(--down)'}">${(r.dev>=0?'+':'')+(r.dev*100).toFixed(1)}%</span>`},
-    {k:"인센티브 구간",   v:escHtml(band.label)},
-    {k:`누적 실적 / 목표 (${ctx.months.length}개월)`, v:cumTxt, wide:true},
-    {k:"누적 격차",       v:cumDelta, wide:true},
-  ].map(x=>`<div class="g-kpi${x.wide?' wide':''}"><span class="k">${x.k}</span><span class="v">${x.v}</span></div>`).join("");
-  const catVisual = goalsCatColHtml(r, ctx);   // build 89: 월 선택 가능한 카테고리 구성
-  const freshTag = r.freshLabel
-    ? `<span class="g-store-tag ${r.fresh?'':'off'}" title="식품 운영 매장 현황(20260707 기준)">${escHtml(r.freshLabel)}</span>` : "";
-  const stateTag = r.stateBadge ? `<span class="g-store-tag warn">${escHtml(r.stateBadge)}</span>` : "";
-  const memberTag = r.members.length>1 ? `<span class="g-store-tag">${escHtml(r.members.slice(1).join("·"))} 합산</span>` : "";
-  return `<div class="g-store-card v2 ${tier.cls}" data-store-anchor="${escHtml(r.store)}">
-    <div class="g-store-hd">
-      <span class="g-store-name">${escHtml(r.label)}
-        <span class="g-store-rank">월 목표 ${(r.target/100000000).toFixed(2)}억 · ${ctx.rows.length}개 중 ${r.rank}위(낮은 순)</span>
-      </span>
-      <span class="g-store-gauge" title="${cm} 달성률 ${r.pct.toFixed(1)}%">
-        <span class="gg-track"><span class="gg-fill" style="width:${Math.min(100,r.pct).toFixed(1)}%;background:${gaugeColor}"></span></span>
-        <span class="gg-num" style="color:${gaugeColor}">${r.pct.toFixed(1)}%</span>
-      </span>
-      <span class="g-store-badge">${tier.label}</span>
-    </div>
-    <div class="g-store-tags">${stateTag}${memberTag}${freshTag}</div>
-    <div class="g-kpi-grid">${kpis}</div>
-    <div class="g-store-split">
-      ${opts.compact?"":`<div class="g-store-leftcol">
-        ${goalsNarrative(r, ctx)}
-      </div>`}
-      ${catVisual}
-    </div>
-    ${opts.compact?"":goalsMonthStripHtml(r.hist, ctx.curMonth, r.store)}
-    <div class="g-drill" data-drill-store="${escHtml(r.store)}">${goalsDrillHtml(r.store)}</div>
-    <details class="g-store-more">
-      <summary>카테고리 구성비 전체 — 전사 평균 대비 격차 ${r.diag?`(${r.diag.diffs.length}개)`:""}</summary>
-      ${goalsDiagTableHtml(r.diag)}
-    </details>
-  </div>`;
-}
-function goalsRender06(ctx, opts){
-  // 15차 레이아웃 재구성: 예전에는 카드 하나에 문장 4개 + 월별 스트립 + 카테고리 격차표(카테고리 20여 개)
-  // + 도넛이 세로로 줄줄이 쌓여 한 매장 카드가 화면 몇 개 높이가 됐고, 매장을 비교하기 어려웠다.
-  //  · 위쪽은 "한눈에 보는 숫자 줄"(달성률 게이지 · 실적/목표 · 편차 · 누적 · 인센티브)
-  //  · 그 아래를 2단(좌: 진단 문장 + 월별 추이 / 우: 카테고리 구성 도넛+상위 막대)으로 나눔
-  //  · 카테고리 전체 격차표는 <details>로 접어 필요할 때만 펼침
-  const cm = ctx.mLbl(ctx.curMonth);
-  const tiers = [
-    {key:"t1", title:`① 최우선 대응군 (${cm} 달성률 65% 미만 — 즉시 개선 필요)`, test:r=>r.pct<65},
-    {key:"t2", title:`② 개선 필요군 (${cm} 달성률 65~80%)`,                     test:r=>r.pct>=65 && r.pct<80},
-    {key:"t3", title:`③ 목표 근접군 (${cm} 달성률 80~95%)`,                     test:r=>r.pct>=80 && r.pct<95},
-    {key:"t4", title:`④ 목표 달성 우수군 (${cm} 달성률 95% 이상)`,               test:r=>r.pct>=95},
-  ];
-  const won = v => Math.round(v).toLocaleString();
-  return ((opts && opts.noNav) ? "" : goalsStoreNavHtml(ctx.rows, "06")) + tiers.map(t=>{
-    const list = ctx.rows.filter(t.test);
-    if(!list.length) return `<div class="g-tier-group"><div class="g-tier-hd ${t.key}">${escHtml(t.title)}<span class="cnt">해당 매장 없음</span></div></div>`;
-    const cards = list.map(r=> goalsStoreCardHtml(r, ctx)).join("");
-    return `<div class="g-tier-group">
-      <div class="g-tier-hd ${t.key}">${escHtml(t.title)}<span class="cnt">${list.length}개 매장</span></div>
-      <div class="g-store-list">${cards}</div>
-    </div>`;
-  }).join("");
-}
+
+
 
 /* ---------------- 07_매장별월별추이 ---------------- */
 function goalsRender07(ctx){
@@ -14360,47 +14060,7 @@ function diagBuild(ctx){
 }
 
 // 매장 카드의 처방 문장 — 태그와 수치에서 매번 새로 만든다.
-function diagActions(d, ctx, D){
-  const out = [];
-  const won = v => Math.round(v).toLocaleString();
-  const eok = v => (v/1e8).toFixed(2)+"억";
-  if(d.nrPct!=null && d.nrPct>=40){
-    const bad = Object.keys(d.plt).filter(c=>D.noRev.has(c)).sort((a,b)=>d.plt[b]-d.plt[a])
-                  .slice(0,3).map(c=>`${c} ${d.plt[c]}`).join(" · ");
-    out.push(`<b>배차 정리</b> — ${ctx.mLbl(D.cur)} 출고 ${d.t}PLT 중 ${d.nr}PLT(${d.nrPct.toFixed(0)}%)가 매출 0 카테고리(${escHtml(bad)}). 이 물량을 별도 처리라인으로 빼면 실효 공급이 ${(d.t/Math.max(1,d.eff)).toFixed(1)}배가 됩니다.`);
-  }
-  if(d.yard>=15 || d.room===0){
-    const st = d.stuck.length ? d.stuck.map(x=>`${x.cat} ${x.v}PLT`).join(", ") : "정체 품목 확인 필요";
-    out.push(`<b>창고 확보 선행</b> — ${d.yard>=15?`야적 ${d.yard}PLT`:"창고 여력 0"}. 정체 상위(${escHtml(st)})를 먼저 소진하지 않으면 고회전 상품이 물리적으로 못 들어갑니다.`);
-  }
-  if(d.tags.indexOf("공급기아")>=0){
-    out.push(`<b>배정 우선순위 상향</b> — 유효PLT당 매출 ${won(d.perPlt)}원으로 전사 중앙값(${won(D.medPerPlt||0)}원)의 ${(D.medPerPlt?d.perPlt/D.medPerPlt:1).toFixed(1)}배인데 물량은 ${d.t}PLT입니다. 주는 만큼 매출로 바뀌는 매장입니다.`);
-  }
-  if(d.tags.indexOf("전환실패")>=0){
-    out.push(`<b>물량 증배 보류 · 원인 규명</b> — ${d.t}PLT를 받고도 유효PLT당 매출이 ${won(d.perPlt)}원(중앙값의 ${(D.medPerPlt?d.perPlt/D.medPerPlt*100:0).toFixed(0)}%)입니다. 진열·가격·배송 리드타임을 먼저 점검하고, 확인 전까지는 물량을 늘리지 않는 편이 낫습니다.`);
-  }
-  if(d.trend!=null && d.trend<=-10){
-    const da = d.dA!=null ? (d.dA/1e6).toFixed(1) : "-", db = d.dB!=null ? (d.dB/1e6).toFixed(1) : "-";
-    out.push(`<b>하락 원인 실사</b> — 일평균 매출이 ${D.early[0]} 이후 대비 ${d.trend.toFixed(1)}% 하락(${da}→${db}백만/일). 단순 계절성인지 상권·인력 변화인지 현장 확인이 필요합니다.`);
-  }
-  // 카테고리 레버 — 전사 평균 구성비까지 올렸을 때의 이론 증분
-  const diag = d.r.diag;
-  if(diag && diag.diffs && diag.diffs.length){
-    const cand = diag.diffs.filter(x=>x.diff < -1.5).sort((a,b)=>a.diff-b.diff).slice(0,2);
-    cand.forEach(x=>{
-      const up = (-x.diff)/100 * (d.r.storeCatTotal||0);
-      const e = ctx.effMap[x.cat];
-      const note = e && e.perPlt ? ` · 전사 PLT당 ${won(e.perPlt)}원` : "";
-      if(up>0) out.push(`<b>${escHtml(x.cat)} 보충</b> — 구성비 ${(x.storePct||0).toFixed(1)}%로 전사(${(x.companyPct||0).toFixed(1)}%) 대비 ${Math.abs(x.diff).toFixed(1)}%p 열위. 평균까지만 올려도 ${ctx.mLbl(D.cur)} 기준 +${won(up)}원${note}.`);
-    });
-  }
-  if(diag && diag.noFresh){
-    out.push(`<b>신선 제외 설계</b> — ${escHtml(diag.freshLabel||"신선 미취급")} 매장이라 신선식품 확대는 실행 대상이 아닙니다. 목표와 상품군을 신선 제외 기준으로 재설계해야 합니다.`);
-  }
-  if(d.memo) out.push(`<b>현장 요청 반영</b> — 재고표에 적힌 현장 의견을 배차에 반영: “${escHtml(d.memo)}”`);
-  if(!out.length) out.push("특이 신호 없음 — 현재 배정·재고 수준을 유지하면서 달성률 추이만 관찰하면 됩니다.");
-  return out;
-}
+
 
 // build 101: 판정 칩에 마우스를 올리면 "어느 카테고리가 왜" 그 판정인지 보여 주는 설명(카테고리 단위 근거).
 //   매출 카테고리는 가전(XLB+대형가전) 묶음 기준으로 PLT와 맞춘다. 전사 비교값 = ctx.effMap(분석 기간 카테고리별 PLT당 매출).
@@ -14517,11 +14177,11 @@ function goalsRender08(ctx, opts){
 function goalsRender08Body(ctx, opts){
   const D = diagBuild(ctx);
   const won = v => Math.round(v).toLocaleString();
-  const eok = v => (v/1e8).toFixed(2);
+  
   const cur = D.cur;
   // ── KPI
-  const gapSum = ctx.rows.reduce((a,r)=> a + (r.actual - r.proratedTarget), 0);
-  const hit = ctx.rows.filter(r=>r.pct>=100).length;
+  
+  
   const compTrend = (D.totA>0 && D.totB>0) ? (D.totB/D.totA-1)*100 : null;
   const kpi = `
     <div class="g-kpis">
@@ -14533,19 +14193,10 @@ function goalsRender08Body(ctx, opts){
     <div style="margin-top:6px">${pltLiveBadgeHtml()}</div>
     ${(()=>{ try{ const R = supplyPltReconcile([cur]); return supplyReconcileHtml(R, [{label:"매출 있는 카테고리", v:R.soldPlt}, {label:"매출 없는 카테고리", v:R.unsoldPlt}], "이 화면의 출고 PLT = 전체 공급"); }catch(e){ return ""; } })()}`;
   // ── 카테고리 추이
-  const catHdr = D.months.map(m=>`<th>${ctx.mLbl(m)}</th>`).join("");
-  const catBody = D.catTrend.map(r=>`<tr><td>${escHtml(r.cat)}</td>${
-      D.months.map(m=>`<td><span class="num">${r.daily[m]!=null?(r.daily[m]/1e6).toFixed(1):"-"}</span></td>`).join("")
-    }<td class="total-col"><span class="num ${r.pct!=null&&r.pct<0?'neg':'pos'}">${r.pct!=null?r.pct.toFixed(1)+"%":"-"}</span></td>
-      <td class="total-col"><span class="num">${r.diff!=null?(r.diff/1e6).toFixed(1):"-"}</span></td>
-      <td class="total-col"><span class="num">${(r.diff!=null && (D.totB-D.totA)!==0)?(r.diff/(D.totB-D.totA)*100).toFixed(0)+"%":"-"}</span></td></tr>`).join("");
-  const catTbl = `
-    <div class="g-tbl-title">전사 카테고리 일평균 매출 추이 (백만원/일)</div>
-    <div class="g-tbl-sub">달마다 일수가 달라 총액으로 비교하면 왜곡된다 → 그 달 경과일수로 나눈 <b>일평균</b>으로 비교합니다. 마지막 열은 전사 감소분에서 그 카테고리가 차지하는 몫입니다(감소분이 클수록 우선 대응 대상).</div>
-    <div class="tblbox"><table class="g-tbl">
-      <thead><tr><th>카테고리</th>${catHdr}<th class="total-col">전·후반<br>증감</th><th class="total-col">차이<br>(백만/일)</th><th class="total-col">감소분<br>기여</th></tr></thead>
-      <tbody>${catBody}</tbody></table></div>`;
-  const supMonths = shipMonths().filter(m=> m<=cur);   // build 270: 출고 카테고리 구성 변화 표는 03 재고·공급 › 월별 추이로 옮김(goalsSupCatTrendHtml)
+  
+  
+  
+     // build 270: 출고 카테고리 구성 변화 표는 03 재고·공급 › 월별 추이로 옮김(goalsSupCatTrendHtml)
   // ── 매장 표
   const rowsHtml = D.stores.map(d=>{
     const r = d.r;
@@ -14632,7 +14283,7 @@ document.addEventListener("toggle", e=>{ const d = e.target; if(!d || d.tagName!
   const ph = d.querySelector(":scope > .kk-lazy-ph"); if(ph && h!=null) ph.outerHTML = h; }, true);
 function goalsRender10Body(ctx){
   const won = v => Math.round(v).toLocaleString();
-  const eok = v => (v/1e8).toFixed(2)+"억";
+  
   const pctColor = p => p==null ? "var(--muted2)" : p>=100 ? "var(--green)" : p>=80 ? "var(--good2)" : p>=60 ? "var(--bad2)" : "var(--red)";
   const pctTxt = p => p==null ? "-" : `${p.toFixed(1)}%`;
   const D = goalsSupplyDetail(ctx, goalsPlanMonth);
@@ -14642,20 +14293,18 @@ function goalsRender10Body(ctx){
   ).join("");
   const monthBar = `
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px"><span class="g-tbl-sub" style="margin:0 6px 0 0" data-tip="이 카드(배정 도우미 · 월별 추이 · 상세표)의 조회 달. 위 '분석 기간'과는 별개입니다 — 공급계획은 월 총량 고정값이라 다른 달과도 그대로 비교합니다.">조회 달</span>${monthBtns}</div>`;
-  const prorateNote = D.isOngoing
-    ? `${cm}은 아직 진행 중인 달이라 계획을 경과일 비례로 잘라서(${D.dim}일 중 ${D.elapsed}일 = ${(D.prorate*100).toFixed(0)}%) 비교합니다.`
-    : `${cm}은 이미 끝난 달이라 계획(월 총량)을 그대로 비교합니다.`;
+  
 
   const have = D.rows.filter(x=>x.plan);
   const missing = D.rows.filter(x=>!x.plan);
   const sumPlanPLT = have.reduce((a,x)=>a+x.planPLTFullTotal,0);   // build 99: 공급 도달율 월 기준
   const sumActualPLT = have.reduce((a,x)=>a+x.actualPLT,0);
-  const sumPlanRev = have.reduce((a,x)=>a+x.planRevTotal,0);
-  const sumActualRev = have.reduce((a,x)=>a+x.actualRevenue,0);
-  const sumOpTotal = have.reduce((a,x)=>a+x.planRevFull,0);
-  const sumCompanyTarget = have.reduce((a,x)=>a+x.r.target,0);
+  
+  
+  
+  
   const sumPltPct = sumPlanPLT>0 ? sumActualPLT/sumPlanPLT*100 : null;
-  const sumRevPct = sumPlanRev>0 ? sumActualRev/sumPlanRev*100 : null;
+  
 
   // build 270: KPI 카드 4개 → 한 줄(기대매출 합계·매출 도달율은 01 요약과 같은 숫자라 뺌)
   const kpi = `<div class="g-tbl-sub" style="margin:0 0 8px;font-size:14.5px" data-tip="${escHtml(`${cm}에 실제로 보낸 PLT ÷ 그 달 공급계획 PLT(월 전체)\n${Math.round(sumActualPLT).toLocaleString()} ÷ ${Math.round(sumPlanPLT).toLocaleString()} PLT\n계획에 있는 매장 × 계획 카테고리만 셈(FC파손 · 사입 · 임박 등 계획 밖 출고는 빠짐)\n공급계획 있는 매장 ${have.length}곳${missing.length?` · 계획 없음: ${missing.map(x=>x.label).join(", ")}`:""}`)}">
@@ -14672,31 +14321,17 @@ function goalsRender10Body(ctx){
       }catch(e){ return ""; } })();
 
   // 전사 카테고리별 세분화 — PLT는 실제와 대조하고, 매출은 계획(참고)만 낸다(위 함수 주석 참고).
-  const catRows = D.catTotals.map(c=>`<tr>
-      <td>${escHtml(c.cat)}${c.cat==="상온"?' <span style="color:var(--muted2)">(XLE)</span>':""}</td>
-      <td><span class="num">${c.planPLTFull.toLocaleString(undefined,{maximumFractionDigits:1})}</span></td>
-      <td title="${c.parts?escHtml(`본사↔센터 병합 ${Math.round(c.parts.merged)} (본사 ${Math.round(c.parts.hq)} / 센터 창고경유 ${Math.round(c.parts.center)}, ${SHIP_MERGE_LABEL[shipMergePolicy]||shipMergePolicy}) + 센터 직출 ${Math.round(c.parts.direct)} + 가전센터 ${Math.round(c.parts.appliance)} + 신선 ${Math.round(c.parts.fresh)}${c.parts.lotte?` + 롯데제타 ${Math.round(c.parts.lotte)}`:""}`):""}"><span class="num">${c.actualPLT.toLocaleString(undefined,{maximumFractionDigits:1})}</span>${c.parts?`<div style="font-size:12.5px;color:var(--muted2)">본사·센터 ${Math.round(c.parts.merged)} · 직출 ${Math.round(c.parts.direct)}${c.parts.appliance?` · 가전센터 ${Math.round(c.parts.appliance)}`:""}${c.parts.fresh?` · 신선 ${Math.round(c.parts.fresh)}`:""}</div>`:""}</td>
-      <td style="color:${pctColor(c.pltPct)}"><span class="num">${pctTxt(c.pltPct)}</span></td>
-      <td><span class="num">${won(c.planRevFull)}</span></td>
-    </tr>`).join("");
+  
   const _outE = Object.entries(D.outsideTotals||{}).sort((a,b)=>b[1]-a[1]);
   const _outSum = _outE.reduce((a,[,v])=>a+v,0);
   // build 78: 합계 행 — 계획 카테고리 합계(신선 파일 없는 달은 신선 제외) + 계획 외 + 총 출고
   const _fm = !(FRESH_M[D.month] && Object.keys(FRESH_M[D.month]).length);
   const _ct = D.catTotals.filter(c=> !(_fm && c.cat==="신선"));
   const _cP = _ct.reduce((a,c)=>a+c.planPLTFull,0), _cA = _ct.reduce((a,c)=>a+c.actualPLT,0), _cR = _ct.reduce((a,c)=>a+c.planRevFull,0);
-  const _cPct = _cP>0 ? _cA/_cP*100 : null;
-  const catSumRow = `<tr style="border-top:2px solid var(--line)"><td><b>계획 카테고리 합계</b>${_fm?' <span style="color:var(--muted2);font-size:13px">(신선 제외 — 파일 없음)</span>':''}</td>
-      <td><span class="num"><b>${_cP.toLocaleString(undefined,{maximumFractionDigits:1})}</b></span></td>
-      <td><span class="num"><b>${Math.round(_cA).toLocaleString()}</b></span></td>
-      <td style="color:${pctColor(_cPct)}"><span class="num"><b>${pctTxt(_cPct)}</b></span></td>
-      <td><span class="num"><b>${won(_cR)}</b></span></td></tr>`;
-  const catGrandRow = `<tr><td><b>총 출고</b> <span style="color:var(--muted2);font-size:13px">(계획 카테고리 + 계획 외)</span></td><td>-</td><td><span class="num"><b>${Math.round(_cA+_outSum).toLocaleString()}</b></span></td><td>-</td><td>-</td></tr>`;
-  const outsideRow = `<tfoot>${catSumRow}` + (_outSum>0 ? `<tr>
-      <td>계획 외 <span style="color:var(--muted2)">(참고)</span></td><td>-</td>
-      <td title="${escHtml(_outE.map(([c,v])=>c+' '+Math.round(v)).join(' · '))}"><span class="num">${_outSum.toLocaleString(undefined,{maximumFractionDigits:1})}</span></td>
-      <td colspan="2" style="color:var(--muted2);font-size:13px;text-align:left;white-space:normal;line-height:1.6;max-width:760px">${escHtml(_outE.map(([c,v])=>c+' '+Math.round(v)).join(' · '))} — 도달율 미반영</td>
-    </tr>` : "") + catGrandRow + `</tfoot>`;
+  
+  
+  
+  
   // 이 달 출고 원천이 비어 있으면(파일 미업로드) 그 카테고리가 0으로 보이는 이유를 바로 밝힌다.
   const _srcMissing = [];
   const _hasM = mp => !!(mp[D.month] && Object.keys(mp[D.month]).length);
@@ -14708,42 +14343,18 @@ function goalsRender10Body(ctx){
   const _dDays = Object.keys(DIRECT_FILE_D||{}).filter(d=>d.slice(0,7)===D.month).sort();
   const _rng = a => a.length ? `${a[0].slice(5)}~${a[a.length-1].slice(5)}` : "없음";
   const srcNote = `<div class="g-tbl-sub" style="color:${_srcMissing.length?'var(--amber)':'var(--muted2)'}">${cm} 출고 데이터 범위 — 센터 출고내역서 ${_rng(_cDays)} · 직출건 ${_rng(_dDays)} · 본사 출고계획서 ${_rng(_hDays)}${_srcMissing.length?` · <b>미업로드: ${escHtml(_srcMissing.join(", "))}</b>`:""}</div>`;
-  const catTable = `
-    <div class="g-tbl-title" style="margin-top:18px">카테고리별 PLT 목표 대비 공급 현황 (전사, ${cm})</div>
-    <div class="g-tbl-sub">실제 출고PLT = 본사 출고계획서↔센터 출고내역서(병합 정책) + 센터 직출(본 파일 "직 출" 블록 + 직출건 출고내역서, 같은 날짜는 한 번만) + 가전센터 + 신선. "상온"은 <b>XLE 실제 출고</b>와 대응합니다(XLK=대형가전, XLW=대형가구, XLS=생수/탄산수, 신선=신선식품). 계획표에 없는 출고(FC파손·사입·임박·생산재고 등)는 아래 "계획 외"로 따로 보여주고 도달율에는 넣지 않습니다. 매출은 카테고리별 실제 대조 대신 계획값만 참고로 표시합니다 — 실제 매출 집계가 대형가전·XLB를 "가전"으로 이미 합쳐서(03~09탭과 동일 규칙) 카테고리별로 되돌려 나눌 근거가 없기 때문입니다.</div>
-    ${srcNote}
-    <div class="tblbox"><table class="g-tbl">
-      <thead><tr><th>카테고리</th><th>계획 PLT</th><th>실제 출고PLT</th><th>공급 도달율</th><th>기대매출(계획, 참고)</th></tr></thead>
-      <tbody>${catRows}</tbody>
-      ${outsideRow}
-    </table></div>`;
+  
 
   // 매장×카테고리 PLT 공급 도달율 매트릭스 — 사용자가 반복 요청한 "매장별로 공급 PLT 카테고리별로
   // 수량 쪼개고 목표 대비 해당 카테고리 PLT 공급 도달율"을 한 화면에서 바로 보이게(2026-09-23).
   // 아래 x.cats(매장별 카테고리 계획·실제 PLT, goalsSupplyDetail에서 이미 계산됨)는 원래도 있었지만
   // 매장별 <details> 아코디언 안에 하나씩 접혀 있어 찾기 어려웠다는 지적 — 같은 데이터를 접지 않은
   // 표 하나로 다시 그린다(계산 로직은 그대로, 표시 위치·형태만 바꿈).
-  const matrixCats = Object.keys(SUPPLY_PLAN_PARAMS); // 상온·신선·XLA·XLB·XLC·XLK·XLW·XLG·XLS
-  const sortedByPlt = have.slice().sort((a,b)=>{
-    const av = a.pltPct==null?-1:a.pltPct, bv = b.pltPct==null?-1:b.pltPct;
-    return av-bv;
-  });
-  const matrixHead = `<th>매장</th>` + matrixCats.map(c=>`<th>${escHtml(c)}</th>`).join("") + `<th>전체</th>`;
-  const matrixBody = sortedByPlt.map(x=>{
-    const cells = matrixCats.map(cat=>{
-      const c = x.cats.find(y=>y.cat===cat);
-      if(!c || !(c.planPLTFull>0)) return `<td style="color:var(--muted2)" title="${escHtml(x.label)} · ${escHtml(cat)} 계획 없음(이 매장은 이 카테고리를 취급하지 않음)">-</td>`;
-      return `<td style="color:${pctColor(c.pltPct)}" title="${escHtml(x.label)} · ${escHtml(cat)} · 계획 ${c.planPLTFull.toLocaleString(undefined,{maximumFractionDigits:1})} / 실제 ${Math.round(c.actualPLT).toLocaleString()} PLT"><span class="num">${pctTxt(c.pltPct)}</span></td>`;
-    }).join("");
-    return `<tr><td>${escHtml(x.label)}</td>${cells}<td style="color:${pctColor(x.pltPct)};font-weight:700"><span class="num">${pctTxt(x.pltPct)}</span></td></tr>`;
-  }).join("");
-  const matrixTable = `
-    <div class="g-tbl-title" style="margin-top:18px">매장별 × 카테고리별 PLT 공급 도달율 (${cm}, 매장 전체 도달율 낮은 순)</div>
-    <div class="g-tbl-sub">칸에 마우스를 올리면 계획 PLT·실제 PLT가 그대로 보입니다. "-"는 그 매장이 해당 카테고리 자체를 취급하지 않는다는 뜻입니다(상온전용 매장의 "신선" 등). ${prorateNote}</div>
-    <div class="tblbox agg-scroll"><table class="g-tbl">
-      <thead><tr>${matrixHead}</tr></thead>
-      <tbody>${matrixBody}</tbody>
-    </table></div>`;
+   // 상온·신선·XLA·XLB·XLC·XLK·XLW·XLG·XLS
+  
+  
+  
+  
 
   // ── build 73: 매장별 × 카테고리별 공급 PLT (수량) + 전월 대비 증감 + 매장별 월별 추이
   //   사용자 반복 요청 — "매장별로 카테고리별 몇 PLT가 공급됐고 추세가 어떤지". 값은 매장별 출고현황 표와 같은 diagQty.
@@ -14754,7 +14365,7 @@ function goalsRender10Body(ctx){
     STORES.forEach(st=>{ cs.forEach(c=>{ const v = diagQty(st,c,m); if(v>0){ (qM[m][st] = qM[m][st]||{})[c] = v; } }); }); });
   const q = (m,st,c)=> Math.round(((qM[m]||{})[st]||{})[c]||0);
   const qSt = (m,st)=> Math.round(Object.values((qM[m]||{})[st]||{}).reduce((a,v)=>a+v,0));
-  const qCat = (m,c)=> Math.round(STORES.reduce((a,st)=>a+((((qM[m]||{})[st]||{})[c])||0),0));   // build 413: 반올림 1회
+     // build 413: 반올림 1회
   // build 74: 사용자 요청 — "매장 카테고리별 목표 공급 수량 대비 현재 공급 PLT로 알아볼 수 있게".
   //   칸 = 실제 공급 PLT / 월 목표 PLT(공급계획) + 달성률. 색은 경과일 기준 페이스(진행 중인 달은 목표를 경과일 비례로 잘라 비교).
   const pStores = STORES.filter(st=> qSt(pm,st)>0 || (pPrev && qSt(pPrev,st)>0)).sort((a,b)=> qSt(pm,b)-qSt(pm,a));
@@ -14768,7 +14379,7 @@ function goalsRender10Body(ctx){
   // build 100: 카테고리마다 [목표 | 매장재고 | 이번달 공급 | 달성] 4칸. 매장재고 = 매장재고현황 스냅샷(조회 월 말일 이전 가장 최근 날짜).
   const PQ_STOCK_IDX = { "상온":[3], "XLA":[0], "XLB":[1], "XLC":[2], "XLG":[4], "XLS":[17], "XLK":[9], "XLW":[8] };   // AGG_HDR 위치. 신선은 매장재고 항목 없음
   const PQ_STOCK_TOTAL_IDX = AGG_HDR.map((_,i)=>i).filter(i=> !/보관가능|야적/.test(AGG_HDR[i]));   // 합계 = 창고보관가능·야적 칸 제외 전부
-  const _pmEnd = `${pm}-${String(goalsDaysInMonth(pm)).padStart(2,'0')}`;
+  
   const pqSnap = (STOCK_HISTORY||[]).filter(sn=> sn && sn.date && !/기본값|초기화|없음/.test(sn.label||""))   /* build 105: 조회 달과 무관하게 항상 최신 매장재고(예: 2610 폴더 10-06) */.sort((a,b)=>a.date.localeCompare(b.date)).pop() || null;
   const pqMembers = x => (x.r && x.r.members && x.r.members.length) ? x.r.members : [x.store];
   const pqStock = (x, idxs)=>{ if(!pqSnap || !idxs) return null; let tot=0, any=false;
@@ -14806,8 +14417,7 @@ function goalsRender10Body(ctx){
     .filter(x=> (pqStock(x, PQ_STOCK_TOTAL_IDX)||0) > 0);
   const pqRowsAll = D.rows.concat(pqStockOnly);
   // build 254 (P229-05): 아래 "매장별 계획 상세"를 없애고 매장별 기대매출 · 기대매출 도달율을 이 표에 열로 합침
-  const revCells = x => { const tt = escHtml(`${x.label} ${cm}: 실제 매출 ÷ 기대매출(공급계획 PLT × 1PLT당 기대매출${D.isOngoing?', 경과일 비례':''})\n${won(x.actualRevenue||0)} ÷ ${won(x.planRevTotal||0)}원\n기대매출(월 전체) ${won(x.planRevFull||0)}원`);
-    return `<td class="pq-rev" data-rev="1" title="${tt}">${x.plan?won(x.planRevFull):'–'}</td><td class="pq-rev" title="${tt}" style="font-weight:700;color:${pctColor(x.revPct)}">${pctTxt(x.revPct)}</td>`; };
+  
   const gRows = pqRowsAll.slice().sort((a,b)=>{ const av=a.cats?stTot(a).pct:null, bv=b.cats?stTot(b).pct:null; return (av==null?1e9:av)-(bv==null?1e9:bv); }).map(x=>{
     if(!x.cats){
       return `<tr><td class="pq-st">${escHtml(x.label)}</td><td class="pq3 gT t">–</td>${stkTd(pqStock(x,PQ_STOCK_TOTAL_IDX),"pq3 gT",x.label+' · 합계')}<td class="pq3 gT a">${fmt1(x.actualPLTAll||0)}</td><td class="pq3 gT p mu">계획 없음</td>${useCats.map((pc,i)=>`<td class="pq3 g${i%2} t"></td>${stkTd(pqStock(x,PQ_STOCK_IDX[pc]),"pq3 g"+(i%2),x.label+' · '+pc)}<td class="pq3 g${i%2}"></td><td class="pq3 g${i%2}"></td>`).join("")}${exCells(x)}<td class="pq-out">${fmt1(outRest(x))}</td>${memoTd(x)}</tr>`;
@@ -14881,7 +14491,7 @@ function goalsRender10Body(ctx){
       <tfoot><tr><td>합계</td>${pMonths.map(m=>`<td><span class="num">${qSt(m,st)}</span></td>`).join("")}</tr></tfoot></table></div></details>`;
   }).join("");
   // build 76: 월별 추이를 문장 목록 → 표로(매장 × 월 + 전월 대비). 이번 달 신선 파일이 없으면 모든 달을 신선 제외로 맞춰 비교.
-  const freshSt = (m,st)=> Object.keys(((FRESH_M||{})[m]||{})[st]||{}).reduce((a,c)=>a+_mv(FRESH_M,m,st,c),0);
+  
   // build 437: 신선 제외는 qM에 실제로 든 신선 카테고리만 뺀다. 예전엔 FRESH_M 전체(수박 '개수' 포함)를 빼서 인천 6월 -1,800 같은 음수가 났다.
   const tvRaw = (m,st)=>{ const o = (qM[m]||{})[st]||{}, fr = freshMissing ? (((FRESH_M||{})[m]||{})[st]||{}) : {};
     return Object.keys(o).reduce((a,c)=> a + (Object.prototype.hasOwnProperty.call(fr,c) ? 0 : o[c]), 0); };
@@ -14916,40 +14526,9 @@ function goalsRender10Body(ctx){
     ${(()=>{ try{ const h = goalsSupCatTrendHtml(ctx, diagBuild(ctx), pm); return h ? kkLazyDet('class="g-store-more g-more-hi" style="margin-top:10px"', '<summary>카테고리별 공급 PLT 월별 추이 — 전사 (전월 · 전전월 대비)</summary>', h) : ""; }catch(e){ return ""; } })()}
     ${kkLazyDet('class="g-store-more g-more-hi" style="margin-top:10px"', '<summary>매장별 카테고리 상세 월별 추이 보기 (매장을 누르면 펼쳐집니다)</summary>', `<div class="g-store-list" style="margin-top:8px">${pTrendRows}</div>`)}` : "";
 
-  const sorted = have.slice().sort((a,b)=>{ const av=a.revPct==null?-1:a.revPct, bv=b.revPct==null?-1:b.revPct; return av-bv; });
-  const body = sorted.map(x=>`<tr>
-      <td>${escHtml(x.label)}</td>
-      <td><span class="num">${x.planPLTFullTotal.toLocaleString(undefined,{maximumFractionDigits:1})}</span></td>
-      <td><span class="num">${x.actualPLT.toLocaleString(undefined,{maximumFractionDigits:1})}</span></td>
-      <td style="color:${pctColor(x.pltPct)}"><span class="num">${pctTxt(x.pltPct)}</span></td>
-      <td><span class="num">${won(x.planRevFull)}</span></td>
-      <td><span class="num">${won(x.actualRevenue)}</span></td>
-      <td style="color:${pctColor(x.revPct)}"><span class="num">${pctTxt(x.revPct)}</span></td>
-      <td><span class="num">${won(x.r.target)}</span></td>
-      <td style="color:${pctColor(x.companyPct)}"><span class="num">${x.companyPct.toFixed(1)}%</span></td>
-    </tr>`).join("");
-  const table = `
-    <div class="g-tbl-title">매장별 공급계획(PLT) 대비 ${cm} 도달 현황 — 기대매출 도달율 낮은 순</div>
-    <div class="g-tbl-sub">계획 PLT·기대매출은 "매장별 운영 종합계획" 엑셀에서 온 값입니다. <b>공급 도달율 = 실제 출고 PLT ÷ 월 계획 PLT 전체</b>(경과일과 무관). ${D.isOngoing?`기대매출 도달율은 ${cm}이 진행 중이라 기대매출을 경과일 비례(${D.elapsed}/${D.dim}일 = ${(D.prorate*100).toFixed(0)}%)로 잘라 비교합니다.`:`${cm}은 끝난 달이라 기대매출도 월 총량 그대로 비교합니다.`}</div>
-    <div class="tblbox"><table class="g-tbl">
-      <thead><tr>
-        <th>매장</th><th>계획 총PLT(월)</th><th>실제 출고PLT(${cm})</th><th>공급 도달율</th>
-        <th>기대매출(공급기반, 월)</th><th>실제 매출(${cm})</th><th>기대매출 도달율</th>
-        <th>회사 목표매출(월)</th><th>회사목표 도달율</th>
-      </tr></thead>
-      <tbody>${body}</tbody>
-      <tfoot><tr>
-        <td>전사 합계</td>
-        <td><span class="num">${Math.round(have.reduce((a,x)=>a+x.planPLTFullTotal,0)).toLocaleString()}</span></td>
-        <td><span class="num">${Math.round(sumActualPLT).toLocaleString()}</span></td>
-        <td style="color:${pctColor(sumPltPct)}"><span class="num">${pctTxt(sumPltPct)}</span></td>
-        <td><span class="num">${won(sumOpTotal)}</span></td>
-        <td><span class="num">${won(sumActualRev)}</span></td>
-        <td style="color:${pctColor(sumRevPct)}"><span class="num">${pctTxt(sumRevPct)}</span></td>
-        <td><span class="num">${won(sumCompanyTarget)}</span></td>
-        <td></td>
-      </tr></tfoot>
-    </table></div>`;
+  
+  
+  
 
   const PP = planParamsOf(D.month);   // build 280: 그 달 승현 운영계획 단가·전환율(없으면 고정값)
   const paramRows = Object.keys(PP).map(c=>{
@@ -15117,7 +14696,7 @@ var CONV_UI = (()=>{ const d = { per:null, view:"store", store:"__all__", cat:nu
   try{ const o = JSON.parse(localStorage.getItem("kk_conv_ui_v1")||"null"); if(o && typeof o==="object") return Object.assign(d, o); }catch(_){} return d; })();
 var _convCache = { key:"", data:null };
 function convSave(){ try{ localStorage.setItem("kk_conv_ui_v1", JSON.stringify(CONV_UI)); }catch(_){} }
-function convGroupOfCode(code){ return SUPPLY_CODE_GROUP[code] || "코드 미확인"; }
+
 /* build 331: 신선 공급액(입고 PLT × 그 달 계획 단가)을 날짜 구간으로 — 05 전환율 · 물어보기 공통.
    승현 날짜별(FRESH_LIVE_D)이 있는 달은 그 날짜까지만 더하고, 없으면 달 PLT × (일수 ÷ 그 달 일수). → {매장: 금액} */
 function freshAmtIn(m, d1, d2){
@@ -15950,7 +15529,7 @@ function goalsRender11Body(ctx){
   const pD = per.find(x=>x.m===D) || per[per.length-1];
   const iD = per.indexOf(pD), pPrev = iD>0 ? per[iD-1] : null;
   // ---------- 매장재고 (조회 달 말일 이전 가장 최근 스냅샷) ----------
-  const dEnd = `${D}-${String(goalsDaysInMonth(D)).padStart(2,"0")}`;
+  
   const snaps = (STOCK_HISTORY||[]).filter(sn=> sn && sn.date && !/기본값|초기화|없음/.test(sn.label||"")).sort((a,b)=>a.date.localeCompare(b.date));
   const snap = snaps[snaps.length-1] || null;   // build 105: 매장재고는 조회 달과 무관하게 항상 가장 최근 스냅샷
   const iRoom = AGG_HDR.indexOf("창고 보관가능 PLT"), iYard = AGG_HDR.indexOf("창고외 야적 PLT");
@@ -15976,7 +15555,7 @@ function goalsRender11Body(ctx){
   // build 287: 제목(굵고 크게) → 금액 → 보조 설명 순서. tipKey가 있으면 마우스를 올릴 때 동기간 대비 전월 · 전주 · 전일 말풍선
   const kpi = (v, l, cls, tip, sub, tipKey) => `<div class="g-kpi${tipKey?" has-cmp":""}"${tip&&!tipKey?` title="${h(tip)}"`:""}${tipKey?` data-g11tip="${tipKey}" tabindex="0"`:""}><div class="l">${l}</div><div class="v"${cls?` style="color:${cls}"`:""}>${v}</div>${sub?`<div class="s">${sub}</div>`:""}${tipKey?`<div class="cmp-hint">마우스를 올리면 전월 · 전주 · 전일 비교</div>`:""}</div>`;
   const dLbl = mL(D) + (isCur(D)?` (${goalsDaysInMonth(D)}일 중 ${elapsed}일 경과)`:"");
-  const salesDelta = pPrev && pPrev.sales>0 && pD.sales>0 ? (isCur(D) ? null : (pD.sales/pPrev.sales-1)*100) : null;
+  
   // build 270: 매장 카드(04 탭과 같은 카드)와 KPI 타일 · 입고 현황 KPI가 같은 숫자를 세 번 보여 줬다 → KPI 한 줄로
   const ctxRowOf = s => (ctx.rows||[]).find(r=> r.store===s || (r.members||[]).includes(s));
   const cardRows = sel.map(ctxRowOf).filter(Boolean).filter((r,i,a)=> a.indexOf(r)===i);
@@ -16025,8 +15604,8 @@ function goalsRender11Body(ctx){
     </tr>`;
   }).join("");
   const sTot = per.reduce((a,x)=>a+x.sales,0), pTot = per.reduce((a,x)=>a+x.plt,0), tTot = per.reduce((a,x)=>a+x.tPace,0);
-  const salesItems = per.map(x=>({ l:mL(x.m), v:x.sales, hl:x.m===D, tip:`${mLY(x.m)} 매출 ${won(x.sales)}원${x.tFull?` · 목표 ${won(x.tFull)}원`:""}${x.pct!=null?` · 달성 ${x.pct.toFixed(1)}%`:""}` }));
-  const pltItems = per.map(x=>({ l:mL(x.m), v:Math.round(x.plt*10)/10, hl:x.m===D, tip:`${mLY(x.m)} 공급 ${f1(x.plt)} PLT` }));
+  
+  
   const trend = `<div class="g-tbl-title">월별 추이 — 매출 · 목표 · 공급 PLT (${mLY(M[0])} ~ ${mLY(M[M.length-1])}) <span class="g11-mute" style="font-weight:400;font-size:13px">전 매장 월별 매출은 매장별 매출 › 월별 매출</span></div>
     <div class="tblbox"><table class="g-tbl g11-tbl">
       <thead><tr><th>월</th><th>월 목표매출</th><th>매출</th><th>달성률</th><th>매출 전월비</th><th>공급 PLT</th><th>PLT 전월비</th><th>PLT당 매출</th></tr></thead>
@@ -16687,7 +16266,7 @@ function mixCenterNow(cat){
 /* ================= build 247: 센터 재고 카드 (목표매출 › 04 재고·공급) =================
    CENTER_STOCK(LOT재고현황 "요약" 시트)을 센터 × 카테고리 PLT 표로 보여 준다.
    build 248: 카테고리는 묶지 않고 엑셀 요약 시트의 CATE 이름 그대로 한 줄씩(사용자 지정 — XLD와 데드우드, XLB와 XLK는 다른 카테고리). 합계는 모든 센터를 더한다(엑셀 '합계' 열은 진천센터를 빼고 더함). */
-const CS_UI_LS = "kk_cs_ui_v1";
+
 function centerStockTable(mode){
   if(!CENTER_STOCK || !CENTER_STOCK.centers) return null;
   const centers = Object.keys(CENTER_STOCK.centers);
@@ -16890,14 +16469,9 @@ function mixPanelHtml(){
   const pcs = v=> v==null ? "-" : `${v>=0?"+":""}${v.toFixed(0)}%`;
   const col = v=> v==null ? "" : (v<0 ? "color:var(--down)" : v>0 ? "color:var(--up)" : "");   // build 236: 감소 파랑 · 증가 빨강
   const t = R.tot;
-  const kpi = (k, a, b, f, note, tip)=>{ const p = pc(a,b); return `<div class="mix-kpi"${tip?` data-tip="${escHtml(tip)}"`:""}><span class="k">${k}</span><span class="v">${f(a)} → <b>${f(b)}</b></span><span class="p" style="${col(p)}">${pcs(p)}</span>${note?`<span class="n">${note}</span>`:""}</div>`; };
+  
   const gap = (t.aB-t.aA) - (t.sB-t.sA);
-  const kpis = `<div class="mix-kpis">
-    ${kpi(R.store ? `하루 매출(${escHtml(R.store)})` : "하루 매출(기존점)", t.sA, t.sB, v=>won(v)+"원", !R.store && Math.abs(gap)>=100000 ? `폐점·신규 매장 영향 ${man(gap)}원` : "", `비교 기간의 하루 평균 실매출액(상품별 매출현황)\n앞: ${R.P.al} → 뒤: ${R.P.bl}\n${R.store ? R.store+"만" : "기존점 = 두 기간 모두 절반 이상 영업한 매장만(폐점·신규 매장은 따로 표시)"}`)}
-    ${kpi("하루 "+t.payLabel.split("(")[0], t.pA, t.pB, v=>Math.round(v).toLocaleString()+"건", t.payLabel, `하루 평균 결제 건수(손님 수)\n${t.payLabel}`)}
-    ${kpi("객단가", t.uA, t.uB, v=>Math.round(v).toLocaleString()+"원", "실매출액 ÷ 건수", `손님 1명(결제 1건)이 쓴 평균 금액 = 하루 매출 ÷ 하루 결제 건수`)}
-    ${t.kA>0 && t.kB>0 ? kpi("하루 팔린 품목 수", t.kA, t.kB, v=>Math.round(v).toLocaleString()+"개", R.store ? "이 매장, 바코드 기준" : "전 매장 합, 바코드 기준", `하루에 1개 이상 팔린 서로 다른 상품(바코드) 수의 평균\n줄면 매장에 깔린 상품 가짓수가 줄었다는 신호`) : `<div class="mix-kpi"><span class="k">하루 팔린 품목 수</span><span class="v">-</span><span class="n">매장별 세부 자료(매출구성_자료_v2.json)를 올리면 보입니다</span></div>`}
-  </div>`;
+  
   const per = `<div class="mix-per">비교: <b>${escHtml(R.P.bl)}</b> vs ${escHtml(R.P.al)} · 모두 <b>하루 평균</b> · ${R.store ? `<b>${escHtml(R.store)}</b>만` : "분류·상품은 전 매장 합계"}${R.openNote ? ` · ${escHtml(R.openNote)}` : ""}${R.noDetail ? ` · <span style="color:var(--down)">${R.noDetail}일은 매장별 세부 자료가 없어 대분류만 반영</span>` : ""}</div>`;
   const acts = mixActions(R);
   const actHtml = acts.length ? `<div class="mix-act"><div class="mix-act-hd">원인과 해결방안</div><ol>${acts.map(a=>`<li><span class="mix-tag">${escHtml(a.k)}</span> ${a.t}<div class="mix-do">→ ${a.a}</div></li>`).join("")}</ol></div>` : "";
@@ -16933,9 +16507,9 @@ function mixPanelHtml(){
       ${W.length>1 && R.P.A.length>=7 && R.P.B.length>=7 ? `<div><span class="mix-lb">요일</span> ${W.map(x=>`<span class="mix-cell" title="${x.w}요일 ${won(x.aA)}→${won(x.aB)}원"><i>${x.w}</i><b style="${col(x.pct)}">${pcs(x.pct)}</b></span>`).join("")}</div>` : ""}</div>`;
   }
   const RP = mixReport(R);   // build 235: 채팅 분석처럼 자세히
-  const sec = (n, title, body)=> `<section class="mix-sec"><h3 class="mix-sec-h"><span>${n}</span>${title}</h3>${body}</section>`;
+  
   // build 236: 시안 4 벤토 — 위에 한눈에 보는 타일, 아래에 자세한 분석 타일
-  const DOWN = "var(--down)", UP = "var(--up)";
+  
   const dPill = (a,b)=>{ const p = pc(a,b); if(p==null) return ""; const c = p<0 ? "down" : p>0 ? "up" : "flat"; return `<span class="bx-pill ${c}">${p<0?"▼":p>0?"▲":"–"} ${Math.abs(p).toFixed(p!==0&&Math.abs(p)<1?1:0)}%</span>`; };
   const tileKpi = (label, a, b, f, note)=> `<div class="bx-t bx-kpi"><span class="bx-k">${label}</span><span class="bx-v">${f(b)}</span><span class="bx-s">전 ${f(a)} ${dPill(a,b)}</span>${note?`<span class="bx-n">${note}</span>`:""}</div>`;
   const hero = `<div class="bx-t bx-hero"><span class="bx-k">${R.store ? `${escHtml(R.store)} 하루 매출` : `하루 매출 · 기존점 ${R.same.length}곳`}</span>
@@ -16943,12 +16517,12 @@ function mixPanelHtml(){
       <div class="bx-hero-say">${(RP.lines||[]).slice(1).filter(l=>!/폐점·신규 매장 영향/.test(l)).map(l=>`<p>${l}</p>`).join("")}</div>
       <span class="bx-n">${escHtml(R.P.bl)} vs ${escHtml(R.P.al)} · 하루 평균${!R.store && Math.abs(gap)>=100000 ? ` · 폐점·신규 영향 ${man(gap)}원 제외` : ""}</span></div>`;
   const todoT = (a, i)=> !a ? "" : `<div class="bx-t ${i===0?"bx-todo1":"bx-todo"}"><span class="bx-chip">할 일 ${i+1} · ${escHtml(a.k)}</span><div class="bx-todo-t">${a.t}</div><div class="bx-todo-a">→ ${a.a}</div></div>`;
-  const catTop = R.cats.filter(c=>Math.abs(c.d)>=10000).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,10).sort((x,y)=>x.d-y.d);
-  const cmax = Math.max(1, ...catTop.map(c=>Math.abs(c.d)));
-  const catBars = `<div class="bx-t bx-cats"><h3 class="bx-h">분류별 하루 변화</h3>${catTop.map(c=>`<button type="button" class="bx-bar" data-mix-jump="${escHtml(c.cat)}" title="${escHtml(c.cat)} · ${escHtml(c.tag)}"><span class="bx-bn">${escHtml(c.cat)}</span><span class="bx-bt"><span style="width:${(Math.abs(c.d)/cmax*100).toFixed(1)}%;background:${c.d<0?DOWN:UP}"></span></span><span class="bx-bv" style="color:${c.d<0?DOWN:UP}">${man(c.d)}</span></button>`).join("")}<span class="bx-n"><span style="color:${UP}">■</span> 늘어남 · <span style="color:${DOWN}">■</span> 줄어듦</span></div>`;
-  const pList = (list, cls, title)=> `<div class="bx-t ${cls}"><h3 class="bx-h">${title}</h3>${list.length ? list.map(r=>`<div class="bx-p"><span class="bx-pn" title="${escHtml(r.name)}">${escHtml(r.name)}<i>${escHtml(r.cat)}${r.stop?" · 판매 끊김":""}${r.isNew?" · 새 상품":""}${r.daily?" · 매일 팔리던 상품":""}</i></span><b style="color:${r.d<0?DOWN:UP}">${man(r.d)}</b></div>`).join("") : '<p class="bx-n">없음</p>'}</div>`;
-  const upP = R.up.filter(r=>!r.bulk).slice(0,5), dnP = R.down.filter(r=>!r.bulk).slice(0,5);
-  const stChips = R.store ? "" : `<div class="bx-t bx-wide"><h3 class="bx-h">매장 <span>누르면 그 매장만 분석</span></h3><div class="bx-chips">${R.stRows.filter(r=>r.same).map(r=>{ const p = r.pct||0, k = p<=-10 ? "down" : p>=10 ? "up" : "flat"; return `<button type="button" class="bx-sc ${k}" data-mix-pick="${escHtml(r.s)}">${escHtml(r.s)} <b>${p>0?"+":p<0?"−":""}${Math.abs(Math.round(p))}%</b></button>`; }).join("")}</div></div>`;
+  
+  
+  
+  
+  
+  
   const kTile = t.kA>0 && t.kB>0 ? tileKpi("하루 팔린 품목 수", t.kA, t.kB, v=>Math.round(v).toLocaleString()+"개", R.store ? "이 매장 · 바코드 기준" : "전 매장 · 바코드 기준") : `<div class="bx-t bx-kpi"><span class="bx-k">하루 팔린 품목 수</span><span class="bx-v">-</span><span class="bx-n">매장별 세부 자료(v2)를 올리면 보입니다</span></div>`;
   const basisT = `<div class="bx-t bx-kpi"><span class="bx-k">비교 기간</span>${mixBasisLines(ui, R.P).slice(3,6).map(x=>`<span class="bx-n" style="font-size:14.5px">${x}</span>`).join("")}</div>`;
   const bento = `<div class="bx-grid">
@@ -18995,67 +18569,14 @@ function pltFreshApply(res){
      → rebuildCenterDirectM()이 같은 날짜에 직출건 파일(DIRECT_FILE_D)이 있으면 그것을 쓰고 본 파일 직출은 버린다(이중 집계 없음).
    10월 매장×코드 화면 대조: 인천점 XLA 36 = 본사 18 + 직출 18, XLB 22 = 4 + 18 등 이 사이트 값과 일치.
    대상: liquidation_rows_effective 중 신선(fresh) 제외, 행선지가 매장(store·franchise)인 행, qty 있는 행(벌크 "+n"건은 PLT 미상이라 제외). */
-const PLT_SHIP_CODE_MAP = { XLA:"XLA", XLB:"XLB", XLC:"XLC", XLE:"XLE", XLG:"XLG", XLS:"생수/탄산수", XLW:"대형가구", XLK:"대형가전",
-  XLD:"기저귀_분유", FC:"FC파손", "임박":"임박", "사입":"사입" };
-const PLT_SHIP_SRC_TAG = "승현 사이트(리퀴데이션 분배관리 · 출고내역서)";
+
+
 // build 154: 실데이터에서 코드 대신 분류 이름(대형가구·롯데사입·패션사입·칼라파타르·자연나무몰·타이어 등)이 오는 행이 있어 버려지고 있었다.
 //   ① 코드표 ② 이 사이트 카테고리 이름 그대로 ③ 사용자가 지정해 둔 출고 카테고리 지정(SHIP_CAT_MAP, "칼라파타르 7월"처럼 뒤에 월이 붙은 이름 포함)
 //   ④ 사입·패션 계열은 사입 ⑤ 그래도 모르면 원래 이름 그대로(버리지 않고 "계획 외"로 보이게) 순서로 맞춘다.
-function pltShipCat(code){
-  const c = String(code||"").trim(); if(!c || c==="전산추적불가") return null;
-  const m = PLT_SHIP_CODE_MAP[c.toUpperCase()] || PLT_SHIP_CODE_MAP[c]; if(m) return m;
-  if(Array.isArray(CATEGORIES) && CATEGORIES.includes(c)) return c;
-  const map = (typeof SHIP_CAT_MAP==="object" && SHIP_CAT_MAP) || {};
-  if(map[c]) return map[c];
-  const k = Object.keys(map).find(x=> x.replace(/\s*\d+월$/,"").trim()===c || x.startsWith(c+" ")); if(k) return map[k];
-  if(/사입|패션/.test(c)) return "사입";
-  return c;
-}
-async function pltShipFetch(){
-  const sb = pltLiveClient, now = new Date();
-  const months = [2,1,0].map(k=> pltMonthKey(new Date(now.getFullYear(), now.getMonth()-k, 1)));
-  const rows = [];
-  for(let off=0; off<200000; off+=1000){
-    const { data, error } = await sb.from("liquidation_rows_effective").select("date,store,dest,dest_kind,ship_type,code,qty,source")
-      .gte("date", `${months[0]}-01`).order("date").order("id").range(off, off+999);
-    if(error) throw error;
-    (data||[]).forEach(r=> rows.push(r));
-    if(!data || data.length < 1000) break;
-  }
-  const center = {}, direct = {}, days = new Set(), unmatched = {}, unmapped = {}; let bulk = 0, used = 0;
-  rows.forEach(r=>{
-    const d = String(r.date||"").slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || !months.includes(d.slice(0,7))) return;
-    const code = String(r.code==null?"":r.code).trim();
-    if(r.source==="fresh" || code==="신선") return;              // 신선은 pltFreshFetch 담당
-    days.add(d);                                                  // 승현에 이 날짜 출고내역이 있다 = 이 날짜는 승현 값으로 교체
-    const kind = String(r.dest_kind||"store");
-    if(kind==="center" || kind==="donation") return;              // 센터 간 이관·기부는 매장 공급 아님
-    if(r.qty==null || r.qty===""){ bulk++; return; }
-    const q = Number(r.qty); if(!isFinite(q) || !q) return;
-    const cat = pltShipCat(code);
-    if(!cat){ unmapped[code||"(빈칸)"] = (unmapped[code||"(빈칸)"]||0) + q; return; }
-    const raw = r.store || r.dest; const st = resolveStoreName(String(raw||"").trim());
-    if(!st || STORES.indexOf(st) < 0){ unmatched[raw] = (unmatched[raw]||0) + q; return; }
-    const tgt = /직\s*출/.test(String(r.ship_type||"")) ? direct : center;
-    const o = ((tgt[d] || (tgt[d] = {}))[st] || (tgt[d][st] = {}));
-    o[cat] = (o[cat]||0) + q; used++;
-  });
-  return { center, direct, days:[...days].sort(), rowCount: rows.length, used, bulk, unmatched, unmapped };
-}
-function pltShipApply(res){
-  const t = Date.now(); let cTot = 0, dTot = 0;
-  res.days.forEach(d=>{
-    CENTER_D[d] = res.center[d] || {};       DAY_SRC.center[d] = { t, f: PLT_SHIP_SRC_TAG };
-    DIRECT_MAIN_D[d] = res.direct[d] || {};  DAY_SRC.dmain[d]  = { t, f: PLT_SHIP_SRC_TAG };
-    Object.values(CENTER_D[d]).forEach(o=> Object.values(o).forEach(v=> cTot += +v||0));
-    Object.values(DIRECT_MAIN_D[d]).forEach(o=> Object.values(o).forEach(v=> dTot += +v||0));
-  });
-  const months = [...new Set(res.days.map(d=>d.slice(0,7)))].sort();
-  rebuildMonthsFromDays(CENTER_M, CENTER_D, months);
-  rebuildCenterDirectM();
-  try{ _g11Cache.key = ""; }catch(_){}
-  return { months, center: Math.round(cTot*10)/10, direct: Math.round(dTot*10)/10 };
-}
+
+
+
 
 /* build 406: 센터 출고내역서 = 배차 앱(진천센터가 📤 센터 출고내역서로 올린 엑셀) — 승현 사이트 '출고내역서 올리기' 연동을 대체.
    관리자 브라우저가 1분마다 배차 앱 DB(center_ship_files, 본사 로그인 세션 필요)에서 파일 목록을 보고, 바뀌었으면 원본 엑셀을
@@ -20023,7 +19544,7 @@ function fiRender(){
    관리자 브라우저(승현 로그인)가 받은 값을 PLT_DAILY로 상태에 저장 → 모든 화면이 같은 값을 봄. */
 var PLT_DAILY;   // { at, from, d:{date:{store:{comp:[입고,해체]}}}, carry:{YYYY-MM:{store:{comp:qty}}}, last:{store:date} }
 const SX_COMPS = ["XLA","XLB","XLC","XLE","XLG","XLS","대형가구","대형가전","데드우드","기타"];
-const SX_SALES = { XLA:["XLA"], XLB:["XLB"], XLC:["XLC"], XLE:["XLE"], 대형가구:["대형가구"], 대형가전:["대형가전"] };
+
 const SX_UI = { period:"month", comp:"", sort:"days", dir:1 };
 async function pltDailyFetch(){
   const sb = pltLiveClient, now = new Date();
@@ -21298,12 +20819,7 @@ function fiDispText(rows, meta){
   return out.join("\n");
 }
 // 칸별 검증(읽은 값이 형식에 맞는지) — 안 맞으면 더 크게 확대해서 다시 읽는다
-const FI_DISP_VALID = {
-  bidDate: t=> !!fiFixDate(t), outbound: t=> !!fiFixDate(t) && !!fiFixAmPm(t),
-  bidcode: t=> /^AF[A-Z0-9]{8}$/.test(fiFixBidcode(t)), number: t=> fiFixDigits(t).length===6,
-  group: t=> { const g=fiParseGroup(t); return !!(g.prefix && g.num.length===6 && fiKnownFCs().includes(g.fc)); },
-  pallets: t=> /^\d{1,3}$/.test(fiFixDigits(t)), vendor: ()=>true
-};
+
 // ocrFn(rgbaImage, psm) → Promise<text>. 브라우저(tesseract.js)·테스트(node) 공용 드라이버
 // 역할별로 여러 방식(확대 배율·이진화·영문 전용+허용 글자)으로 읽어 후보를 모은다
 const FI_OCR_PLANS = {
@@ -22843,9 +22359,9 @@ function fiTruckRows(trucks){
       비고: (fiTruckUnloadNote(t) || ("Group No " + Array.from(codes).map(([c,n])=> many ? `${c} (${n}PLT)` : c).join(" / "))) + warn + (t.ampmNote ? ` ※ ${t.ampmNote}` : "") + (t.fcPairNote ? ` ※ ${t.fcPairNote}` : "") + (fiTruckRouteWarn(t) ? `\n※ ${fiTruckRouteWarn(t)}` : "") + (fiTruckCap(t) < FI_TRUCK_MAX ? `\n※ ${(t.drops||[t.dest]).filter(d=> fiDestCap(d) < FI_TRUCK_MAX).join("·")} 11톤 입차 불가 — 작은 차(최대 ${fiTruckCap(t)}PLT)` : "") };   // build 409   // build 403: 어색한 동선 코멘트   // build 376   // build 375: 동선 문구 뺌(도착지 칸에 1차/2차)
   });
 }
-const FI_TRUCK_HDR = ["차량","출고일","출고시간","상차지(FC)","입차CODE","Group No","도착지","PLT","합적","카테.","비고 (Group Number)"];
-const FI_TRUCK_KEYS = ["차량","출고일","출고시간","상차지","입차CODE","GroupNo","도착지","PLT","합적","카테","비고"];
-const FI_TRUCK_WIDTH = [8,15,12,14,14,12,16,7,11,12,46];
+
+
+
 /* build 404 (사용자): 배차요청서 색 정리 — 칠 없앰, 차마다 흰색/옅은 회색 번갈아 + 차 경계 굵은 선, 오전 글자 파랑 · 오후 글자 빨강, 비고는 ※ 있을 때만 빨강 */
 const FI_AM_COLOR = "FF0070C0", FI_PM_COLOR = "FFC00000";
 function fiAmPmHtml(t){ return escHtml(t).replace(/오전/g, '<b style="color:#0070C0">오전</b>').replace(/오후/g, '<b style="color:#C00000">오후</b>'); }
@@ -23395,7 +22911,7 @@ async function lsBuild(ff, u8, srcName, TPL, prog, opt){
   var order=T.sheetOrder, sumName=T.summaryName, pivSheet2=order[1]; // 종합, Sheet3|Sheet2
   var sheetFile={}; order.forEach(function(nm,i){ sheetFile[nm]="sheet"+(i+1)+".xml"; });
   var oth=T.other;
-  function rowXml(r, cellsXml, attr){ return cellsXml||attr ? '<row r="'+(r+1)+'"'+(attr||"")+'>'+cellsXml+'</row>' : ""; }
+  
   function specCells(spec, rowFilter){ var m=new Map(); (spec.cells||[]).forEach(function(c){ if(rowFilter(c[0])){ var a=m.get(c[0])||[]; a.push(c); m.set(c[0],a); } }); return m; }
   function zoomOf(nm){ return nm===sumName?40:(nm==="RAW"?115:100); }
   // ---- 종합 (피벗 1: NO > CATE2 > CATE4 / QUANTITY·Sales_Price 합계)
@@ -24432,7 +23948,7 @@ function wireLiquidation(){
      D PLT = RAW 오른쪽 LOT 표(AA~AC)의 PLT, EOS 시트에 없는 FC 줄(XLW · XLA(GYS2) 등)은 "(XLW 48PLT)"·"(GYS XLA 27PLT)"로 덧붙임
      E 최소입찰가 = 같은 표 MIN BID AMT · F 판매가 총액 = RAW 판매가(부가세x) 합 · N = Grouping "EOS" 행의 판매가 합 · H = F − N
      O~R = cate2별 판매가 상위 4개 "카테고리 (수량EA ₩금액)" */
-const ES_TPL = {"styles": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"x14ac x16r2 xr\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:x16r2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/02/main\" xmlns:xr=\"http://schemas.microsoft.com/office/spreadsheetml/2014/revision\"><numFmts count=\"4\"><numFmt numFmtId=\"41\" formatCode=\"_-* #,##0_-;\\-* #,##0_-;_-* &quot;-&quot;_-;_-@_-\"/><numFmt numFmtId=\"176\" formatCode=\"0_);[Red]\\(0\\)\"/><numFmt numFmtId=\"177\" formatCode=\"_(* #,##0.00_);_(* \\(#,##0.00\\);_(* &quot;-&quot;??_);_(@_)\"/><numFmt numFmtId=\"178\" formatCode=\"_(* #,##0_);_(* \\(#,##0\\);_(* &quot;-&quot;??_);_(@_)\"/></numFmts><fonts count=\"36\"><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"10\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"8\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"10\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFF0000\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"10\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"10\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"9\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"9\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"9\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"2\"/></font><font><sz val=\"10\"/><color theme=\"1\"/><name val=\"Aptos\"/><family val=\"2\"/></font><font><sz val=\"9\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"2\"/></font><font><sz val=\"10\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"Aptos\"/><family val=\"2\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"Aptos\"/><family val=\"2\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"굴림\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"굴림\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"11\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"48\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"36\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"36\"/><color rgb=\"FF000000\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"36\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"27\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"30\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"28\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"36\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"72\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"36\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"72\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"72\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"22\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><sz val=\"72\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"26\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font></fonts><fills count=\"11\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"3\" tint=\"0.89999084444715716\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"0\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFC0E6F5\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"4\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"9\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"5\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"7\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"2\" tint=\"-9.9978637043366805E-2\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"7\" tint=\"0.59999389629810485\"/><bgColor indexed=\"64\"/></patternFill></fill></fills><borders count=\"26\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top/><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom/><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top/><bottom/><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top/><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right style=\"medium\"><color indexed=\"64\"/></right><top/><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right/><top style=\"medium\"><color indexed=\"64\"/></top><bottom/><diagonal/></border><border><left/><right/><top style=\"medium\"><color indexed=\"64\"/></top><bottom/><diagonal/></border><border><left/><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom/><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top/><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right/><top/><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right style=\"thin\"><color indexed=\"64\"/></right><top/><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top/><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right/><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right/><top/><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right/><top/><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border></borders><cellStyleXfs count=\"10\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"9\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"18\" fillId=\"0\" borderId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"9\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"177\" fontId=\"18\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"/><xf numFmtId=\"41\" fontId=\"18\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf></cellStyleXfs><cellXfs count=\"103\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"3\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"9\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"2\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"176\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"5\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"6\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"176\" fontId=\"6\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"6\" fillId=\"0\" borderId=\"1\" xfId=\"1\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"6\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"7\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"176\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"9\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"9\" fillId=\"0\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"10\" fillId=\"0\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"12\" fillId=\"3\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"12\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"3\" fontId=\"12\" fillId=\"3\" borderId=\"2\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"14\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"15\" fillId=\"4\" borderId=\"6\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"15\" fillId=\"4\" borderId=\"7\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"16\" fillId=\"4\" borderId=\"7\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"14\" fillId=\"0\" borderId=\"8\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"14\" fillId=\"0\" borderId=\"9\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"17\" fillId=\"0\" borderId=\"9\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"3\" fontId=\"14\" fillId=\"0\" borderId=\"9\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"8\" fillId=\"2\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"10\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"3\" fontId=\"2\" fillId=\"0\" borderId=\"4\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"5\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"3\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" pivotButton=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"2\"/></xf><xf numFmtId=\"0\" fontId=\"18\" fillId=\"0\" borderId=\"0\" xfId=\"3\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"18\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"18\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"19\" fillId=\"5\" borderId=\"10\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"19\" fillId=\"5\" borderId=\"11\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"19\" fillId=\"5\" borderId=\"12\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"20\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"20\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"21\" fillId=\"6\" borderId=\"13\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"21\" fillId=\"6\" borderId=\"3\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"21\" fillId=\"6\" borderId=\"14\" xfId=\"5\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"21\" fillId=\"6\" borderId=\"15\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"10\" fontId=\"21\" fillId=\"6\" borderId=\"16\" xfId=\"6\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"21\" fillId=\"6\" borderId=\"17\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"10\" fontId=\"21\" fillId=\"6\" borderId=\"18\" xfId=\"6\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"10\" fontId=\"21\" fillId=\"6\" borderId=\"3\" xfId=\"6\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"10\" fontId=\"21\" fillId=\"6\" borderId=\"14\" xfId=\"6\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"21\" fillId=\"6\" borderId=\"16\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"22\" fillId=\"6\" borderId=\"18\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"22\" fillId=\"6\" borderId=\"3\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"22\" fillId=\"6\" borderId=\"19\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"23\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"24\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"24\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"25\" fillId=\"0\" borderId=\"20\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"25\" fillId=\"0\" borderId=\"21\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"25\" fillId=\"7\" borderId=\"22\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"8\" borderId=\"20\" xfId=\"7\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"26\" fillId=\"0\" borderId=\"20\" xfId=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"10\" fontId=\"22\" fillId=\"0\" borderId=\"23\" xfId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"26\" fillId=\"0\" borderId=\"21\" xfId=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"8\" borderId=\"21\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"10\" fontId=\"22\" fillId=\"7\" borderId=\"2\" xfId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"8\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"10\" fontId=\"22\" fillId=\"7\" borderId=\"22\" xfId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"26\" fillId=\"0\" borderId=\"23\" xfId=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"7\" borderId=\"21\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"0\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"7\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"0\" borderId=\"23\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"27\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"28\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"23\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"29\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"23\" fillId=\"9\" borderId=\"24\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"23\" fillId=\"9\" borderId=\"25\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"23\" fillId=\"9\" borderId=\"25\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"23\" fillId=\"9\" borderId=\"24\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"10\" fontId=\"23\" fillId=\"9\" borderId=\"9\" xfId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"10\" fontId=\"23\" fillId=\"9\" borderId=\"25\" xfId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"23\" fillId=\"9\" borderId=\"25\" xfId=\"7\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"23\" fillId=\"9\" borderId=\"9\" xfId=\"7\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"27\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"27\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"178\" fontId=\"31\" fillId=\"0\" borderId=\"0\" xfId=\"8\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"32\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"32\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"33\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"34\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"35\" fillId=\"10\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"9\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf></cellXfs><cellStyles count=\"10\"><cellStyle name=\"Comma [0] 2\" xfId=\"7\" xr:uid=\"{6390EFCE-1032-4BE3-8F2D-E32F84C3BD85}\"/><cellStyle name=\"백분율\" xfId=\"2\" builtinId=\"5\"/><cellStyle name=\"백분율 2\" xfId=\"6\" xr:uid=\"{A7C2DE9E-2069-4F86-A678-AEF6C7F6F287}\"/><cellStyle name=\"쉼표 [0]\" xfId=\"1\" builtinId=\"6\"/><cellStyle name=\"쉼표 [0] 2 2\" xfId=\"5\" xr:uid=\"{742C8289-04BA-4B11-B836-ED5EA0B6696F}\"/><cellStyle name=\"쉼표 [0] 3 2\" xfId=\"9\" xr:uid=\"{2555D1CB-2439-4E44-ABA6-2707BA300121}\"/><cellStyle name=\"쉼표 2 2\" xfId=\"8\" xr:uid=\"{DA0A1527-92A4-4B30-B143-012DB0E97340}\"/><cellStyle name=\"표준\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"표준 2 2\" xfId=\"3\" xr:uid=\"{10F5B7E4-1AC8-4DD1-B587-659822F7D394}\"/><cellStyle name=\"표준 2 2 2\" xfId=\"4\" xr:uid=\"{D9A879B4-714B-4C0B-87F1-481E2E30C5AD}\"/></cellStyles><dxfs count=\"0\"/><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\"/><extLst><ext uri=\"{EB79DEF2-80B8-43e5-95BD-54CBDDF9020C}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:slicerStyles defaultSlicerStyle=\"SlicerStyleLight1\"/></ext><ext uri=\"{9260A510-F301-46a8-8635-F512D64BE5F5}\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\"><x15:timelineStyles defaultTimelineStyle=\"TimeSlicerStyleLight1\"/></ext></extLst></styleSheet>", "theme": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office 테마\"><a:themeElements><a:clrScheme name=\"Office 2013 - 2022\"><a:dk1><a:sysClr val=\"windowText\" lastClr=\"000000\"/></a:dk1><a:lt1><a:sysClr val=\"window\" lastClr=\"FFFFFF\"/></a:lt1><a:dk2><a:srgbClr val=\"44546A\"/></a:dk2><a:lt2><a:srgbClr val=\"E7E6E6\"/></a:lt2><a:accent1><a:srgbClr val=\"4472C4\"/></a:accent1><a:accent2><a:srgbClr val=\"ED7D31\"/></a:accent2><a:accent3><a:srgbClr val=\"A5A5A5\"/></a:accent3><a:accent4><a:srgbClr val=\"FFC000\"/></a:accent4><a:accent5><a:srgbClr val=\"5B9BD5\"/></a:accent5><a:accent6><a:srgbClr val=\"70AD47\"/></a:accent6><a:hlink><a:srgbClr val=\"0563C1\"/></a:hlink><a:folHlink><a:srgbClr val=\"954F72\"/></a:folHlink></a:clrScheme><a:fontScheme name=\"Office\"><a:majorFont><a:latin typeface=\"Aptos Display\" panose=\"02110004020202020204\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><a:font script=\"Jpan\" typeface=\"游ゴシック Light\"/><a:font script=\"Hang\" typeface=\"맑은 고딕\"/><a:font script=\"Hans\" typeface=\"等线 Light\"/><a:font script=\"Hant\" typeface=\"新細明體\"/><a:font script=\"Arab\" typeface=\"Times New Roman\"/><a:font script=\"Hebr\" typeface=\"Times New Roman\"/><a:font script=\"Thai\" typeface=\"Tahoma\"/><a:font script=\"Ethi\" typeface=\"Nyala\"/><a:font script=\"Beng\" typeface=\"Vrinda\"/><a:font script=\"Gujr\" typeface=\"Shruti\"/><a:font script=\"Khmr\" typeface=\"MoolBoran\"/><a:font script=\"Knda\" typeface=\"Tunga\"/><a:font script=\"Guru\" typeface=\"Raavi\"/><a:font script=\"Cans\" typeface=\"Euphemia\"/><a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/><a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/><a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/><a:font script=\"Thaa\" typeface=\"MV Boli\"/><a:font script=\"Deva\" typeface=\"Mangal\"/><a:font script=\"Telu\" typeface=\"Gautami\"/><a:font script=\"Taml\" typeface=\"Latha\"/><a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Orya\" typeface=\"Kalinga\"/><a:font script=\"Mlym\" typeface=\"Kartika\"/><a:font script=\"Laoo\" typeface=\"DokChampa\"/><a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/><a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/><a:font script=\"Viet\" typeface=\"Times New Roman\"/><a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/><a:font script=\"Geor\" typeface=\"Sylfaen\"/><a:font script=\"Armn\" typeface=\"Arial\"/><a:font script=\"Bugi\" typeface=\"Leelawadee UI\"/><a:font script=\"Bopo\" typeface=\"Microsoft JhengHei\"/><a:font script=\"Java\" typeface=\"Javanese Text\"/><a:font script=\"Lisu\" typeface=\"Segoe UI\"/><a:font script=\"Mymr\" typeface=\"Myanmar Text\"/><a:font script=\"Nkoo\" typeface=\"Ebrima\"/><a:font script=\"Olck\" typeface=\"Nirmala UI\"/><a:font script=\"Osma\" typeface=\"Ebrima\"/><a:font script=\"Phag\" typeface=\"Phagspa\"/><a:font script=\"Syrn\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syrj\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syre\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Sora\" typeface=\"Nirmala UI\"/><a:font script=\"Tale\" typeface=\"Microsoft Tai Le\"/><a:font script=\"Talu\" typeface=\"Microsoft New Tai Lue\"/><a:font script=\"Tfng\" typeface=\"Ebrima\"/></a:majorFont><a:minorFont><a:latin typeface=\"Aptos Narrow\" panose=\"02110004020202020204\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><a:font script=\"Jpan\" typeface=\"游ゴシック\"/><a:font script=\"Hang\" typeface=\"맑은 고딕\"/><a:font script=\"Hans\" typeface=\"等线\"/><a:font script=\"Hant\" typeface=\"新細明體\"/><a:font script=\"Arab\" typeface=\"Arial\"/><a:font script=\"Hebr\" typeface=\"Arial\"/><a:font script=\"Thai\" typeface=\"Tahoma\"/><a:font script=\"Ethi\" typeface=\"Nyala\"/><a:font script=\"Beng\" typeface=\"Vrinda\"/><a:font script=\"Gujr\" typeface=\"Shruti\"/><a:font script=\"Khmr\" typeface=\"DaunPenh\"/><a:font script=\"Knda\" typeface=\"Tunga\"/><a:font script=\"Guru\" typeface=\"Raavi\"/><a:font script=\"Cans\" typeface=\"Euphemia\"/><a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/><a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/><a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/><a:font script=\"Thaa\" typeface=\"MV Boli\"/><a:font script=\"Deva\" typeface=\"Mangal\"/><a:font script=\"Telu\" typeface=\"Gautami\"/><a:font script=\"Taml\" typeface=\"Latha\"/><a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Orya\" typeface=\"Kalinga\"/><a:font script=\"Mlym\" typeface=\"Kartika\"/><a:font script=\"Laoo\" typeface=\"DokChampa\"/><a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/><a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/><a:font script=\"Viet\" typeface=\"Arial\"/><a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/><a:font script=\"Geor\" typeface=\"Sylfaen\"/><a:font script=\"Armn\" typeface=\"Arial\"/><a:font script=\"Bugi\" typeface=\"Leelawadee UI\"/><a:font script=\"Bopo\" typeface=\"Microsoft JhengHei\"/><a:font script=\"Java\" typeface=\"Javanese Text\"/><a:font script=\"Lisu\" typeface=\"Segoe UI\"/><a:font script=\"Mymr\" typeface=\"Myanmar Text\"/><a:font script=\"Nkoo\" typeface=\"Ebrima\"/><a:font script=\"Olck\" typeface=\"Nirmala UI\"/><a:font script=\"Osma\" typeface=\"Ebrima\"/><a:font script=\"Phag\" typeface=\"Phagspa\"/><a:font script=\"Syrn\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syrj\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syre\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Sora\" typeface=\"Nirmala UI\"/><a:font script=\"Tale\" typeface=\"Microsoft Tai Le\"/><a:font script=\"Talu\" typeface=\"Microsoft New Tai Lue\"/><a:font script=\"Tfng\" typeface=\"Ebrima\"/></a:minorFont></a:fontScheme><a:fmtScheme name=\"Office\"><a:fillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"110000\"/><a:satMod val=\"105000\"/><a:tint val=\"67000\"/></a:schemeClr></a:gs><a:gs pos=\"50000\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"105000\"/><a:satMod val=\"103000\"/><a:tint val=\"73000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"105000\"/><a:satMod val=\"109000\"/><a:tint val=\"81000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"5400000\" scaled=\"0\"/></a:gradFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:satMod val=\"103000\"/><a:lumMod val=\"102000\"/><a:tint val=\"94000\"/></a:schemeClr></a:gs><a:gs pos=\"50000\"><a:schemeClr val=\"phClr\"><a:satMod val=\"110000\"/><a:lumMod val=\"100000\"/><a:shade val=\"100000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"99000\"/><a:satMod val=\"120000\"/><a:shade val=\"78000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"5400000\" scaled=\"0\"/></a:gradFill></a:fillStyleLst><a:lnStyleLst><a:ln w=\"12700\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/><a:miter lim=\"800000\"/></a:ln><a:ln w=\"19050\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/><a:miter lim=\"800000\"/></a:ln><a:ln w=\"25400\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/><a:miter lim=\"800000\"/></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst><a:outerShdw blurRad=\"57150\" dist=\"19050\" dir=\"5400000\" algn=\"ctr\" rotWithShape=\"0\"><a:srgbClr val=\"000000\"><a:alpha val=\"63000\"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:solidFill><a:schemeClr val=\"phClr\"><a:tint val=\"95000\"/><a:satMod val=\"170000\"/></a:schemeClr></a:solidFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"93000\"/><a:satMod val=\"150000\"/><a:shade val=\"98000\"/><a:lumMod val=\"102000\"/></a:schemeClr></a:gs><a:gs pos=\"50000\"><a:schemeClr val=\"phClr\"><a:tint val=\"98000\"/><a:satMod val=\"130000\"/><a:shade val=\"90000\"/><a:lumMod val=\"103000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"63000\"/><a:satMod val=\"120000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"5400000\" scaled=\"0\"/></a:gradFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults><a:lnDef><a:spPr/><a:bodyPr/><a:lstStyle/><a:style><a:lnRef idx=\"2\"><a:schemeClr val=\"accent1\"/></a:lnRef><a:fillRef idx=\"0\"><a:schemeClr val=\"accent1\"/></a:fillRef><a:effectRef idx=\"1\"><a:schemeClr val=\"accent1\"/></a:effectRef><a:fontRef idx=\"minor\"><a:schemeClr val=\"tx1\"/></a:fontRef></a:style></a:lnDef></a:objectDefaults><a:extraClrSchemeLst/><a:extLst><a:ext uri=\"{05A4C25C-085E-4340-85A3-A5531E510DB2}\"><thm15:themeFamily xmlns:thm15=\"http://schemas.microsoft.com/office/thememl/2012/main\" name=\"Office Theme\" id=\"{2E142A2C-CD16-42D6-873A-C26D2A0506FA}\" vid=\"{1BDDFF52-6CD6-40A5-AB3C-68EB2F1E4D0A}\"/></a:ext></a:extLst></a:theme>", "cols": {"sum": "<cols><col min=\"1\" max=\"1\" width=\"1.19921875\" style=\"41\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"27.796875\" style=\"41\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"112.69921875\" style=\"41\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"40.796875\" style=\"41\" customWidth=\"1\"/><col min=\"5\" max=\"5\" width=\"40.19921875\" style=\"41\" customWidth=\"1\"/><col min=\"6\" max=\"6\" width=\"50.5\" style=\"42\" bestFit=\"1\" customWidth=\"1\" collapsed=\"1\"/><col min=\"7\" max=\"7\" width=\"74.19921875\" style=\"41\" customWidth=\"1\"/><col min=\"8\" max=\"8\" width=\"50.5\" style=\"42\" customWidth=\"1\" collapsed=\"1\"/><col min=\"9\" max=\"9\" width=\"67.3984375\" style=\"41\" customWidth=\"1\"/><col min=\"10\" max=\"12\" width=\"40.19921875\" style=\"41\" hidden=\"1\" customWidth=\"1\" outlineLevel=\"1\"/><col min=\"13\" max=\"13\" width=\"53\" style=\"41\" hidden=\"1\" customWidth=\"1\" outlineLevel=\"1\"/><col min=\"14\" max=\"14\" width=\"50.5\" style=\"42\" customWidth=\"1\" collapsed=\"1\"/><col min=\"15\" max=\"18\" width=\"107.69921875\" style=\"43\" customWidth=\"1\"/><col min=\"19\" max=\"19\" width=\"101.3984375\" style=\"42\" customWidth=\"1\"/><col min=\"20\" max=\"20\" width=\"34.69921875\" style=\"41\" bestFit=\"1\" customWidth=\"1\"/><col min=\"21\" max=\"21\" width=\"97.19921875\" style=\"41\" customWidth=\"1\"/><col min=\"22\" max=\"22\" width=\"38.3984375\" style=\"42\" bestFit=\"1\" customWidth=\"1\"/><col min=\"23\" max=\"23\" width=\"19\" style=\"41\" customWidth=\"1\"/><col min=\"24\" max=\"16384\" width=\"9\" style=\"41\"/></cols>", "p1": "<cols><col min=\"1\" max=\"1\" width=\"35.69921875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"10.296875\" style=\"39\" bestFit=\"1\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"21.19921875\" style=\"39\" bestFit=\"1\" customWidth=\"1\"/></cols>", "p2": "<cols><col min=\"1\" max=\"1\" width=\"21.19921875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"15.19921875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"10.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"4\" max=\"5\" width=\"13.296875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"6\" max=\"7\" width=\"12.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"8\" max=\"8\" width=\"15.19921875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"9\" max=\"9\" width=\"12.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"10\" max=\"10\" width=\"9.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"11\" max=\"11\" width=\"10.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"12\" max=\"12\" width=\"9.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"13\" max=\"13\" width=\"12.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"14\" max=\"15\" width=\"8.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"16\" max=\"16\" width=\"12.59765625\" bestFit=\"1\" customWidth=\"1\"/></cols>", "p3": "<cols><col min=\"1\" max=\"1\" width=\"19.796875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"10.296875\" style=\"39\" bestFit=\"1\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"21.19921875\" style=\"39\" bestFit=\"1\" customWidth=\"1\"/><col min=\"13\" max=\"13\" width=\"23.796875\" customWidth=\"1\"/></cols>", "raw": "<cols><col min=\"1\" max=\"2\" width=\"9\" style=\"1\"/><col min=\"3\" max=\"3\" width=\"9\" style=\"1\" customWidth=\"1\"/><col min=\"4\" max=\"10\" width=\"9\" style=\"1\"/><col min=\"11\" max=\"11\" width=\"19.19921875\" style=\"1\" customWidth=\"1\"/><col min=\"12\" max=\"12\" width=\"16.59765625\" style=\"1\" customWidth=\"1\"/><col min=\"13\" max=\"13\" width=\"20.69921875\" style=\"14\" customWidth=\"1\"/><col min=\"14\" max=\"14\" width=\"13.296875\" style=\"14\" bestFit=\"1\" customWidth=\"1\"/><col min=\"15\" max=\"15\" width=\"17.796875\" style=\"1\" customWidth=\"1\"/><col min=\"16\" max=\"19\" width=\"14.59765625\" style=\"15\" customWidth=\"1\"/><col min=\"20\" max=\"24\" width=\"9\" style=\"1\"/><col min=\"25\" max=\"25\" width=\"9.3984375\" style=\"1\" bestFit=\"1\" customWidth=\"1\"/><col min=\"26\" max=\"28\" width=\"9\" style=\"1\"/><col min=\"29\" max=\"29\" width=\"12.09765625\" style=\"1\" customWidth=\"1\"/><col min=\"30\" max=\"30\" width=\"12.8984375\" style=\"1\" bestFit=\"1\" customWidth=\"1\"/><col min=\"31\" max=\"16384\" width=\"9\" style=\"1\"/></cols>", "eos": "<cols><col min=\"12\" max=\"12\" width=\"45.69921875\" customWidth=\"1\"/></cols>"}};
+
 /* build 301: 임박요약 새 양식(FC_EOS_Liquidation_20261110 - V - 임박요약.xlsx)에서 그대로 가져온 서식 · 열 너비 */
 const ES_TPL2 = {"styles": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"x14ac x16r2 xr\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:x16r2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/02/main\" xmlns:xr=\"http://schemas.microsoft.com/office/spreadsheetml/2014/revision\"><numFmts count=\"3\"><numFmt numFmtId=\"41\" formatCode=\"_-* #,##0_-;\\-* #,##0_-;_-* &quot;-&quot;_-;_-@_-\"/><numFmt numFmtId=\"176\" formatCode=\"0_);[Red]\\(0\\)\"/><numFmt numFmtId=\"177\" formatCode=\"_(* #,##0.00_);_(* \\(#,##0.00\\);_(* &quot;-&quot;??_);_(@_)\"/></numFmts><fonts count=\"34\" x14ac:knownFonts=\"1\"><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"10\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"8\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"10\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FFFF0000\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"10\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"10\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"9\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"9\"/><color theme=\"1\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"9\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"2\"/></font><font><sz val=\"9\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"2\"/></font><font><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"Aptos\"/><family val=\"2\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"Aptos\"/><family val=\"2\"/></font><font><b/><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"굴림\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"10\"/><color rgb=\"FF000000\"/><name val=\"굴림\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"11\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"2\"/><scheme val=\"minor\"/></font><font><sz val=\"36\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"27\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><sz val=\"30\"/><color indexed=\"8\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"20\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"12\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"12\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"18\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"12\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"12\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><b/><sz val=\"12\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font><font><sz val=\"11\"/><name val=\"맑은 고딕\"/><family val=\"3\"/><charset val=\"129\"/></font></fonts><fills count=\"10\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"3\" tint=\"0.89999084444715716\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"0\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFC0E6F5\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"4\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"9\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"5\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"7\" tint=\"0.79998168889431442\"/><bgColor indexed=\"64\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor theme=\"2\" tint=\"-9.9978637043366805E-2\"/><bgColor indexed=\"64\"/></patternFill></fill></fills><borders count=\"16\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom/><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top/><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left/><right style=\"medium\"><color indexed=\"64\"/></right><top/><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"medium\"><color indexed=\"64\"/></top><bottom style=\"thin\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"medium\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"thin\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border><border><left style=\"thin\"><color indexed=\"64\"/></left><right style=\"medium\"><color indexed=\"64\"/></right><top style=\"thin\"><color indexed=\"64\"/></top><bottom style=\"medium\"><color indexed=\"64\"/></bottom><diagonal/></border></borders><cellStyleXfs count=\"10\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"9\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"16\" fillId=\"0\" borderId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"9\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"177\" fontId=\"16\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"/><xf numFmtId=\"41\" fontId=\"16\" fillId=\"0\" borderId=\"0\" applyFont=\"0\" applyFill=\"0\" applyBorder=\"0\" applyAlignment=\"0\" applyProtection=\"0\"><alignment vertical=\"center\"/></xf></cellStyleXfs><cellXfs count=\"76\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"176\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"5\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"6\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"176\" fontId=\"6\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"6\" fillId=\"0\" borderId=\"1\" xfId=\"1\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"6\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"7\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"176\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"9\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"10\" fillId=\"0\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"11\" fillId=\"3\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"11\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"3\" fontId=\"11\" fillId=\"3\" borderId=\"2\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"12\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"13\" fillId=\"4\" borderId=\"4\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"13\" fillId=\"4\" borderId=\"5\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"14\" fillId=\"4\" borderId=\"5\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"12\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"12\" fillId=\"0\" borderId=\"7\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"15\" fillId=\"0\" borderId=\"7\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"3\" fontId=\"12\" fillId=\"0\" borderId=\"7\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"8\" fillId=\"2\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"10\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"3\" fontId=\"2\" fillId=\"0\" borderId=\"3\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" pivotButton=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" indent=\"2\"/></xf><xf numFmtId=\"0\" fontId=\"16\" fillId=\"0\" borderId=\"0\" xfId=\"3\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"16\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"16\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"17\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"18\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"19\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"18\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"21\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"24\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"25\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"26\" fillId=\"0\" borderId=\"10\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"29\" fillId=\"0\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"29\" fillId=\"7\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"29\" fillId=\"0\" borderId=\"11\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"30\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"31\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"30\" fillId=\"0\" borderId=\"0\" xfId=\"1\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"30\" fillId=\"0\" borderId=\"0\" xfId=\"3\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"33\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"41\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"><alignment vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"22\" fillId=\"6\" borderId=\"2\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"6\" borderId=\"2\" xfId=\"5\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"22\" fillId=\"6\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"10\" fontId=\"22\" fillId=\"6\" borderId=\"2\" xfId=\"6\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"23\" fillId=\"6\" borderId=\"2\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"27\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"27\" fillId=\"7\" borderId=\"2\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"23\" fillId=\"8\" borderId=\"2\" xfId=\"7\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"28\" fillId=\"0\" borderId=\"2\" xfId=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"10\" fontId=\"23\" fillId=\"0\" borderId=\"2\" xfId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"22\" fillId=\"6\" borderId=\"10\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"23\" fillId=\"6\" borderId=\"11\" xfId=\"4\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"32\" fillId=\"9\" borderId=\"13\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"32\" fillId=\"9\" borderId=\"14\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"32\" fillId=\"9\" borderId=\"14\" xfId=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"10\" fontId=\"32\" fillId=\"9\" borderId=\"14\" xfId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"32\" fillId=\"9\" borderId=\"14\" xfId=\"7\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"41\" fontId=\"32\" fillId=\"9\" borderId=\"15\" xfId=\"7\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\" wrapText=\"1\"/></xf><xf numFmtId=\"0\" fontId=\"20\" fillId=\"5\" borderId=\"8\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"20\" fillId=\"5\" borderId=\"12\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf><xf numFmtId=\"0\" fontId=\"20\" fillId=\"5\" borderId=\"9\" xfId=\"3\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\"center\" vertical=\"center\"/></xf></cellXfs><cellStyles count=\"10\"><cellStyle name=\"Comma [0] 2\" xfId=\"7\" xr:uid=\"{6390EFCE-1032-4BE3-8F2D-E32F84C3BD85}\"/><cellStyle name=\"백분율\" xfId=\"2\" builtinId=\"5\"/><cellStyle name=\"백분율 2\" xfId=\"6\" xr:uid=\"{A7C2DE9E-2069-4F86-A678-AEF6C7F6F287}\"/><cellStyle name=\"쉼표 [0]\" xfId=\"1\" builtinId=\"6\"/><cellStyle name=\"쉼표 [0] 2 2\" xfId=\"5\" xr:uid=\"{742C8289-04BA-4B11-B836-ED5EA0B6696F}\"/><cellStyle name=\"쉼표 [0] 3 2\" xfId=\"9\" xr:uid=\"{2555D1CB-2439-4E44-ABA6-2707BA300121}\"/><cellStyle name=\"쉼표 2 2\" xfId=\"8\" xr:uid=\"{DA0A1527-92A4-4B30-B143-012DB0E97340}\"/><cellStyle name=\"표준\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"표준 2 2\" xfId=\"3\" xr:uid=\"{10F5B7E4-1AC8-4DD1-B587-659822F7D394}\"/><cellStyle name=\"표준 2 2 2\" xfId=\"4\" xr:uid=\"{D9A879B4-714B-4C0B-87F1-481E2E30C5AD}\"/></cellStyles><dxfs count=\"0\"/><tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\"/><extLst><ext uri=\"{EB79DEF2-80B8-43e5-95BD-54CBDDF9020C}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:slicerStyles defaultSlicerStyle=\"SlicerStyleLight1\"/></ext><ext uri=\"{9260A510-F301-46a8-8635-F512D64BE5F5}\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\"><x15:timelineStyles defaultTimelineStyle=\"TimeSlicerStyleLight1\"/></ext></extLst></styleSheet>", "theme": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office 테마\"><a:themeElements><a:clrScheme name=\"Office 2013 - 2022\"><a:dk1><a:sysClr val=\"windowText\" lastClr=\"000000\"/></a:dk1><a:lt1><a:sysClr val=\"window\" lastClr=\"FFFFFF\"/></a:lt1><a:dk2><a:srgbClr val=\"44546A\"/></a:dk2><a:lt2><a:srgbClr val=\"E7E6E6\"/></a:lt2><a:accent1><a:srgbClr val=\"4472C4\"/></a:accent1><a:accent2><a:srgbClr val=\"ED7D31\"/></a:accent2><a:accent3><a:srgbClr val=\"A5A5A5\"/></a:accent3><a:accent4><a:srgbClr val=\"FFC000\"/></a:accent4><a:accent5><a:srgbClr val=\"5B9BD5\"/></a:accent5><a:accent6><a:srgbClr val=\"70AD47\"/></a:accent6><a:hlink><a:srgbClr val=\"0563C1\"/></a:hlink><a:folHlink><a:srgbClr val=\"954F72\"/></a:folHlink></a:clrScheme><a:fontScheme name=\"Office\"><a:majorFont><a:latin typeface=\"Aptos Display\" panose=\"02110004020202020204\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><a:font script=\"Jpan\" typeface=\"游ゴシック Light\"/><a:font script=\"Hang\" typeface=\"맑은 고딕\"/><a:font script=\"Hans\" typeface=\"等线 Light\"/><a:font script=\"Hant\" typeface=\"新細明體\"/><a:font script=\"Arab\" typeface=\"Times New Roman\"/><a:font script=\"Hebr\" typeface=\"Times New Roman\"/><a:font script=\"Thai\" typeface=\"Tahoma\"/><a:font script=\"Ethi\" typeface=\"Nyala\"/><a:font script=\"Beng\" typeface=\"Vrinda\"/><a:font script=\"Gujr\" typeface=\"Shruti\"/><a:font script=\"Khmr\" typeface=\"MoolBoran\"/><a:font script=\"Knda\" typeface=\"Tunga\"/><a:font script=\"Guru\" typeface=\"Raavi\"/><a:font script=\"Cans\" typeface=\"Euphemia\"/><a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/><a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/><a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/><a:font script=\"Thaa\" typeface=\"MV Boli\"/><a:font script=\"Deva\" typeface=\"Mangal\"/><a:font script=\"Telu\" typeface=\"Gautami\"/><a:font script=\"Taml\" typeface=\"Latha\"/><a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Orya\" typeface=\"Kalinga\"/><a:font script=\"Mlym\" typeface=\"Kartika\"/><a:font script=\"Laoo\" typeface=\"DokChampa\"/><a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/><a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/><a:font script=\"Viet\" typeface=\"Times New Roman\"/><a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/><a:font script=\"Geor\" typeface=\"Sylfaen\"/><a:font script=\"Armn\" typeface=\"Arial\"/><a:font script=\"Bugi\" typeface=\"Leelawadee UI\"/><a:font script=\"Bopo\" typeface=\"Microsoft JhengHei\"/><a:font script=\"Java\" typeface=\"Javanese Text\"/><a:font script=\"Lisu\" typeface=\"Segoe UI\"/><a:font script=\"Mymr\" typeface=\"Myanmar Text\"/><a:font script=\"Nkoo\" typeface=\"Ebrima\"/><a:font script=\"Olck\" typeface=\"Nirmala UI\"/><a:font script=\"Osma\" typeface=\"Ebrima\"/><a:font script=\"Phag\" typeface=\"Phagspa\"/><a:font script=\"Syrn\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syrj\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syre\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Sora\" typeface=\"Nirmala UI\"/><a:font script=\"Tale\" typeface=\"Microsoft Tai Le\"/><a:font script=\"Talu\" typeface=\"Microsoft New Tai Lue\"/><a:font script=\"Tfng\" typeface=\"Ebrima\"/></a:majorFont><a:minorFont><a:latin typeface=\"Aptos Narrow\" panose=\"02110004020202020204\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><a:font script=\"Jpan\" typeface=\"游ゴシック\"/><a:font script=\"Hang\" typeface=\"맑은 고딕\"/><a:font script=\"Hans\" typeface=\"等线\"/><a:font script=\"Hant\" typeface=\"新細明體\"/><a:font script=\"Arab\" typeface=\"Arial\"/><a:font script=\"Hebr\" typeface=\"Arial\"/><a:font script=\"Thai\" typeface=\"Tahoma\"/><a:font script=\"Ethi\" typeface=\"Nyala\"/><a:font script=\"Beng\" typeface=\"Vrinda\"/><a:font script=\"Gujr\" typeface=\"Shruti\"/><a:font script=\"Khmr\" typeface=\"DaunPenh\"/><a:font script=\"Knda\" typeface=\"Tunga\"/><a:font script=\"Guru\" typeface=\"Raavi\"/><a:font script=\"Cans\" typeface=\"Euphemia\"/><a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/><a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/><a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/><a:font script=\"Thaa\" typeface=\"MV Boli\"/><a:font script=\"Deva\" typeface=\"Mangal\"/><a:font script=\"Telu\" typeface=\"Gautami\"/><a:font script=\"Taml\" typeface=\"Latha\"/><a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Orya\" typeface=\"Kalinga\"/><a:font script=\"Mlym\" typeface=\"Kartika\"/><a:font script=\"Laoo\" typeface=\"DokChampa\"/><a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/><a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/><a:font script=\"Viet\" typeface=\"Arial\"/><a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/><a:font script=\"Geor\" typeface=\"Sylfaen\"/><a:font script=\"Armn\" typeface=\"Arial\"/><a:font script=\"Bugi\" typeface=\"Leelawadee UI\"/><a:font script=\"Bopo\" typeface=\"Microsoft JhengHei\"/><a:font script=\"Java\" typeface=\"Javanese Text\"/><a:font script=\"Lisu\" typeface=\"Segoe UI\"/><a:font script=\"Mymr\" typeface=\"Myanmar Text\"/><a:font script=\"Nkoo\" typeface=\"Ebrima\"/><a:font script=\"Olck\" typeface=\"Nirmala UI\"/><a:font script=\"Osma\" typeface=\"Ebrima\"/><a:font script=\"Phag\" typeface=\"Phagspa\"/><a:font script=\"Syrn\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syrj\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Syre\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Sora\" typeface=\"Nirmala UI\"/><a:font script=\"Tale\" typeface=\"Microsoft Tai Le\"/><a:font script=\"Talu\" typeface=\"Microsoft New Tai Lue\"/><a:font script=\"Tfng\" typeface=\"Ebrima\"/></a:minorFont></a:fontScheme><a:fmtScheme name=\"Office\"><a:fillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"110000\"/><a:satMod val=\"105000\"/><a:tint val=\"67000\"/></a:schemeClr></a:gs><a:gs pos=\"50000\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"105000\"/><a:satMod val=\"103000\"/><a:tint val=\"73000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"105000\"/><a:satMod val=\"109000\"/><a:tint val=\"81000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"5400000\" scaled=\"0\"/></a:gradFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:satMod val=\"103000\"/><a:lumMod val=\"102000\"/><a:tint val=\"94000\"/></a:schemeClr></a:gs><a:gs pos=\"50000\"><a:schemeClr val=\"phClr\"><a:satMod val=\"110000\"/><a:lumMod val=\"100000\"/><a:shade val=\"100000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"99000\"/><a:satMod val=\"120000\"/><a:shade val=\"78000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"5400000\" scaled=\"0\"/></a:gradFill></a:fillStyleLst><a:lnStyleLst><a:ln w=\"12700\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/><a:miter lim=\"800000\"/></a:ln><a:ln w=\"19050\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/><a:miter lim=\"800000\"/></a:ln><a:ln w=\"25400\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/><a:miter lim=\"800000\"/></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst><a:outerShdw blurRad=\"57150\" dist=\"19050\" dir=\"5400000\" algn=\"ctr\" rotWithShape=\"0\"><a:srgbClr val=\"000000\"><a:alpha val=\"63000\"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:solidFill><a:schemeClr val=\"phClr\"><a:tint val=\"95000\"/><a:satMod val=\"170000\"/></a:schemeClr></a:solidFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"93000\"/><a:satMod val=\"150000\"/><a:shade val=\"98000\"/><a:lumMod val=\"102000\"/></a:schemeClr></a:gs><a:gs pos=\"50000\"><a:schemeClr val=\"phClr\"><a:tint val=\"98000\"/><a:satMod val=\"130000\"/><a:shade val=\"90000\"/><a:lumMod val=\"103000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"63000\"/><a:satMod val=\"120000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"5400000\" scaled=\"0\"/></a:gradFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults><a:lnDef><a:spPr/><a:bodyPr/><a:lstStyle/><a:style><a:lnRef idx=\"2\"><a:schemeClr val=\"accent1\"/></a:lnRef><a:fillRef idx=\"0\"><a:schemeClr val=\"accent1\"/></a:fillRef><a:effectRef idx=\"1\"><a:schemeClr val=\"accent1\"/></a:effectRef><a:fontRef idx=\"minor\"><a:schemeClr val=\"tx1\"/></a:fontRef></a:style></a:lnDef></a:objectDefaults><a:extraClrSchemeLst/><a:extLst><a:ext uri=\"{05A4C25C-085E-4340-85A3-A5531E510DB2}\"><thm15:themeFamily xmlns:thm15=\"http://schemas.microsoft.com/office/thememl/2012/main\" name=\"Office Theme\" id=\"{2E142A2C-CD16-42D6-873A-C26D2A0506FA}\" vid=\"{1BDDFF52-6CD6-40A5-AB3C-68EB2F1E4D0A}\"/></a:ext></a:extLst></a:theme>", "cols": {"sum": "<cols><col min=\"1\" max=\"1\" width=\"1.19921875\" style=\"34\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"7.69921875\" style=\"34\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"32.59765625\" style=\"34\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"14.8984375\" style=\"34\" customWidth=\"1\"/><col min=\"5\" max=\"5\" width=\"15\" style=\"34\" customWidth=\"1\"/><col min=\"6\" max=\"6\" width=\"18.09765625\" style=\"35\" customWidth=\"1\" collapsed=\"1\"/><col min=\"7\" max=\"7\" width=\"10.5\" style=\"34\" customWidth=\"1\"/><col min=\"8\" max=\"8\" width=\"16.296875\" style=\"35\" customWidth=\"1\" collapsed=\"1\"/><col min=\"9\" max=\"9\" width=\"16.296875\" style=\"35\" customWidth=\"1\"/><col min=\"10\" max=\"13\" width=\"15\" style=\"36\" customWidth=\"1\"/><col min=\"14\" max=\"14\" width=\"101.3984375\" style=\"35\" customWidth=\"1\"/><col min=\"15\" max=\"15\" width=\"34.69921875\" style=\"34\" bestFit=\"1\" customWidth=\"1\"/><col min=\"16\" max=\"16\" width=\"97.19921875\" style=\"34\" customWidth=\"1\"/><col min=\"17\" max=\"17\" width=\"38.3984375\" style=\"35\" bestFit=\"1\" customWidth=\"1\"/><col min=\"18\" max=\"18\" width=\"19\" style=\"34\" customWidth=\"1\"/><col min=\"19\" max=\"16384\" width=\"9\" style=\"34\"/></cols>", "p1": "<cols><col min=\"1\" max=\"1\" width=\"33.296875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"11.09765625\" style=\"32\" bestFit=\"1\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"22.59765625\" style=\"32\" bestFit=\"1\" customWidth=\"1\"/></cols>", "p2": "<cols><col min=\"1\" max=\"1\" width=\"22.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"16.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"13.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"14.19921875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"5\" max=\"6\" width=\"13.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"7\" max=\"7\" width=\"16.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"8\" max=\"8\" width=\"14.8984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"9\" max=\"9\" width=\"10.5\" bestFit=\"1\" customWidth=\"1\"/><col min=\"10\" max=\"10\" width=\"11.19921875\" bestFit=\"1\" customWidth=\"1\"/><col min=\"11\" max=\"11\" width=\"9.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"12\" max=\"12\" width=\"12.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"13\" max=\"14\" width=\"9.3984375\" bestFit=\"1\" customWidth=\"1\"/><col min=\"15\" max=\"15\" width=\"16.59765625\" bestFit=\"1\" customWidth=\"1\"/><col min=\"16\" max=\"16\" width=\"12.59765625\" bestFit=\"1\" customWidth=\"1\"/></cols>", "p3": "<cols><col min=\"1\" max=\"1\" width=\"21\" bestFit=\"1\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"11.09765625\" style=\"32\" bestFit=\"1\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"22.59765625\" style=\"32\" bestFit=\"1\" customWidth=\"1\"/><col min=\"13\" max=\"13\" width=\"23.796875\" customWidth=\"1\"/></cols>", "raw": "<cols><col min=\"1\" max=\"2\" width=\"9\" style=\"1\"/><col min=\"3\" max=\"3\" width=\"9\" style=\"1\" customWidth=\"1\"/><col min=\"4\" max=\"10\" width=\"9\" style=\"1\"/><col min=\"11\" max=\"11\" width=\"19.19921875\" style=\"1\" customWidth=\"1\"/><col min=\"12\" max=\"12\" width=\"16.59765625\" style=\"1\" customWidth=\"1\"/><col min=\"13\" max=\"13\" width=\"20.69921875\" style=\"11\" customWidth=\"1\"/><col min=\"14\" max=\"14\" width=\"13.296875\" style=\"11\" bestFit=\"1\" customWidth=\"1\"/><col min=\"15\" max=\"15\" width=\"17.796875\" style=\"1\" customWidth=\"1\"/><col min=\"16\" max=\"19\" width=\"14.59765625\" style=\"12\" customWidth=\"1\"/><col min=\"20\" max=\"24\" width=\"9\" style=\"1\"/><col min=\"25\" max=\"25\" width=\"9.3984375\" style=\"1\" bestFit=\"1\" customWidth=\"1\"/><col min=\"26\" max=\"28\" width=\"9\" style=\"1\"/><col min=\"29\" max=\"29\" width=\"12.09765625\" style=\"1\" customWidth=\"1\"/><col min=\"30\" max=\"30\" width=\"12.8984375\" style=\"1\" bestFit=\"1\" customWidth=\"1\"/><col min=\"31\" max=\"16384\" width=\"9\" style=\"1\"/></cols>", "eos": "<cols><col min=\"12\" max=\"12\" width=\"45.69921875\" customWidth=\"1\"/></cols>"}};
 let _esFile = null, _esCur = null;
@@ -29534,7 +29050,7 @@ document.addEventListener("click", e=>{
     if(!confirm(`①~④ 전체 초기화할까요?\n올린 원본 파일 · 입력한 LOT · 화면 결과와 함께\n낙찰파일 기록 ${nH}개 · 분배 히스토리 ${nF}개 · 배차 요청 기록 ${nD}개를 모두 삭제합니다.\n되돌릴 수 없습니다.`)) return;
     ["ls","liq","es","eos","fds","fd","evs","evb","frs","kd","fi","disp"].forEach(k=>{ try{ fiResetCard(k); }catch(e){ console.error(e); } });
     try{ fiWipeAllHistory(); }catch(e){ console.error(e); }
-    if(typeof flash==="function") flash("전체 초기화 완료 ✓ (기록 포함)", "업로드 자료"); return;
+    try{ showNotice("전체 초기화 완료 ✓ (기록 포함)"); }catch(_){} return;   // build 446: 없는 flash() 대신 알림줄
   }
   if(k==="dispAll"){
     const n = (FI_DISPATCH_HISTORY||[]).length;
