@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 443 · 2026-12-04</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 444 · 2026-12-07</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22606,6 +22606,44 @@ function fiTruckRouteMergeGreedy(out, sameCat, cross){
     for(let i=out.length-1;i>=0;i--) if(out[i]._gone) out.splice(i,1);
   }
 }
+/* build 444 (사용자): 항상 같이 합적하는 상차지(FC) 묶음 + 카테고리. 같은 출고일 · 한도 안이면 하차지 · 오전/오후 · 시간이 달라도 한 차(오전/오후 다르면 → 오후, 하차지 다르면 동선 순서 1차/2차).
+   다른 FC끼리 짝을 먼저(시흥3 차 ↔ 고양3 차), 같은 하차지 · 같은 오전/오후 먼저. 더 넣으려면 여기 */
+const FI_FC_PAIRS = [{ fcs:["시흥3","고양3"], cat:/^XLGD$/i }];
+function fiTruckFcPairMerge(out){
+  const grp = t=>{ const cs = fiTruckCats(t); if(!(t.fcs||[]).length || !cs.length) return -1;
+    return FI_FC_PAIRS.findIndex(P=> t.fcs.every(f=> P.fcs.includes(String(f).trim())) && cs.every(c=> P.cat.test(c))); };
+  let changed = true;
+  while(changed){
+    changed = false;
+    const live = out.filter(t=> !t._gone && grp(t) >= 0).sort((a,b)=> b.plt-a.plt);
+    for(const t of live){
+      if(t._gone) continue;
+      let best = null, bs = -1;
+      live.forEach(u=>{
+        if(u===t || u._gone || u.date!==t.date || grp(u)!==grp(t) || !fiFits(t,u)) return;
+        const fu = (u.fcs||[]).join("|"), ft = (t.fcs||[]).join("|");
+        const sc = (fu!==ft ? 8 : 0) + (fiTruckDests(u).join("|")===fiTruckDests(t).join("|") ? 4 : 0) + (u.ampm===t.ampm ? 2 : 0);
+        if(sc > bs || (sc===bs && u.plt > best.plt)){ best = u; bs = sc; }
+      });
+      if(!best) continue;
+      const u = best;
+      if(u.ampm !== t.ampm){ [t,u].forEach(v=>{ if(v.ampm==="오전") v.items.forEach(x=>{ x.fromAm = true; }); });
+        t.ampmNote = [t.ampmNote, u.ampmNote, "오전/오후 → 오후"].filter(Boolean).join(" / "); t.ampm = "오후"; t.time = ""; }
+      else { if(String(u.time||"")!==String(t.time||"")) t.time = t.time || u.time; if(u.ampmNote) t.ampmNote = [t.ampmNote, u.ampmNote].filter(Boolean).join(" / "); }
+      u.items.forEach(x=> t.items.push(x)); t.plt += u.plt; u._gone = true;
+      t.fcs = [...new Set([...(t.fcs||[]), ...(u.fcs||[])])]; t.fc = t.fcs.join(" + ");
+      const ds = [...new Set([...fiTruckDests(t), ...fiTruckDests(u)].map(d=> String(d||"").trim().replace(/\(\d+차\)$/,"")))];
+      if(ds.length > 1){
+        const ord = fiRouteOrder(t.fcs, ds) || ds;
+        t.drops = ord; t.dest = ord.map((d,i)=> `${d}(${i+1}차)`).join(" → ");
+        t.routeNote = `${t.fc} → ` + ord.map((d,i)=> `${i+1}차 ${d} ${t.items.filter(x=> String(x.r.dest||"").trim()===d).reduce((s,x)=> s+x.plt,0)}PLT`).join(" → ") + " 묶음 하차";
+      } else { delete t.drops; t.dest = ds[0]; }
+      t.fcPairNote = `${t.fc} XLGD 고정 합적`;
+      changed = true;
+    }
+    for(let i=out.length-1;i>=0;i--) if(out[i]._gone) out.splice(i,1);
+  }
+}
 /* build 373 (사용자): 항상 같이 묶는 하차지. 같은 출고일 · 합 18PLT 이하면 상차 FC가 달라도, 오전/오후가 달라도(→ 오후) 한 차. 같은 카테고리 · 같은 오전/오후 먼저. */
 const FI_DEST_PAIRS = [["김해점","동김해점"],["제주점","제주서귀포점","서귀포점"]];   // build 374: 제주점 ↔ 서귀포점
 function fiTruckDestPairMerge(out){
@@ -22762,6 +22800,7 @@ function fiTruckPlan0(rows){
   });
   for(let i=out.length-1;i>=0;i--) if(out[i]._gone) out.splice(i,1);
   // build 369: 같은 출고일 · 오전/오후 · 시간 · 같은 상차 FC인데 하차지가 한 동선(예: 경산2 → 진천센터 1차 → 충주점 2차)이면 18PLT 안에서 한 차로 합적
+  fiTruckFcPairMerge(out);          // build 444 (사용자): 시흥3 ↔ 고양3 XLGD는 항상 합적(거리 30km 넘어도) — 동선 합적보다 먼저
   fiTruckRouteMerge(out, true);    // build 372: 1순위 같은 카테고리(하차지 달라도 동선이면)
   fiTruckRouteMerge(out, false);   // 2순위 다른 카테고리(같은 하차지 먼저) — 비고에 코멘트
   fiTruckRouteMerge(out, true, true);    // build 398: 3순위 같은 상차 FC 오전 · 오후 남은 차끼리 → 오후 한 차(같은 카테고리 먼저)
@@ -22792,7 +22831,7 @@ function fiTruckRows(trucks){
     const gnos = [...new Set((t.drops ? t.items.slice().sort((a,b)=> t.drops.indexOf(String(a.r.dest||"").trim()) - t.drops.indexOf(String(b.r.dest||"").trim())) : t.items).map(x=> fiTruckGno(x.r)).filter(Boolean))].join("\n");   // build 420: Group No 칸
     return { 차량:`${t.no}호차`, 입차CODE:icodes, GroupNo:gnos, 출고일: t.date ? `${t.date}(${fiDispWeekday(t.date)})` : "", 출고시간:`${t.ampm} ${t.time}`.replace(/\s+/g," ").trim(), 출고시간표: fiTruckAmPmLabel(t),
       상차지:t.fc, 도착지:t.dest||"(도착지 미정)", PLT:t.plt, 합적: t.items.length>1 ? `합적 ${t.items.length}건${(t.fcs||[]).length>1?` · 상차 ${t.fcs.length}곳`:""}${t.ampmNote?(t.ampmCross?" · 오전→오후 추천":" · 오전→오후"):""}${t.drops?` · 하차 ${t.drops.length}곳(동선)`:""}${fiTruckCats(t).length>1?" · 다른 카테고리":""}` : (t.items[0] && t.items[0].split ? "분할" : "단독"), 카테:cats,
-      비고: (fiTruckUnloadNote(t) || ("Group No " + Array.from(codes).map(([c,n])=> many ? `${c} (${n}PLT)` : c).join(" / "))) + warn + (t.ampmNote ? ` ※ ${t.ampmNote}` : "") + (fiTruckRouteWarn(t) ? `\n※ ${fiTruckRouteWarn(t)}` : "") + (fiTruckCap(t) < FI_TRUCK_MAX ? `\n※ ${(t.drops||[t.dest]).filter(d=> fiDestCap(d) < FI_TRUCK_MAX).join("·")} 11톤 입차 불가 — 작은 차(최대 ${fiTruckCap(t)}PLT)` : "") };   // build 409   // build 403: 어색한 동선 코멘트   // build 376   // build 375: 동선 문구 뺌(도착지 칸에 1차/2차)
+      비고: (fiTruckUnloadNote(t) || ("Group No " + Array.from(codes).map(([c,n])=> many ? `${c} (${n}PLT)` : c).join(" / "))) + warn + (t.ampmNote ? ` ※ ${t.ampmNote}` : "") + (t.fcPairNote ? ` ※ ${t.fcPairNote}` : "") + (fiTruckRouteWarn(t) ? `\n※ ${fiTruckRouteWarn(t)}` : "") + (fiTruckCap(t) < FI_TRUCK_MAX ? `\n※ ${(t.drops||[t.dest]).filter(d=> fiDestCap(d) < FI_TRUCK_MAX).join("·")} 11톤 입차 불가 — 작은 차(최대 ${fiTruckCap(t)}PLT)` : "") };   // build 409   // build 403: 어색한 동선 코멘트   // build 376   // build 375: 동선 문구 뺌(도착지 칸에 1차/2차)
   });
 }
 const FI_TRUCK_HDR = ["차량","출고일","출고시간","상차지(FC)","입차CODE","Group No","도착지","PLT","합적","카테.","비고 (Group Number)"];
