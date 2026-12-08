@@ -13322,7 +13322,7 @@ function goalsRender01(ctx){
     ${goalsForecastCardHtml(ctx)}
     <div id="goalsIncBox">${goalsIncBoxHtml(ctx)}</div>
     ${donutHtml}
-    <details class="g-store-more" style="margin-top:14px"><summary>매장별 월별 목표 달성률 추이 (펼치기)</summary>${(()=>{ try{ return goalsRender07(ctx); }catch(e){ return ""; } })()}</details>`;   // build 270: 옛 03 전 매장 진단에서 옮김(달성률은 01에 한 곳)
+    <details class="g-store-more" style="margin-top:14px"><summary>매장별 월별 목표 달성률 추이</summary>${(()=>{ try{ return goalsRender07(ctx); }catch(e){ return ""; } })()}</details>`;   // build 270: 옛 03 전 매장 진단에서 옮김(달성률은 01에 한 곳)
 }
 
 /* ---------------- 02_매장별목표달성현황 (goalsRender02는 호출되지 않는 죽은 코드 — build 50 주석 참고) ---------------- */
@@ -14222,6 +14222,14 @@ function kkLazyDet(attrs, summary, body){
 document.addEventListener("toggle", e=>{ const d = e.target; if(!d || d.tagName!=="DETAILS" || !d.open || !d.dataset.lazy) return;
   const h = _kkLazy[d.dataset.lazy]; delete _kkLazy[d.dataset.lazy]; d.removeAttribute("data-lazy");
   const ph = d.querySelector(":scope > .kk-lazy-ph"); if(ph && h!=null) ph.outerHTML = h; }, true);
+/* build 449/450: 접혀 있던 카드(펼치기)를 페이지 열 때마다 펼쳐서 보여 줌. 접은 것은 기억하지 않음. */
+(function(){
+  const SEL = "details.g-store-more, details.da-details, details.fi-ref, details.agg-card.px-src";
+  function scan(){ document.querySelectorAll(SEL).forEach(d=>{ if(d.dataset.kkAuto) return; d.dataset.kkAuto = "1"; if(!d.open) d.open = true; }); }
+  let pend = false; const q = ()=>{ if(pend) return; pend = true; requestAnimationFrame(()=>{ pend = false; scan(); }); };
+  const start = ()=>{ try{ localStorage.removeItem("kk_card_fold_v1"); }catch(_){} scan(); new MutationObserver(q).observe(document.body, {childList:true, subtree:true}); };
+  if(document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();
 function goalsRender10Body(ctx){
   const won = v => Math.round(v).toLocaleString();
   
@@ -14408,7 +14416,7 @@ function goalsRender10Body(ctx){
       ${_outSum>0?`<tr><td>계획 외 <span class="pq-sub">참고</span></td><td class="n">-</td><td class="n">${fmt1(_outSum)}</td><td class="n">-</td><td></td><td></td><td class="chips" style="color:var(--muted2)">${escHtml(_outE.map(([c,v])=>c+' '+Math.round(v)).join(' · '))} — 목표 없음 · 달성률 미반영</td></tr>`:""}</tfoot>
     </table></div>${srcNote}` : "";
   const pltQtyTable = D.rows.length ? `
-    ${kkLazyDet('class="g-store-more g-more-hi" style="margin-top:14px"', '<summary>매장 × 카테고리 상세표 — 목표 · 매장재고 · 이번달 공급 · 달성 (펼치기)</summary>', `
+    ${kkLazyDet('class="g-store-more g-more-hi" style="margin-top:14px"', '<summary>매장 × 카테고리 상세표 — 목표 · 매장재고 · 이번달 공급 · 달성</summary>', `
     <div class="g-tbl-title" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <span>매장별 × 카테고리별 공급 PLT — 목표(공급계획) 대비 ${ctx.mLbl(pm)} 실제 공급</span>
     </div>
@@ -15759,7 +15767,7 @@ function goalsRender11Body(ctx){
     <div class="g11-row g11-row-a">${stockBlock}${stockTrendBlock}</div>
     <div class="g11-row g11-row-b">${dailyBlock}${hourBlock}</div>`;
   // build 270: 순서 = 머리 · KPI 한 줄 · 솔루션 · 카테고리 한 표 · 월별 추이(카테고리별 월별은 접음) · 재고·일별·시간대 · 메모
-  const catMonthly = (pltCatTbl||salesCatTbl) ? `<details class="g-store-more" style="margin-top:8px"><summary>카테고리별 월별 — 공급 PLT · 매출 (펼치기)</summary>${pltCatTbl}${salesCatTbl}</details>` : "";
+  const catMonthly = (pltCatTbl||salesCatTbl) ? `<details class="g-store-more" style="margin-top:8px"><summary>카테고리별 월별 — 공급 PLT · 매출</summary>${pltCatTbl}${salesCatTbl}</details>` : "";
   return wrapLayout(head + trustBlock + kpis + trustLimit + solBlock + catTbl + compare + trend + catMonthly + opsBlock + notes);   // build 327: 신뢰도 먼저 · 매출 KPI 바로 아래 해석 한계
 }
 // 06 매장 분석: 매장/모드/달 버튼(이벤트 위임) · 위 "매장 선택" 줄이 바뀌면 이 탭만 다시 그림
