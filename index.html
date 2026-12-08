@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 454 · 2026-12-08</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 455 · 2026-12-08</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21685,10 +21685,13 @@ function fiComboRender(){
 }
 // build 232: 출고요청서 시트 제목(B1) 수식 — "출고요청서 · 2026-10-23(금) 출고 — 오전 11건·99PLT / 오후 4건·7PLT · T/T 106 PLT"
 //   날짜는 첫 행 출고일시(없으면 시트 출고일), 오전/오후는 출고일시에 "오전"/"오후"가 들어간 행(“오전 11시”도 오전), 범위 4~500행
+/* build 455 (사용자): 배차요청서 엑셀에 출고건을 추가하면 고정 범위($J$4:$J$6) 밖이라 "확인" · PLT 차이 → 위 표 범위 끝을
+   아래 배차표 머리글(출고시간)을 찾아 제목 위까지로(MATCH). 위 표 끝에 행을 넣어도 범위가 자동으로 늘어남. 아래 배차표 합계도 넉넉하게(3000행). */
+function FI_UP_END(fb){ return `IFERROR(MATCH("출고시간",$C$2:$C$3000,0)-1,${fb})`; }   // 아래 배차표 머리글 "출고시간"(C열, 값만 있는 열) 찾기 → C2부터라 결과-1 = 배차요청서 제목 바로 위 줄. B열(제목 수식)로 찾으면 순환 참조(Err:522)
 function fiComboTitleCell(COLS, g, endRow){
   const colL = k=>{ const i = COLS.keys.indexOf(k); let n = 2 + i, s = ""; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
   const P = colL("PLT"), D = colL("출고일시");
-  const R = c=> `$${c}$4:$${c}$${endRow||500}`;   // build 365: 아래 배차요청 표는 빼고 셈
+  const R = c=> `$${c}$4:INDEX($${c}:$${c},${FI_UP_END(endRow||500)})`;   // build 455: 위 표 끝 = 아래 배차요청서 제목 바로 위(행 추가해도 범위 따라감) · build 365: 아래 배차요청 표는 빼고 셈
   const part = l=> `"${l} "&COUNTIFS(${R(D)},"*${l}*")&"건·"&SUMIFS(${R(P)},${R(D)},"*${l}*")&"PLT"`;
   const fallback = String(fiComboDateLabel(g.date)).replace(/"/g,'""');
   const formula = `"출고요청서 · "&IFERROR(LEFT(${D}4,10)&"("&MID("일월화수목금토",WEEKDAY(DATEVALUE(LEFT(${D}4,10))),1)&")","${fallback}")` +
@@ -22391,7 +22394,9 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
   const upRowOf = new Map(), upNth = new Map();
   if(upRef){ const seen = {}; Array.from(upRef.entries()).sort((a,b)=> a[1]-b[1]).forEach(([rw,rn])=>{ if(upRowOf.has(rn)) return; upRowOf.set(rn, rw); const k = upKey(rw); seen[k] = (seen[k]||0) + 1; upNth.set(rn, seen[k]); }); }
   // build 427: 위 표를 줄 번호(=I6)로 가리키면 엑셀에서 위 표 행을 넣거나 지우거나 붙여넣을 때 #REF! → 입차CODE + Group Number로 찾기(절대 범위). 못 찾으면 "확인"
-  const U1 = 4, U2 = Math.max(U1, r0 - 1), UR = k=> { const c = UL(k); return c ? `$${c}$${U1}:$${c}$${U2}` : null; };
+  const U1 = 4, U2 = Math.max(U1, r0 - 1), UR = k=> { const c = UL(k); return c ? `$${c}$${U1}:INDEX($${c}:$${c},${FI_UP_END(U2)})` : null; };   // build 455: 위 표 끝 = 배차요청서 제목 위(행 추가해도 따라감)
+  const URw = k=> { const c = UL(k); return c ? `$${c}$${U1}:INDEX($${c}:$${c},ROW()-1)` : null; };   // build 455: 경고 칸(B열, 제목 바로 위) — MATCH(B열) 쓰면 순환 참조 → 자기 줄 위까지
+  const BOT = 3000;   // build 455: 아래 배차표 합계 · 대수는 넉넉한 범위(차 줄 추가해도 셈)
   const q = t=> String(t).replace(/"/g,'""').replace(/\n/g,'"&CHAR(10)&"');
   const fx = (formula, result)=> ({ formula, result: result==null ? "" : result });
   const H = ["차량","출고시간","상차지(FC)","입차CODE","도착지","Group Number","PLT","차량 합계","합적","카테.","비고 ※ Group No별 구분 하차"];   // build 380: 사용자 양식
@@ -22457,10 +22462,10 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
       if(r - top === 1 && !(ws.getRow(top).height > 30) && (String(o.합적||"").length > 7 || String(o.출고시간||"").length > 10)) ws.getRow(top).height = 30;
     }
   });
-  { const pc = fiColL(C0+6), hd = tRow+2; t0.value = fx(`"${q(t0txt.split(" — ")[0])} — 총 ${T.length}대 · "&SUM(${pc}${hd}:${pc}${r-1})&"PLT  ${q(t0txt.split("PLT  ")[1]||"")}"`, t0txt); }   // build 394: 총 PLT = 아래 PLT 칸 합
+  { const pc = fiColL(C0+6), hd = tRow+2; t0.value = fx(`"${q(t0txt.split(" — ")[0])} — 총 "&COUNTIF($${fiColL(C0)}$${hd}:$${fiColL(C0)}$${BOT},"*호차")&"대 · "&SUM(${pc}${hd}:${pc}${BOT})&"PLT  ${q(t0txt.split("PLT  ")[1]||"")}"`, t0txt); }   // build 394: 총 PLT = 아래 PLT 칸 합
   if(upRef && UR("입차CODE") && UR("PLT")){   // build 427: 위 표에 나중에 넣은 건 · PLT가 아래 배차표와 다르면 제목 위 줄에 빨간 경고(엑셀은 합적을 다시 못 함 → 사이트에서 다시 받기)
-    const pc = fiColL(C0+6), hd = tRow+2, ec = fiColL(C0+3), uc = UR("입차CODE"), up_ = UR("PLT");
-    const miss = `SUMPRODUCT((${uc}<>"")*(COUNTIF($${ec}$${hd}:$${ec}$${r-1},${uc})=0))`, dif = `SUM(${up_})-SUM(${pc}${hd}:${pc}${r-1})`;
+    const pc = fiColL(C0+6), hd = tRow+2, ec = fiColL(C0+3), uc = URw("입차CODE"), up_ = URw("PLT");   // build 455: 위 표 범위 자동 · 아래 BOT행까지
+    const miss = `SUMPRODUCT((${uc}<>"")*(COUNTIF($${ec}$${hd}:$${ec}$${BOT},${uc})=0))`, dif = `SUM(${up_})-SUM(${pc}${hd}:${pc}${BOT})`;
     const w = ws.getCell(tRow - 1, C0);
     w.value = fx(`IF(OR(${miss}>0,${dif}<>0),"⚠ 위 출고요청서와 아래 배차표가 다름 — 배차표에 없는 건 "&${miss}&"건 · PLT 차이 "&${dif}&" → 사이트에서 이 날짜 엑셀 다시 받기(합적 · 차 배정은 사이트에서 계산)","")`, "");
     w.font = F(11, true, "FFC00000");
