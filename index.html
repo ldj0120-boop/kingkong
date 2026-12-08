@@ -5941,9 +5941,9 @@ function renderSalesMonthlyCore(){
       return { m, days:snaps.length, first:snaps[0]?snaps[0].date:'', last:snaps[snaps.length-1]?snaps[snaps.length-1].date:'', cumSuspect };
     });
     const anySuspect = rows.some(r=>r.cumSuspect);
-    diag = `<div style="padding:14px 4px 4px;font-size:13px;color:var(--muted2);">
+    if(anySuspect) diag = `<div style="padding:14px 4px 4px;font-size:13px;color:var(--muted2);">
       <b style="color:var(--pale);">청구금액 업로드 진단</b> (월 총액이 이상하면 여기부터 확인)<br>` +
-      rows.map(r=>`· ${r.m}: ${r.days}일 업로드 (${r.first}~${r.last})${r.cumSuspect?' <span style="color:var(--red);">⚠ 특정 하루가 그 달의 60% 이상 — 일자별 파일이 아니라 "월누적본"일 가능성(더하면 과다집계)</span>':''}`).join("<br>") +
+      rows.filter(r=>r.cumSuspect).map(r=>`· ${r.m}: ${r.days}일 업로드 (${r.first}~${r.last})${r.cumSuspect?' <span style="color:var(--red);">⚠ 특정 하루가 그 달의 60% 이상 — 일자별 파일이 아니라 "월누적본"일 가능성(더하면 과다집계)</span>':''}`).join("<br>") +
       (anySuspect?`<br><span style="color:var(--red);">→ 누적본이 섞였으면, 그 달은 마지막 날짜 1개만 올리거나 알려주세요. 하루치/누적본 처리 방식을 바꿔드립니다.</span>`:'') +
       `</div>`;
   }
