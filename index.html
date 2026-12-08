@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 452 · 2026-12-08</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 454 · 2026-12-08</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11822,6 +11822,7 @@ function askParseSlots(text, prev){
   // 나눠 보기
   if(/피크|붐비는\s*시간|몰리는\s*시간/.test(t)) S.by = "hour"; else if(/매장별|점포별|지점별|(?<![가-힣])점별/.test(t)) S.by = "store"; else if(/카테고리별|분류별|품목별|카테별|상품별|제품별/.test(t)) S.by = "cat"; else if(/시간대별|시간별/.test(t)) S.by = "hour";   // build 362: '점별 매출 피크시간' = 시간대별(점별은 매장별)
   else if(/요일별/.test(t)) S.by = "wd"; else if(/일별|날짜별|일자별|하루별/.test(t)) S.by = "day"; else if(/월별|달별/.test(t)) S.by = "month";
+  if(!S.by && !(S.stores && S.stores.length) && !S.allStores && /(?<!(?:전|모든|전체)\s*)(?<![가-힣])매장(?![가-힣])/.test(t)) S.by = "store";   // build 453: 맨 '매장'(전 매장 · 매장재고 아님) = 매장별
   if(/추이|흐름|변화|트렌드|추세|동향|그래프|차트|변동/.test(t)) S.trend = true;   // build 334: 차트   // build 283
   if(S.cat==="킹고프리" && (/상세|내역|명세/.test(t) || (/매장별|점포별/.test(t) && /일별|날짜별|일자별|하루별/.test(t)))) S.by = "storeDay";   // build 318: P261111-01 킹고프리 상세 · 매장별+일별 → 매장 × 날짜
   // 오타 지표(한 글자 차이) — 지표를 못 찾았을 때만
@@ -11856,7 +11857,7 @@ var ASK_LEARN = (()=>{ try{ return JSON.parse(localStorage.getItem("kk_ask_learn
 //   이상/이하/초과/미만 = 기준 숫자 거르기 · 만원 = 금액 단위 · 결제건 = 결제 건수 · 비중 = 전체에서 차지하는 % · 까먹은돈 = 손실 합계(항목별)
 const ASK_LEARN_RULED = new Set(["이상","이하","초과","미만","만원","결제건","결제건수","비중","까먹은돈"]);
 const ASK_LEARNABLE = ["metric","by","cat","stores","top","order","cmpPrev","wd","hours","allStores"];
-const ASK_KNOWN_RE = /개월|주간|일간|동안|기간|날짜|이번|지난|저번|최근|올해|금년|누적|연간|오늘|어제|주말|평일|요일|분기|반기|작년|전년|부터|까지|이후|추이|흐름|변화|트렌드|추세|동향|그래프|차트|변동|비교|대비|년간|틀간|현황|종합|총합|집계|기준|내역|말고|아니고|월말|예상|전망|예측|물류|운송비|운임|배송비|청구비용|이상|이하|초과|미만|만원|결제|비중|점유율|구성비|까먹|손실|배차|배송|쿠팡|내부물류|상위|하위|가장|제일|베스트|워스트|꼴찌|매주|매일|오전|오후|매장별|점포별|카테고리별|분류별|품목별|시간대별|시간별|요일별|일별|날짜별|일자별|월별|달별|전체|전사|모든|알려|보여|해줘|주세요|얼마|객단|최저|최소|최고|최대|꼴등|부진|피크|붐비|몰리|점별|지점별|비용|카고|차량|윙바디|탑차|이후|이전/;   // build 362
+const ASK_KNOWN_RE = /개월|주간|일간|동안|기간|날짜|이번|지난|저번|최근|올해|금년|누적|연간|오늘|어제|주말|평일|요일|분기|반기|작년|전년|부터|까지|이후|추이|흐름|변화|트렌드|추세|동향|그래프|차트|변동|비교|대비|년간|틀간|현황|종합|총합|집계|기준|내역|말고|아니고|월말|예상|전망|예측|물류|운송비|운임|배송비|청구비용|이상|이하|초과|미만|만원|결제|비중|점유율|구성비|까먹|손실|배차|배송|쿠팡|내부물류|상위|하위|가장|제일|베스트|워스트|꼴찌|매주|매일|오전|오후|매장별|점포별|카테고리별|분류별|품목별|시간대별|시간별|요일별|일별|날짜별|일자별|월별|달별|전체|전사|모든|알려|보여|해줘|주세요|얼마|객단|최저|최소|최고|최대|꼴등|부진|피크|붐비|몰리|점별|지점별|비용|카고|차량|윙바디|탑차|이후|이전|리뷰|상황|검토|점검|살펴|뭔가|뭐가|되는건|되는게/;   // build 362   // build 453: 분석 · 질문 말(리뷰 · 상황 · 뭔가)이 상품 검색으로 가지 않게
 function askStripParticle(w){ const m = w.match(/^(.{2,}?)(에서는|에서|으로|은|는|이|가|을|를|의|에|도|만|로|랑|과|와|좀|요)$/); return m ? m[1] : w; }
 function askKnownWord(w){
   if(ASK_STOP.has(w) || ASK_KNOWN_RE.test(w)) return true;
@@ -12350,9 +12351,73 @@ async function kgDetXlsx(a){
   const ds = [...new Set(R.rows.map(r=> r[0]))].sort(), ss = [...new Set(R.rows.map(r=> r[1]))];
   XLSX.writeFile(wb, `킹고프리_영수증_${ss.length===1?ss[0]:"매장"+ss.length}_${ds[0].replace(/-/g,"")}${ds.length>1?"-"+ds[ds.length-1].replace(/-/g,""):""}.xlsx`);
 }
+// build 453: 킹고프리 카테고리별 — 영수증 상품정보는 '대표 상품 외 n건'뿐 → 대표 상품의 대분류로 주문 전체를 나눔(어림)
+//   ① 매출 구성(SALES_MIX) 상위 상품 이름과 같거나 앞 12글자가 같은 상품의 대분류 ② 이름 규칙(KG_CAT_RULES) ③ 못 찾음
+const KG_CAT_RULES = [
+  ["출산/유아", /유아|아기|카시트|아이소픽스|유모차/],
+  ["반려/애완용품", /스크래쳐|애견|반려|고양이|강아지|펫(?![트])/],
+  ["패션잡화", /나이키|아디다스|뉴발란스|운동화|구두|신발(?!장)|백팩|가방|토트|보스턴백|크로스백|지갑|선글라스|손목시계|시계|캐리어|레디백|벨트/],
+  ["뷰티", /EDP|EDT|향수|퍼퓸|파퓨메|오드|세럼|앰플|크림|로션|화장품|그린티\s*\d+ml|홈쎄라|사봉/i],
+  ["패션의류", /티셔츠|패딩|자켓|재킷|트러커|청바지|바지|셔츠|트레이닝|니트|코트|후드|맨투맨/],
+  ["완구/취미", /레고|퍼즐|장난감|피규어|보드게임|프라모델/],
+  ["도서/음반", /전\s*\d+\s*권|\d+\s*권|도서|만화|LP|앨범/],
+  ["문구/사무용품", /만년필|볼펜|학용품|문구|라벨/],
+  ["스포츠/레저용품", /킥보드|자전거|스쿠터|낚시|캠핑|골프|등산|텐트|예초기|제초기/],
+  ["자동차용품", /카플레이|차량용|블랙박스|타이어/],
+  ["주방용품", /프라이팬|볶음팬|팬\s*\d+cm|냄비|편수|양수|나이프|칼|도마|식기|그릇|접시|텀블러|밀폐|제기|수저|주전자/],
+  ["가구/홈인테리어", /소파|의자|식탁|서랍장|선반|진열장|신발장|수납|바구니|액자|이불|장스탠드|테이블|매트리스|침대|금고|커튼|러그/],
+  ["가전디지털", /헤드폰|헤드셋|이어폰|버즈|스피커|사운드바|갤럭시|아이폰|아이패드|맥북|노트북|모니터|TV|티비|청소기|면도기|에어프라이어|SSD|외장하드|하드|메모리|키보드|마우스|게이밍|게임패드|카메라|캠|렌즈|플레이스테이션|PS5|닌텐도|스위치|에어컨|가습기|제습기|온풍기|히터|드라이기|블렌더|믹서|건조기|세탁기|냉장고|전자레인지|오븐|커피|스마트워치|워치|태블릿|PC|데스크톱|허브|충전기|배터리|램프|무드등|공기청정기|선풍기|전동|블루투스|그라인더|음식물처리기|앰프|플레이어|마사지기|쿠커|계란찜기|인스탁스|탐지기|쿨러/i]
+];
+let KG_CAT_IDX = null;
+function kgCatIndex(){
+  const n = Object.keys(SALES_MIX||{}).length;
+  if(KG_CAT_IDX && KG_CAT_IDX.n===n) return KG_CAT_IDX;
+  const m = new Map(); Object.keys(SALES_MIX||{}).forEach(d=> ((SALES_MIX[d]||{}).p||[]).forEach(x=>{ if(x && x[0] && x[1]) m.set(String(x[0]).replace(/\s+/g,""), String(x[1]).split(/\s*[>》]\s*/)[0].trim()); }));
+  const keys = [...m.keys()], pre = new Map(); keys.forEach(k=>{ const p = k.slice(0,12); if(!pre.has(p)) pre.set(p, m.get(k)); });
+  return (KG_CAT_IDX = { n, m, pre, memo:new Map() });
+}
+function kgCatKey(info){ return String(info==null?"":info).replace(/^\s*\[+/,"").replace(/\]?\s*외\s*\d+\s*건\s*$/,"").replace(/\]\s*$/,"").replace(/\s+/g,"").replace(/\?/g,""); }
+function kgCatOf(info){   // → [대분류, 근거 "name"|"rule"|"none"]
+  const I = kgCatIndex(), k = kgCatKey(info); if(I.memo.has(k)) return I.memo.get(k);
+  let r = null; const c = I.m.get(k) || (k.length >= 12 ? I.pre.get(k.slice(0,12)) : null);
+  if(c) r = [c, "name"];
+  else { const t = k.replace(/^★_?/,""); const f = KG_CAT_RULES.find(([, re])=> re.test(t)); r = f ? [f[0], "rule"] : ["분류 못 찾음", "none"]; }
+  I.memo.set(k, r); return r;
+}
+function askKgCatRun(q, res){
+  const won = v=> Math.round(v||0).toLocaleString();
+  const bill = new Map((STORE_SALES_HISTORY||[]).map(h=>[h.date, h])), catH = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])), out = {}, src = { name:0, rule:0, none:0 };
+  let aT = 0, nT = 0, noDet = 0, days = 0; const last = askLastDataDate();
+  const add = (k, a, n)=>{ const o = out[k] || (out[k] = { v:0, c:0 }); o.v += a; o.c += n; aT += a; nT += n; };
+  askDates(q).forEach(d=>{
+    if(d > last) return; const K = kgDay(d, bill.get(d) || null, catH.get(d) || null); if(K.st!=="ok") return; days++;
+    Object.keys(K.rows).forEach(s=>{ if(!askInStores(q, s)) return; const dayAmt = +K.rows[s][0]||0, k = kgOfDate(d), v = k && k[s];
+      const L = (v && Array.isArray(v[3]) && v[3].length) ? v[3] : kgDetSeed(d, s);
+      if(!L){ if(dayAmt){ add("상세 없음", dayAmt, +K.rows[s][1]||0); noDet += dayAmt; } return; }
+      let sum = 0; L.forEach(x=>{ const a = +x[3]||0, C = kgCatOf(x[1]); sum += a; src[C[1]] += a; add(C[0], a, 1); });
+      if(Math.abs(dayAmt - sum) > 1){ add("상세와 차이", dayAmt - sum, 0); }
+    });
+  });
+  const rows = Object.keys(out).map(k=>({ k, v: q.metric==="count" ? out[k].c : q.metric==="avgTicket" ? (out[k].c>0 ? out[k].v/out[k].c : null) : out[k].v,
+    sub: q.metric==="count" ? `${won(out[k].v)}원` : q.metric==="avgTicket" ? `${won(out[k].v)}원 ÷ 주문 ${out[k].c}건` : `주문 ${out[k].c}건` }));
+  res.unit = q.metric==="count" ? "건" : "원";
+  res.total = q.metric==="count" ? nT : q.metric==="avgTicket" ? (nT>0 ? aT/nT : null) : aT;
+  if(q.metric!=="avgTicket"){ const t = rows.reduce((a,r)=> a + (r.v||0), 0); rows.forEach(r=> r.share = t>0 && r.v!=null ? r.v/t*100 : null); }
+  const tail = k=> k==="분류 못 찾음" || k==="상세 없음" || k==="상세와 차이";
+  rows.sort((a,b)=> (tail(a.k)-tail(b.k)) || (b.v||0)-(a.v||0)); res.rows = rows;
+  const per = q.dates ? q.dates.map(d=>d.slice(5)).join("·") : q.from===q.to ? q.from : `${q.from}~${q.to}`;
+  res.title = `${q.stores ? q.stores.join("·") : "전 매장"} · ${per} · 킹고프리(온라인) 카테고리별 ${q.metric==="count" ? "주문 건수" : q.metric==="avgTicket" ? "주문당 금액" : "매출"}`;
+  res.totalSub = `주문 ${nT}건 · 자료 있는 날 ${days}일`;
+  const S = src.name + src.rule + src.none, pc = v=> S>0 ? Math.round(v/S*100) : 0;
+  res.basis = ["킹고프리 영수증 상품정보는 '대표 상품 외 n건'까지만 있어, 대표 상품의 대분류로 주문 전체를 나눔(어림)", `분류 근거: 상품 이름으로 찾음 ${pc(src.name)}% · 이름 규칙 ${pc(src.rule)}% · 못 찾음 ${pc(src.none)}%`];
+  q.notes.push("킹고프리는 대표 상품 이름으로 카테고리를 나눴습니다(같은 주문의 다른 상품도 같은 분류로 셈)");
+  if(noDet) q.notes.push(`영수증 상세가 없는 매장·날짜 ${won(noDet)}원은 '상세 없음'`);
+  res.jump = "sales:kgSumCard";
+  return res;
+}
 function askKgRun(q, res){
   const won = v=> Math.round(v||0).toLocaleString();
-  if(q.by==="cat"){ q.by = "storeDay"; q.notes.push("킹고프리는 상품 정보가 '외 n건'뿐이라 카테고리로 못 나눕니다 — 매장 × 날짜로 보여 드립니다"); }
+  if(q.by==="cat") return askKgCatRun(q, res);   // build 453: 대표 상품 이름 → 대분류(가전디지털 · 주방용품 · 생활용품 …)
   if(!["store","day","month","wd","storeDay","none"].includes(q.by)) q.by = "store";
   const by = q.by, bill = new Map((STORE_SALES_HISTORY||[]).map(h=>[h.date, h])), cat = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])), out = {}, miss = { zero:[], none:[], nobill:[] };
   let days = 0, aT = 0, nT = 0, pT = 0;
@@ -12898,7 +12963,7 @@ async function askMatXlsx(){
    · 기준 2개(매장 · 월 · 카테고리 · 요일 · 시간대)를 말하면 이 표. 열 = 시간 쪽(월 > 요일 > 시간대), 행 = 나머지.
    · 칸 값 = 기존 askRun을 '열 값으로 거른 조건 + 행 기준으로 나눠 보기'로 돌린 값 → 지표마다 기존 계산과 같은 숫자.
    · 월 열 + 증감/대비/전월 → 전월比. 합계 지표(매출 · 건수 · PLT …)는 하루 평균으로 비교(진행 중인 달 보정). 비율 지표(%)는 %p. */
-const ASK_PIV_DIMS = [ ["store",/매장\s*별|점포\s*별|지점\s*별|점별|매장마다|매장\s*[x×]/], ["month",/월\s*별|달\s*별|매월|월마다|달마다/], ["cat",/카테고리\s*별|분류\s*별|품목\s*별|카테\s*별|카테고리마다/],
+const ASK_PIV_DIMS = [ ["store",/매장\s*별|점포\s*별|지점\s*별|점별|매장마다|매장\s*[x×]|(?<!(?:전|모든|전체|각)\s*)(?<![가-힣])매장(?![가-힣])/], ["month",/월\s*별|달\s*별|매월|월마다|달마다/], ["cat",/카테고리\s*별|분류\s*별|품목\s*별|카테\s*별|카테고리마다/],
   ["wd",/요일\s*별|요일마다/], ["hour",/시간대\s*별|시간\s*별|시간대마다/] ];
 const ASK_PIV_LABEL = { store:"매장", month:"월", cat:"카테고리", wd:"요일", hour:"시간대" };
 let ASK_PIV = null;
