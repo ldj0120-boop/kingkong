@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 449 · 2026-12-08</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 451 · 2026-12-08</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2352,14 +2352,21 @@
 
     <div class="agg-card trend-card">
       <div class="p-hd">
-        <span class="store-name">공급 · 재고</span>
+        <span class="store-name">공급 · 재고</span><span class="meta" style="margin-left:6px">달은 맨 위 <b>기준월</b> 하나로 — 아래 표 모두 같은 달</span>
         <span class="meta" id="trendMeta" title="이번주/이번달 공급량 · 전월 동기간 대비">ⓘ</span>
       </div>
-      <div style="padding:10px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div style="padding:10px 18px 0;display:none;align-items:center;gap:10px;flex-wrap:wrap;">
         <label for="shipScopeSelect3" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">출고 월</label>
         <select id="shipScopeSelect3" style="max-width:200px;"></select>
       </div>
       <div id="trendBody"></div>
+      <!-- build 451: 재고·공급 자료 일원화 — 흩어져 있던 표 4개를 한 곳에서 골라 보기(한 번에 하나) -->
+      <div class="kk-sg" id="sgBar" role="tablist" style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px 14px;border-top:1px solid var(--line);margin-top:10px">
+        <button type="button" class="act" data-sg="sxBox" title="월 목표 → 센터 출고 → 매장 입고 → 해체 → 지금 재고 · 소진 예상 · 매출">매장별 공급 · 재고</button>
+        <button type="button" class="act" data-sg="g10Box" title="카테고리별 공급계획 대비 · 부족 매장 · 월별 추이 · 기대매출">카테고리 공급계획</button>
+        <button type="button" class="act" data-sg="csBox" title="센터 × 카테고리 PLT (LOT재고현황)">센터 재고</button>
+        <button type="button" class="act" data-sg="pxSrcBox" title="매장별 재고 현황 · 매장별 카테고리별 공급 PLT 원본 (출처별 · 본사/센터 비교)">원본 표</button>
+      </div>
     </div>
 
 
@@ -2378,14 +2385,14 @@
     <!-- build 150: "매장별 이번달 출고 현황(카테고리별)"과 "매장별 최종 출고완료 카테고리별 공급 PLT"는 출고예정 입력이
          없어진 뒤(2026-09-23) 같은 값을 두 번 보여주던 표였다 → 한 카드로 합침. 옛 표(#shipAggTable)는 다른 코드가
          참조하므로 숨겨진 채로 남겨 둔다. -->
-      <div class="agg-card">
+      <div class="agg-card" id="g10Box">
         <div class="p-hd">
           <span class="store-name">공급계획(PLT) 진단 — 출고 배정 도우미 · 월별 추이 · 기대매출</span>
           <span class="meta" id="goals10Meta"></span>
         </div>
         <div class="agg-scroll" id="goals10Wrap"></div>
       </div>
-    <details class="agg-card px-src"><summary>원본 표 보기 — 매장별 재고 현황 · 매장별 카테고리별 공급 PLT (출처별 상세 · 본사/센터 비교)</summary>
+    <details class="agg-card px-src" id="pxSrcBox" open><summary>원본 표 보기 — 매장별 재고 현황 · 매장별 카테고리별 공급 PLT (출처별 상세 · 본사/센터 비교)</summary>
     <div class="agg-card">
       <div class="p-hd"><span class="store-name">매장별 재고 현황</span></div>
       <div class="agg-scroll"><table id="stockAggTable"></table></div>
@@ -2396,8 +2403,8 @@
         <span class="meta" id="shipAggMeta"></span>
       </div>
       <div style="padding:10px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <label for="shipScopeSelect2" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">출고 월</label>
-        <select id="shipScopeSelect2" style="max-width:200px;"></select>
+        <label for="shipScopeSelect2" style="display:none;font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">출고 월</label>
+        <select id="shipScopeSelect2" style="max-width:200px;display:none"></select>
         <label for="shipMergeSelect" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;margin-left:12px;">본사·센터가 다를 때</label>
         <select id="shipMergeSelect" style="max-width:280px;">
           <option value="center">센터 출고내역서 우선</option>
@@ -2603,7 +2610,7 @@
     <div class="agg-card kk-gen" id="genBidBox">
       <div class="p-hd">
         <span class="store-name">② 낙찰파일 생성기</span>
-        <span class="meta">원본 + 낙찰 LOT → 낙찰파일 · 유형은 위 고정 줄(①과 같이 바뀜)</span>
+        <span class="meta">원본 + 낙찰 LOT → 낙찰파일 · 유형은 위 고정 줄(①과 같이 바뀜) · <b>고정인수 리스트(XLG · XLS · XLD)는 어느 유형이든 아래 칸에 놓으면 자동으로 고정인수 낙찰파일</b></span>
       </div>
       <div class="fi-body">
 <div class="agg-card kk-sub" id="evBidBox">
@@ -2744,18 +2751,15 @@
         <div id="fdHistory"></div>
       </div>
     </div>
-    <!-- build 236: ④ 고정인수를 ② 낙찰파일 생성기 안으로 옮김(유형과 상관없이 항상 보임) · build 111: 고정인수 — 쿠팡 리퀴데이션 고정 리스트(XLG/XLS/기저귀) → 낙찰파일(원본/종합/RAW) + 직출 분배표 + 카톡 문구 + 히스토리 -->
-    <div class="agg-card kk-sub" id="fiBox">
+    <!-- build 451: 고정인수는 ② 칸 하나로 통합 — 결과만 여기 · build 236: ④ 고정인수를 ② 낙찰파일 생성기 안으로 옮김(유형과 상관없이 항상 보임) · build 111: 고정인수 — 쿠팡 리퀴데이션 고정 리스트(XLG/XLS/기저귀) → 낙찰파일(원본/종합/RAW) + 직출 분배표 + 카톡 문구 + 히스토리 -->
+    <div class="agg-card kk-sub" id="fiBox" hidden>
       <div class="p-hd">
         <span class="store-name">고정인수 낙찰파일 (XLG · XLS · XLD)</span>
         <span class="meta" id="fiMeta"></span>
         <button class="act fi-mini fi-del" data-reset="fi" style="margin-left:auto" title="화면의 이번 결과를 지웁니다 (분배 히스토리는 그대로)">↺ 초기화</button>
       </div>
       <div class="fi-body">
-        <div id="fiDrop" class="fi-drop" role="button" tabindex="0">
-          <div class="fi-drop-t" title="쿠팡 리퀴데이션 고정 리스트 파일을 여기에 끌어다 놓거나 클릭해서 선택" data-cz-skip>고정 리스트 놓기</div>
-          <div class="fi-drop-s">XLG(XLGH) · XLS · 기저귀 등(XLD) 3개를 한 번에 올려도 됩니다 — 유형은 LOT 코드·파일명으로 자동 판별</div>
-        </div>
+        <!-- build 451: 고정 리스트 놓는 칸은 ② 낙찰파일 생성기 칸 하나로 합침(파일 종류로 자동 판별) -->
         <input type="file" id="fiInput" accept=".xlsx,.xlsm,.xls" multiple hidden>
         <div id="fiStatus" class="fi-status"></div>
         <div id="fiResult"></div>
@@ -2789,24 +2793,17 @@
     <div class="agg-card" id="fiDispBox">
       <div class="p-hd">
         <span class="store-name">④ 배차요청 & 직출 분배표</span>
-        <span class="meta">쿠팡 출고일정 메일 · 임박식품(FC EOS) 입찰 결과 메일 → 입차코드·상차일시·도착지 표 + 물류업체 문구 + 엑셀</span>
+        <span class="meta">한 칸에 놓기 — 고정인수 낙찰파일 → 직출 분배표 · 쿠팡 출고일정 메일 · 임박식품(FC EOS) 입찰 결과 메일 → 입차코드·상차일시·도착지 표 + 물류업체 문구 + 엑셀</span>
         <button class="act fi-mini fi-del" data-reset="disp" style="margin-left:auto" title="직출 분배표 · 붙여넣은 글 · 인식 결과 · 합본 화면을 모두 지웁니다 (분배 히스토리 · 배차 요청 기록은 그대로)">↺ 초기화</button>
       </div>
       <div class="fi-body">
-        <!-- build 189: 고정인수 직출 분배표 · 카톡 문구 (④에서 낙찰파일을 만들면 여기에) -->
-        <div class="fi-sec-t" style="font-size:18px">직출 분배표 (고정인수)</div>
-        <div id="fiPlanDrop" class="fi-drop" role="button" tabindex="0" style="padding:12px;margin-bottom:8px">
-          <div class="fi-drop-t" style="font-size:15px" title="고정인수 낙찰파일(XLG · XLS · XLD 인수리스트 .xlsx)을 끌어다 놓거나 클릭 → 직출 분배표" data-cz-skip>고정인수 낙찰파일 놓기 → 직출 분배표</div>
-          <div class="fi-drop-s">② 고정인수에서 받은 낙찰파일 그대로 · 여러 개 한 번에 · 원본 고정 리스트도 됩니다 · <b>쿠팡 출고 요청 메일(.mhtml)을 놓으면 아래에 출고요청서</b> — ④ 카드 어디에 놓아도 파일 종류로 자동 처리</div>
-        </div>
+        <!-- build 451: 직출 분배표(고정인수) + 배차 요청서(입차코드) → 한 칸. 파일은 아래 한 곳에 놓으면 종류로 자동 처리 -->
+        <div class="fi-sec-t" style="font-size:18px">배차 요청서 · 직출 분배표 <span class="fi-mut" style="font-size:13.5px">고정인수 낙찰파일 → 직출 분배표 · 출고일정 메일 → 입차코드 배차 요청서 (한 칸에 같이 놓아도 됨)</span></div>
         <input type="file" id="fiPlanInput" accept=".xlsx,.xlsm,.xls,.mhtml,.mht,.html,.htm,.eml,image/*" multiple hidden>
-        <div id="fiPlanStatus" class="fi-status"></div>
-        <div id="fiPlanResult"></div>
-        <div class="fi-sec-t" style="font-size:18px;margin-top:18px">배차 요청서 (입차코드)</div>
-        <div id="fiHbBar" class="fi-status" style="color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14.5px;line-height:1.6"></div>
+<div id="fiHbBar" class="fi-status" style="color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14.5px;line-height:1.6"></div>
         <div class="fi-disp-in">
           <div id="fiDispDrop" class="fi-drop" role="button" tabindex="0">
-            <div class="fi-drop-t" title="출고일정 메일 캡처 이미지 또는 저장한 메일 파일(.mhtml)을 끌어다 놓거나 클릭" data-cz-skip>출고일정 메일(캡처 · .mhtml) 놓기</div>
+            <div class="fi-drop-t" title="고정인수 낙찰파일(.xlsx) · 출고일정 메일 캡처 이미지 · 저장한 메일 파일(.mhtml)을 끌어다 놓거나 클릭 — 종류는 자동 판별" data-cz-skip>고정인수 낙찰파일 · 출고일정 메일(캡처 · .mhtml) 놓기</div>
             <button type="button" class="kk-photo-btn" id="fiDispPhotoBtn">📷 휴대폰 캡처 사진 선택 (눌러서 앨범·파일에서 고르기)</button>
             <div id="fiDispPhotoMsg" class="kk-photo-msg" hidden></div>
             <div id="fiDispPhotoPrev" hidden style="margin:6px 0"></div>
@@ -2817,8 +2814,10 @@
             <button class="act fi-mini" id="fiDispParseBtn">붙여넣은 글 인식</button>
           </div>
         </div>
-        <input type="file" id="fiDispInput" accept="image/*,.mhtml,.mht,.html,.htm,.eml,.xlsx" multiple hidden>
+        <input type="file" id="fiDispInput" accept="image/*,.mhtml,.mht,.html,.htm,.eml,.xlsx,.xlsm,.xls" multiple hidden>
         <input type="file" id="fiDispPhoto" accept="image/*" hidden>
+        <div id="fiPlanStatus" class="fi-status"></div>
+        <div id="fiPlanResult"></div>
         <div id="fiDispStatus" class="fi-status"></div>
         <div id="fiDispResult"></div>
         <div id="fiDispCombo"></div>
@@ -14241,7 +14240,7 @@ function goalsRender10Body(ctx){
     `<button class="gsub-tab${m===D.month?' active':''}" data-plan-month="${m}" style="padding:4px 12px;font-size:13.5px;">${ctx.mLbl(m)}</button>`
   ).join("");
   const monthBar = `
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px"><span class="g-tbl-sub" style="margin:0 6px 0 0" data-tip="이 카드(배정 도우미 · 월별 추이 · 상세표)의 조회 달. 위 '분석 기간'과는 별개입니다 — 공급계획은 월 총량 고정값이라 다른 달과도 그대로 비교합니다.">조회 달</span>${monthBtns}</div>`;
+    <div style="display:none;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px"><span class="g-tbl-sub" style="margin:0 6px 0 0" data-tip="이 카드(배정 도우미 · 월별 추이 · 상세표)의 조회 달. 위 '분석 기간'과는 별개입니다 — 공급계획은 월 총량 고정값이라 다른 달과도 그대로 비교합니다.">조회 달</span>${monthBtns}</div>`;
   
 
   const have = D.rows.filter(x=>x.plan);
@@ -16525,7 +16524,28 @@ function wireMixPanel(){
 function mixRerender(){ const w = document.getElementById("mixWrap"); if(w) w.innerHTML = mixPanelHtml(); }
 
 /* ---------------- 진입점 ---------------- */
+/* build 451: 재고·공급 일원화 — 기준월(맨 위) 하나로 공급 · 재고 · 공급계획 · 원본 표의 달을 맞춤 */
+function goalsSyncMonth(){
+  const m = goalsScope && (goalsScope.mode==="range" ? goalsScope.to : goalsScope.month); if(!m) return;
+  goalsPlanMonth = m;
+  let pxCh = false;
+  try{ if(typeof PX_UI!=="undefined" && pxMonths().includes(m) && PX_UI.month!==m){ PX_UI.month = m; pxCh = true; } }catch(_){}
+  try{ if(typeof shipScope!=="undefined" && shipMonths().includes(m) && shipScope!==m){ shipScope = m;
+      renderShipScopeSelect(); try{ renderShipAgg(); renderStockAgg(); renderTrend(); renderShipSourceDiff(); }catch(_){} try{ saveState(); }catch(_){} pxCh = false; } }catch(_){}
+  if(pxCh) try{ sxRender(); }catch(_){}
+}
+const SG_IDS = ["sxBox","g10Box","csBox","pxSrcBox"];
+function sgShow(id){
+  if(!SG_IDS.includes(id)) id = "sxBox";
+  try{ localStorage.setItem("kk_sg_v1", id); }catch(_){}
+  SG_IDS.forEach(k=>{ const e = document.getElementById(k); if(e) e.style.display = k===id ? "" : "none"; });
+  document.querySelectorAll("#sgBar [data-sg]").forEach(b=>{ const on = b.dataset.sg===id; b.classList.toggle("primary", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+}
+(function(){ const bar = document.getElementById("sgBar"); if(!bar) return;
+  bar.addEventListener("click", e=>{ const b = e.target.closest("[data-sg]"); if(b) sgShow(b.dataset.sg); });
+  let k = "sxBox"; try{ k = localStorage.getItem("kk_sg_v1") || k; }catch(_){} sgShow(k); })();
 function renderGoals(){
+  try{ goalsSyncMonth(); }catch(e){ console.warn("goalsSyncMonth", e); }
   const panels = {
     "01": document.getElementById("goalsSummaryWrap"),
     "04": document.getElementById("goals04Wrap"),
@@ -19333,8 +19353,9 @@ function fiRender(){
   const snap = fiLatestSnap();
   if(meta) meta.textContent = snap ? `매장 재고 기준 ${snap.date} (최신 스냅샷)` : "매장 재고 데이터 없음 — 재고 없이 거리만으로 분배";
   const planEl = document.getElementById("fiPlanResult");   // build 189: 직출 분배표 · 카톡 문구는 ④ 배차요청 & 직출 분배표 카드로
+  { const fb = document.getElementById("fiBox"), fs = document.getElementById("fiStatus"); if(fb) fb.hidden = !_fiCur && !(fs && fs.textContent.trim()); }   // build 451
   if(!_fiCur){ wrap.innerHTML = `<div class="fi-empty">아직 이번 화면에서 만든 결과가 없습니다. 위에 파일을 놓으면 낙찰파일이 여기에, 직출 분배표는 ④ 배차요청 & 직출 분배표에 나옵니다. 지난 분배표는 아래 분배 히스토리에서 볼 수 있습니다.</div>`;
-    if(planEl) planEl.innerHTML = `<div class="fi-empty">② 낙찰파일 생성기 · 고정인수에 리스트 파일을 올리거나, 위 칸에 거기서 받은 고정인수 낙찰파일을 놓으면 여기에 직출 분배표와 카톡 문구가 나옵니다.</div>`; fiRenderHistory(); return; }
+    if(planEl) planEl.innerHTML = ""; if(false) planEl.innerHTML = `<div class="fi-empty">② 낙찰파일 생성기 · 고정인수에 리스트 파일을 올리거나, 위 칸에 거기서 받은 고정인수 낙찰파일을 놓으면 여기에 직출 분배표와 카톡 문구가 나옵니다.</div>`; fiRenderHistory(); return; }
   _fiCur.stockMap = fiEffStock(fiLatestSnap(), _fiCur.id, fiCurDate());   // build 113/114: 최신 스냅샷 + 미반영 출고
   const c = _fiCur, live = !!c.builds[0] && !!c.builds[0].raw;
   let h = `<div class="fi-sec-t">낙찰파일 (인수리스트) <button class="act fi-mini fi-del" id="fiCurDel" title="화면에서 이번 결과 닫기 (히스토리 기록은 아래 분배 히스토리에서 ✕로 삭제)">✕ 결과 닫기</button></div><div class="fi-files">`;
@@ -19565,7 +19586,7 @@ function sxRender(){
   const th = (key, label, cls, tip)=> `<th class="${cls||""} sx-sort" data-px-sort="${key}"${tip?` title="${escHtml(tip)}"`:""}>${label}${PX_UI.sort===key ? (PX_UI.dir>0?" ▲":" ▼") : ""}</th>`;
   const noP = !P, noSD = !sdOk || (!C.plan.length && !C.outside);
   el.innerHTML = `<div class="lp-bar">
-      <select data-px="month">${months.map(m=>`<option value="${m}"${m===PX_UI.month?" selected":""}>${+m.slice(5)}월${m===months[0]?" (이번 달)":""}</option>`).join("")}</select>
+      <select data-px="month" hidden>${months.map(m=>`<option value="${m}"${m===PX_UI.month?" selected":""}>${+m.slice(5)}월${m===months[0]?" (이번 달)":""}</option>`).join("")}</select><b title="맨 위 기준월로 바꿉니다">${+PX_UI.month.slice(5)}월${PX_UI.month===months[0]?" (이번 달)":""}</b>
       <select data-px="cat">${PX_CATS.map(c=>`<option value="${escHtml(c.k)}"${c.k===PX_UI.cat?" selected":""}>${escHtml(c.label)}</option>`).join("")}</select>
       <span class="fi-mut">${escHtml(per.label)} · 목표·센터 출고 = 공급계획 · 출고내역서 (목표매출 04와 같은 값) · 입고·해체·재고 = 승현 사이트${P && P.at ? " "+new Date(P.at).toLocaleString("ko-KR")+" 받음" : ""}</span></div>
     ${noP ? `<div class="fi-empty" style="margin-bottom:6px">승현 사이트 해체 자료가 아직 없습니다 — 승현 PLT 로그인된 관리자 브라우저가 열리면 자동으로 받습니다.</div>` : ""}
@@ -19624,7 +19645,7 @@ const TD_STEPS = [   // build 190: 화면 순서대로 ① 요약본(정기·임
   { k:"liq", n:"②", t:"낙찰파일 · 정기비딩", card:"liqBox", hist:()=> typeof LIQ_HISTORY!=="undefined" ? LIQ_HISTORY : [] },
   { k:"eos", n:"②", t:"낙찰파일 · 임박", card:"eosBox", hist:()=> typeof EOS_HISTORY!=="undefined" ? EOS_HISTORY : [] },
   { k:"fd",  n:"②", t:"낙찰파일 · FC파손·데드우드", card:"fdBox", hist:()=> typeof FD_HISTORY!=="undefined" ? FD_HISTORY : [] },
-  { k:"fi",  n:"②", t:"고정인수 낙찰파일", card:"fiBox", hist:()=> typeof FIXED_INTAKE_HISTORY!=="undefined" ? FIXED_INTAKE_HISTORY : [] },
+  { k:"fi",  n:"②", t:"고정인수 낙찰파일", card:"genBidBox", hist:()=> typeof FIXED_INTAKE_HISTORY!=="undefined" ? FIXED_INTAKE_HISTORY : [] },
   { k:"disp",n:"④", t:"배차요청 · 직출 분배", card:"fiDispBox", hist:()=> typeof FI_DISPATCH_HISTORY!=="undefined" ? FI_DISPATCH_HISTORY : [] },
 ];
 function tdCard(s){ if(s.card && s.card[0]!=="⑦"){ const e = document.getElementById(s.card); if(e){ const g = GEN_SHOW[e.id]; if(g && !g.split(" ").includes(_genTab)) genTab(g.split(" ")[0]); return e; } }
@@ -20026,16 +20047,55 @@ function fiExportHistoryXlsx(){
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "분배 히스토리");
   XLSX.writeFile(wb, `고정인수_분배히스토리_${fiDetectDate("")}.xlsx`);
 }
+/* build 451: ② 낙찰파일 생성기 = 한 칸. 고정인수 리스트(XLG · XLS · XLD)는 어느 유형 칸에 놓아도(또는 골라도) 자동으로 고정인수 낙찰파일.
+   파일명으로 먼저 걸러(큰 원본을 두 번 읽지 않게) → 내용(LOT 코드)으로 확인 → 아니면 원래 유형 칸으로 그대로 넘김 */
+const GEN_FIX_RE = /고정\s*리스트|인수\s*리스트|XLG|XLD|기저귀|(^|[^A-Z])XLS(?![XMB])/i;
+function genFixCand(f){ return !!f && /\.xls[xm]?$/i.test(f.name||"") && GEN_FIX_RE.test(String(f.name||"").replace(/\.xls[xm]?$/i,"")); }
+function genFixBack(f){
+  const g = typeof _genTab!=="undefined" ? _genTab : "ls";
+  try{
+    if(g==="es") eosSetFile(f); else if(g==="fd") fdSetFile(f); else if(g==="dw") dwSetFile(f);
+    else if(g==="ev") evbTakeFile(f, false); else if(g==="fr") showNotice("신선 리퀴데이션은 낙찰파일이 없습니다 — ① 요약본에 올려 주세요");
+    else liqSetFile(f);
+  }catch(e){ console.error(e); }
+}
+async function genFixRoute(files){
+  const fixed = [], rest = [];
+  for(const f of files){ if(await fiIsFixedXlsx(f)) fixed.push(f); else rest.push(f); }
+  if(fixed.length){ const box = document.getElementById("fiBox"); if(box) box.hidden = false;
+    await fiHandleFiles(fixed); if(box) box.scrollIntoView({ behavior:"smooth", block:"start" }); }
+  rest.forEach(genFixBack);
+}
+function genFixWire(){
+  const box = document.getElementById("genBidBox"); if(!box || box._fixWired) return; box._fixWired = true;
+  const take = list=>{ const fs = Array.from(list||[]); return fs.length && fs.every(genFixCand) ? fs : null; };
+  box.addEventListener("dragover", e=>{ if(e.dataTransfer && Array.from(e.dataTransfer.types||[]).includes("Files")) e.preventDefault(); });
+  box.addEventListener("drop", e=>{
+    const fs = take(e.dataTransfer && e.dataTransfer.files); if(!fs) return;
+    e.preventDefault(); e.stopPropagation(); box.querySelectorAll(".dragover").forEach(x=> x.classList.remove("dragover"));
+    genFixRoute(fs);
+  }, true);
+  box.addEventListener("change", e=>{
+    const t = e.target; if(!(t && t.type==="file")) return;
+    const fs = take(t.files); if(!fs) return;
+    e.stopPropagation(); t.value = ""; genFixRoute(fs);
+  }, true);
+  // 유형 칸이 없는 곳(카드 빈 곳)에 놓은 일반 원본은 지금 고른 유형 칸으로
+  box.addEventListener("drop", e=>{ if(e.defaultPrevented) return; const fs = Array.from((e.dataTransfer && e.dataTransfer.files)||[]); if(!fs.length) return; e.preventDefault(); fs.forEach(genFixBack); });
+}
 function wireFixedIntake(){
   const view = document.getElementById("view-fixed");
   if(!view || view._fiWired) return; view._fiWired = true;
   const dz = document.getElementById("fiDrop"), inp = document.getElementById("fiInput");
+  if(dz && inp){
   dz.addEventListener("click", ()=> inp.click());
   dz.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); inp.click(); } });
   inp.addEventListener("change", ()=>{ fiHandleFiles(inp.files); inp.value=""; });
   ["dragenter","dragover"].forEach(ev=> dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.add("dragover"); }));
   ["dragleave","drop"].forEach(ev=> dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.remove("dragover"); }));
   dz.addEventListener("drop", e=> fiHandleFiles(e.dataTransfer && e.dataTransfer.files));
+  }
+  try{ genFixWire(); }catch(e){ console.error(e); }   // build 451
   view.addEventListener("click", async e=>{
     const t = e.target.closest("button"); if(!t) return;
     if(t.dataset.fiDl!=null && _fiCur){ const b=_fiCur.builds[+t.dataset.fiDl]; if(b && b._bytes) fiDownloadBytes(b.outName, b._bytes); }
@@ -28952,7 +29012,7 @@ function wireFixedDispatch(){
   // build 164: 안드로이드 크롬 — 파일 선택칸을 비우면(value="") 고른 사진 권한이 끊겨 NotReadableError가 난다.
   //   → 먼저 사진을 메모리로 다 읽어 둔 다음에 칸을 비운다.
   ph.addEventListener("change", async ()=>{ const f = await fiGrabFile(ph); ph.value=""; if(f){ await fiHbAuto(true); fiDispFromImage(f); } });
-  inp.addEventListener("change", async ()=>{ if(inp.files && inp.files.length>1){ const all = Array.from(inp.files); fiDispFromFiles(all).finally(()=>{ inp.value=""; }); return; }
+  inp.addEventListener("change", async ()=>{ if(inp.files && inp.files.length>1){ const all = Array.from(inp.files); fiDispDropFiles(all).finally(()=>{ inp.value=""; }); return; }
     const f = await fiGrabFile(inp); inp.value=""; if(f && !/^image\//.test(f.type||"") && !/\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(f.name||"")) try{ fiPhotoMsg(""); }catch(_){}   // build 221: 엑셀·메일 파일엔 "사진 받는 중" 안 남김
     if(f) fiDispFromFile(f); });
   ["dragenter","dragover"].forEach(ev=> dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.add("dragover"); }));
