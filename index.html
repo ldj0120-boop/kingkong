@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 451 · 2026-12-08</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 452 · 2026-12-08</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2177,32 +2177,7 @@
          마련되면(예: 입고~판매 시차를 감안한 재고 회전 기준으로 다시 설계) 그때 새로 만들 것. -->
     <!-- build 275: '카테고리별 매장 순위' 카드는 위 '월별 매출' 카드의 '카테고리' 고르기로 합침(매장 × 월 표가 그 카테고리 매출 큰 매장 순, 전 개월) -->
 
-    <div class="agg-card">
-      <div class="p-hd">
-        <span class="store-name">기간별 카테고리별 매출 비교</span>
-        <span class="meta">업로드된 날짜 스냅샷을 골라 카테고리별 매출 증감을 확인합니다</span>
-      </div>
-      <div style="padding:16px 18px;">
-        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
-          <div class="datefield">
-            <label for="periodModeSelect">비교 방식</label>
-            <select id="periodModeSelect">
-              <option value="range">기간 합계 비교 (A구간 vs B구간)</option>
-              <option value="two">두 날짜 직접 비교</option>
-            </select>
-          </div>
-          <div class="datefield"><label for="periodAStart">기준 A 시작일</label><input type="date" id="periodAStart"></div>
-          <div class="datefield" id="periodAEndField"><label for="periodAEnd">기준 A 종료일</label><input type="date" id="periodAEnd"></div>
-          <div class="datefield"><label for="periodBStart" id="periodBStartLabel">비교 B 시작일</label><input type="date" id="periodBStart"></div>
-          <div class="datefield" id="periodBEndField"><label for="periodBEnd">비교 B 종료일</label><input type="date" id="periodBEnd"></div>
-          <div class="datefield">
-            <label for="periodStoreSelect">매장</label>
-            <select id="periodStoreSelect"></select>
-          </div>
-        </div>
-        <div id="periodCompareBody"></div>
-      </div>
-    </div>
+    <!-- build 452: "기간별 카테고리별 매출 비교"는 목표매출 > 카테고리(02 카테고리 분석)로 옮김 — 카테고리 매출은 한 곳에서 -->
 
     <!-- build 94: "매출 달력"·"매장별 매출 상세"는 목표매출 달성 방안 매장 카드의 드릴다운(달→일자별 · 카테고리→월별 · 둘 다→카테고리 일자별)으로
          통일하기 위해 화면에서 숨김(사용자 요청 "다른 페이지 동일 기능은 삭제하고 이것으로 통일"). 요소는 남겨둬서 기존 스크립트 참조가 깨지지 않게 함. -->
@@ -2304,6 +2279,33 @@
         </div>
         <div class="agg-scroll"><div id="catTrendWrap"></div><div id="mixWrap"></div><div id="goals04Wrap"></div></div>
       </div>
+    <!-- build 452: 매출 탭에서 옮겨 온 기간 비교 -->
+    <div class="agg-card" id="periodCard">
+      <div class="p-hd">
+        <span class="store-name">기간 직접 골라 비교 (A 구간 vs B 구간)</span>
+        <span class="meta">업로드된 날짜 스냅샷을 골라 카테고리별 매출 증감을 확인합니다</span>
+      </div>
+      <div style="padding:16px 18px;">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
+          <div class="datefield">
+            <label for="periodModeSelect">비교 방식</label>
+            <select id="periodModeSelect">
+              <option value="range">기간 합계 비교 (A구간 vs B구간)</option>
+              <option value="two">두 날짜 직접 비교</option>
+            </select>
+          </div>
+          <div class="datefield"><label for="periodAStart">기준 A 시작일</label><input type="date" id="periodAStart"></div>
+          <div class="datefield" id="periodAEndField"><label for="periodAEnd">기준 A 종료일</label><input type="date" id="periodAEnd"></div>
+          <div class="datefield"><label for="periodBStart" id="periodBStartLabel">비교 B 시작일</label><input type="date" id="periodBStart"></div>
+          <div class="datefield" id="periodBEndField"><label for="periodBEnd">비교 B 종료일</label><input type="date" id="periodBEnd"></div>
+          <div class="datefield">
+            <label for="periodStoreSelect">매장</label>
+            <select id="periodStoreSelect"></select>
+          </div>
+        </div>
+        <div id="periodCompareBody"></div>
+      </div>
+    </div>
     </div>
 
 
@@ -16607,7 +16609,8 @@ function goalsLazyRender(key){
   if(!_goalsLazy || !_goalsLazy[key]) return;
   delete _goalsLazy[key];
   if(key==="04"){
-    try{ renderCatTrend(); }catch(e){ console.warn("cat trend", e); }   // build 287: 카테고리 월별 매출 추이(단수 · 복수)
+    try{ renderCatTrend(); }catch(e){ console.warn("cat trend", e); }
+    try{ renderPeriodSelects(); renderPeriodCompare(); }catch(e){ console.warn("period", e); }   // build 452: 매출 탭 기간 비교 → 여기   // build 287: 카테고리 월별 매출 추이(단수 · 복수)
     try{ const mw = document.getElementById("mixWrap"); if(mw) mw.innerHTML = mixPanelHtml(); wireMixPanel(); }catch(e){ console.warn("mix", e); }   // build 233
     const ctx = goalsBuildContext(), w = document.getElementById("goals04Wrap");
     if(w) w.innerHTML = ctx ? goalsRender05(ctx)
