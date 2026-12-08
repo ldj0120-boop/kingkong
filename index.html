@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 455 · 2026-12-08</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 456 · 2026-12-08</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -29043,7 +29043,28 @@ async function fiDispFromFiles(all){
   for(const x of hbf) await fiDispFromFile(x);   // build 225: 낙찰금액 먼저 읽고 메일
   if(fixed.length) await fiHandleFiles(fixed, { statusId:"fiDispStatus", fromDisp:true, scroll:!rest.length });
   rest.sort((a,b)=> /\.xlsx$/i.test(b.name) - /\.xlsx$/i.test(a.name));
-  for(const x of rest) await fiDispFromFile(x);
+  const made = [];   // build 456: 메일 여러 개를 한 번에 올리면 메일마다 기록이 따로 생겨 위 출고요청서 · 배차요청서엔 마지막 메일만 보였음 → 한 기록으로 합침
+  for(const x of rest){ const b4 = _fiDisp && _fiDisp.id; await fiDispFromFile(x); const id = _fiDisp && _fiDisp.id; if(id && id !== b4 && !made.includes(id)) made.push(id); }
+  if(made.length > 1) fiDispMergeIds(made);
+}
+/* build 456 (사용자): 「쿠팡_LIQUIDATION 출고 요청」 + 「Re_ 같은 메일(추가 요청)」 2개를 같이 올리면 Re_ 건이 빠진 배차요청서가 나옴.
+   같이 올린 메일들의 기록을 하나로 합침(같은 입차코드 · Group · FC · 유형 · 출고일은 1번만) → 위 출고요청서 · 배차요청서(합적) · 엑셀에 다 들어감. 임박식품(질문 있는 기록)은 안 합침. */
+function fiDispMergeIds(ids){
+  const H = ids.map(id=> id === (_fiDisp && _fiDisp.id) ? _fiDisp : (FI_DISPATCH_HISTORY||[]).find(h=> h.id === id)).filter(Boolean);
+  if(H.length < 2 || H.some(h=> h.matchInfo && h.matchInfo.eos)) return false;
+  const seen = new Set(), rows = []; let dup = 0;
+  H.forEach(h=> (h.rows||[]).forEach(r=>{ const k = fiLedgerKey(r.bidcode, r.number, r.fc) + "|" + (r.type||"") + "|" + (r.outboundDate||"");
+    if(seen.has(k)){ dup++; return; } seen.add(k); rows.push(r); }));
+  const last = H[H.length-1], mi = Object.assign({}, last.matchInfo||{});
+  mi.ok = H.every(h=> !h.matchInfo || h.matchInfo.ok);
+  mi.text = `메일 ${H.length}개 합침 · ` + Array.from(new Set(H.map(h=> h.matchInfo && h.matchInfo.text).filter(Boolean))).join(" / ");
+  _fiDisp = { id: last.id, at: last.at, rows, note: Array.from(new Set(H.map(h=> h.note).filter(Boolean))).join("\n"), matchInfo: mi, src: "메일 합침", srcs: last.srcs||null, answers: last.answers||null };
+  fiDispSave(); fiComboAdd(_fiDisp.id);
+  const others = H.slice(0,-1).map(h=> h.id); if(others.length) fiDispDeleteIds(others);
+  const st = document.getElementById("fiDispStatus");
+  if(st) st.textContent = `✓ 메일 ${H.length}개를 한 출고요청서로 합쳤습니다 — ${rows.length}행 · ${rows.reduce((a,r)=> a + (+r.pallets||0), 0)}PLT${dup ? ` (겹친 ${dup}행은 1번만)` : ""}`;
+  fiDispRender();
+  return true;
 }
 // build 223: ⑤ 카드 어디에 놓아도(직출 분배표 칸 · 배차 요청서 칸 · 카드 빈 곳) 파일 종류로 자동 처리
 //   고정인수 낙찰파일 → 직출 분배표 / 출고일정 메일(.mhtml·.html·.eml) · 캡처 이미지 → 출고요청서 / 데드우드·FC파손 낙찰파일 → 센터별 PLT
