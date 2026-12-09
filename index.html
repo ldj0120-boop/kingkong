@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 457 · 2026-12-09</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 458 · 2026-12-09</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -24682,8 +24682,9 @@ function bpStyles(xml){
       '<xf numFmtId="41" fontId="'+fonts+'"'+f+' applyNumberFormat="1" applyFont="1"><alignment vertical="center"/></xf>',
       '<xf numFmtId="10" fontId="'+fonts+'"'+f+' applyNumberFormat="1" applyFont="1"><alignment vertical="center"/></xf>',
       '<xf numFmtId="0" fontId="0"'+f+'><alignment vertical="center"/></xf>'); });
+  add.push('<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center"/></xf>');   // build 458: 비중(0%)
   xml = xml.replace(/<cellXfs count="\d+">([\s\S]*?)<\/cellXfs>/, (a,b)=> '<cellXfs count="'+(n0+add.length)+'">'+b+add.join("")+'</cellXfs>');
-  const k = ["hdr","lot","c2","c5","num","pct","tot","yL","yN","yT","yP","yB","oL","oN","oT","oP","oB"], id = {}; k.forEach((x,i)=> id[x] = n0+i);
+  const k = ["hdr","lot","c2","c5","num","pct","tot","yL","yN","yT","yP","yB","oL","oN","oT","oP","oB","pc0"], id = {}; k.forEach((x,i)=> id[x] = n0+i);
   return { xml, id };
 }
 // build 423: cate2 · cate5 = 진짜 피벗(LOT > CATE2 > CATE5, 수량 · 판매가) + 옆 E 판매가(=C) · F 매입% · G 입찰금액, 맨 위 3행 총합계.
@@ -24699,26 +24700,28 @@ function bpCateSheets(lots, rows, C, sst, X, hq, hs, pv){
   const sorted = m=> [...m.entries()].sort((a,b)=> b[1].s-a[1].s);
   const top = cols=> '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet '+LS_NS+'><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="17.399999999999999"/>'+cols+'<sheetData>';
   const end = '</sheetData><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>';
-  const cols = w=> '<cols><col min="1" max="1" width="'+w+'" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="3" width="22.6" customWidth="1"/><col min="5" max="5" width="16.2" customWidth="1"/><col min="6" max="6" width="8.8" customWidth="1"/><col min="7" max="7" width="15" customWidth="1"/></cols>';
+  const cols = w=> '<cols><col min="1" max="1" width="'+w+'" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="3" width="22.6" customWidth="1"/><col min="5" max="5" width="16.2" customWidth="1"/><col min="6" max="6" width="8.8" customWidth="1"/><col min="7" max="7" width="15" customWidth="1"/><col min="8" max="8" width="8" customWidth="1"/></cols>';
   let TQ = 0, TS = 0; order.forEach(L=> agg.get(L).forEach(o=>{ TQ += o.q; TS += o.s; }));
   // 맨 위: 2행 머리글 · 3행 총합계(아래 피벗 총합계 줄을 가리킴) · 5~6행 피벗 머리글
   const head = (gt, G)=> '<row r="2">'+C("A2","구분",X.hdr,sst)+C("B2","수량",X.hdr,sst)+C("C2","판매가",X.hdr,sst)+C("E2","판매가",X.hdr,sst)+C("F2","매입%",X.hdr,sst)+C("G2","입찰금액",X.hdr,sst)+'</row>'
     + '<row r="3">'+C("A3","총합계",X.yL,sst)+C("B3",{ f:`B${gt}`, v:TQ },X.yN,sst)+C("C3",{ f:`C${gt}`, v:TS },X.yN,sst)+C("D3",null,X.yB,sst)+C("E3",{ f:`E${gt}`, v:TS },X.yT,sst)
     + C("F3",{ f:`IFERROR(G3/E3,0)`, v:TS?G/TS:0 },X.yP,sst)+C("G3",{ f:`G${gt}`, v:G },X.yT,sst)+'</row>'
-    + '<row r="5">'+C("B5","값",X.hdr,sst)+'</row><row r="6">'+C("A6","행 레이블",X.hdr,sst)+C("B6",hq,X.hdr,sst)+C("C6",hs,X.hdr,sst)+C("E6","판매가",X.hdr,sst)+C("F6","매입%",X.hdr,sst)+C("G6","입찰금액",X.hdr,sst)+'</row>';
+    + '<row r="5">'+C("B5","값",X.hdr,sst)+'</row><row r="6">'+C("A6","행 레이블",X.hdr,sst)+C("B6",hq,X.hdr,sst)+C("C6",hs,X.hdr,sst)+C("E6","판매가",X.hdr,sst)+C("F6","매입%",X.hdr,sst)+C("G6","입찰금액",X.hdr,sst)+C("H6","비중",X.hdr,sst)+'</row>';
   const E = (r,v,st)=> C("E"+r,{ f:`C${r}`, v },st,sst);
+  const H = (r,lr,s,ls)=> C("H"+r,{ f:`IFERROR(E${r}/E${lr},0)`, v:ls?s/ls:0 },X.pc0,sst);   // build 458: 비중 = 그 줄 판매가 ÷ LOT 판매가
+  const lotS = a=> [...a.values()].reduce((t,o)=> t+o.s,0);
   // ---- cate5 (먼저 — cate2 시트 식품 줄이 여기 행을 가리킴)
   const c5Row = new Map(), c5Val = new Map();
   let r = 7, b5 = ""; const lot5 = [];
-  order.forEach(L=>{ const a = agg.get(L), lr = r++; let lq = 0, ls = 0, lg = 0; const c2r = []; let body = "";
+  order.forEach(L=>{ const a = agg.get(L), lr = r++, LS = lotS(a); let lq = 0, ls = 0, lg = 0; const c2r = []; let body = "";
     sorted(a).forEach(([c2,o])=>{ const cr = r++; c2r.push(cr); const rate2 = BP_DEF_C2[c2]; let g2 = 0; const k5 = []; let sub = "";
       sorted(o.c5).forEach(([c5,p])=>{ const rr = r++; k5.push(rr); const g = rate2!=null ? p.s*rate2 : 0; g2 += g;
-        sub += '<row r="'+rr+'">'+C("A"+rr,c5,X.c5,sst)+C("B"+rr,p.q,X.num,sst)+C("C"+rr,p.s,X.num,sst)+E(rr,p.s,X.num)+C("F"+rr,rate2==null?null:rate2,X.pct,sst)+C("G"+rr,{ f:`F${rr}*E${rr}`, v:g },X.num,sst)+'</row>'; });
+        sub += '<row r="'+rr+'">'+C("A"+rr,c5,X.c5,sst)+C("B"+rr,p.q,X.num,sst)+C("C"+rr,p.s,X.num,sst)+E(rr,p.s,X.num)+C("F"+rr,rate2==null?null:rate2,X.pct,sst)+C("G"+rr,{ f:`F${rr}*E${rr}`, v:g },X.num,sst)+H(rr,lr,p.s,LS)+'</row>'; });
       body += '<row r="'+cr+'">'+C("A"+cr,c2,X.oL,sst)+C("B"+cr,o.q,X.oN,sst)+C("C"+cr,o.s,X.oN,sst)+C("D"+cr,null,X.oB,sst)+E(cr,o.s,X.oN)
-        +C("F"+cr,{ f:`IFERROR(G${cr}/E${cr},0)`, v:o.s?g2/o.s:0 },X.oP,sst)+C("G"+cr,{ f:`SUM(G${k5[0]}:G${k5[k5.length-1]})`, v:g2 },X.oT,sst)+'</row>'+sub;
+        +C("F"+cr,{ f:`IFERROR(G${cr}/E${cr},0)`, v:o.s?g2/o.s:0 },X.oP,sst)+C("G"+cr,{ f:`SUM(G${k5[0]}:G${k5[k5.length-1]})`, v:g2 },X.oT,sst)+H(cr,lr,o.s,LS)+'</row>'+sub;
       c5Row.set(L+"|"+c2, cr); c5Val.set(L+"|"+c2, g2); lq += o.q; ls += o.s; lg += g2; });
     b5 += '<row r="'+lr+'">'+C("A"+lr,L,X.yL,sst)+C("B"+lr,lq,X.yN,sst)+C("C"+lr,ls,X.yN,sst)+C("D"+lr,null,X.yB,sst)+E(lr,ls,X.yT)
-      +C("F"+lr,{ f:`IFERROR(G${lr}/E${lr},0)`, v:ls?lg/ls:0 },X.yP,sst)+C("G"+lr,{ f:c2r.map(k=> "G"+k).join("+"), v:lg },X.yT,sst)+'</row>'+body;
+      +C("F"+lr,{ f:`IFERROR(G${lr}/E${lr},0)`, v:ls?lg/ls:0 },X.yP,sst)+C("G"+lr,{ f:c2r.map(k=> "G"+k).join("+"), v:lg },X.yT,sst)+H(lr,lr,ls,ls)+'</row>'+body;
     lot5.push([lr, lg, L]); });
   const t5 = r, G5 = lot5.reduce((s,x)=> s+x[1],0);
   b5 += '<row r="'+t5+'">'+C("A"+t5,"총합계",X.yL,sst)+C("B"+t5,TQ,X.yN,sst)+C("C"+t5,TS,X.yN,sst)+C("D"+t5,null,X.yB,sst)+E(t5,TS,X.yT)
@@ -24726,15 +24729,15 @@ function bpCateSheets(lots, rows, C, sst, X, hq, hs, pv){
   const x5 = top(cols(24)) + head(t5, G5) + b5 + end;
   // ---- cate2
   r = 7; let b2 = ""; const lot2 = [], res = [];
-  order.forEach(L=>{ const a = agg.get(L), lr = r++; let lq = 0, ls = 0, lg = 0; const c2r = []; let body = "";
+  order.forEach(L=>{ const a = agg.get(L), lr = r++, LS = lotS(a); let lq = 0, ls = 0, lg = 0; const c2r = []; let body = "";
     sorted(a).forEach(([c2,o])=>{ const cr = r++; c2r.push(cr); lq += o.q; ls += o.s;
       let F, G, g;
       if(BP_LINK_C5.has(c2)){ g = c5Val.get(L+"|"+c2)||0; F = o.s ? g/o.s : 0; G = { f:`F${cr}*E${cr}`, v:g }; }   // build 457: 식품도 F = 값(cate5 식품 합 ÷ 판매가), G = F*E — 다른 시트 칸 연결 · F 수식 없음(집계 때 깨짐)
       else { const rt = BP_DEF_C2[c2]; g = rt!=null ? o.s*rt : 0; F = rt==null ? null : rt; G = { f:`F${cr}*E${cr}`, v:g }; }
       lg += g;
-      body += '<row r="'+cr+'">'+C("A"+cr,c2,X.c2,sst)+C("B"+cr,o.q,X.num,sst)+C("C"+cr,o.s,X.num,sst)+E(cr,o.s,X.num)+C("F"+cr,F,X.pct,sst)+C("G"+cr,G,X.num,sst)+'</row>'; });
+      body += '<row r="'+cr+'">'+C("A"+cr,c2,X.c2,sst)+C("B"+cr,o.q,X.num,sst)+C("C"+cr,o.s,X.num,sst)+E(cr,o.s,X.num)+C("F"+cr,F,X.pct,sst)+C("G"+cr,G,X.num,sst)+H(cr,lr,o.s,LS)+'</row>'; });
     b2 += '<row r="'+lr+'">'+C("A"+lr,L,X.yL,sst)+C("B"+lr,lq,X.yN,sst)+C("C"+lr,ls,X.yN,sst)+C("D"+lr,null,X.yB,sst)+E(lr,ls,X.yT)
-      +C("F"+lr,{ f:`IFERROR(G${lr}/E${lr},0)`, v:ls?lg/ls:0 },X.yP,sst)+C("G"+lr,{ f:`SUM(G${c2r[0]}:G${c2r[c2r.length-1]})`, v:lg },X.yT,sst)+'</row>'+body;
+      +C("F"+lr,{ f:`IFERROR(G${lr}/E${lr},0)`, v:ls?lg/ls:0 },X.yP,sst)+C("G"+lr,{ f:`SUM(G${c2r[0]}:G${c2r[c2r.length-1]})`, v:lg },X.yT,sst)+H(lr,lr,ls,ls)+'</row>'+body;
     lot2.push([lr, lg]); res.push({ no:L, amt:lg, F:ls, amt5:(lot5.find(x=> x[2]===L)||[])[1]||0 }); });
   const t2 = r, G2 = lot2.reduce((s,x)=> s+x[1],0);
   b2 += '<row r="'+t2+'">'+C("A"+t2,"총합계",X.yL,sst)+C("B"+t2,TQ,X.yN,sst)+C("C"+t2,TS,X.yN,sst)+C("D"+t2,null,X.yB,sst)+E(t2,TS,X.yT)
