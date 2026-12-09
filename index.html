@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 456 · 2026-12-08</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 457 · 2026-12-09</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -24729,7 +24729,7 @@ function bpCateSheets(lots, rows, C, sst, X, hq, hs, pv){
   order.forEach(L=>{ const a = agg.get(L), lr = r++; let lq = 0, ls = 0, lg = 0; const c2r = []; let body = "";
     sorted(a).forEach(([c2,o])=>{ const cr = r++; c2r.push(cr); lq += o.q; ls += o.s;
       let F, G, g;
-      if(BP_LINK_C5.has(c2)){ g = c5Val.get(L+"|"+c2)||0; G = { f:`cate5!G${c5Row.get(L+"|"+c2)}`, v:g }; F = { f:`IFERROR(G${cr}/E${cr},0)`, v:o.s?g/o.s:0 }; }
+      if(BP_LINK_C5.has(c2)){ g = c5Val.get(L+"|"+c2)||0; F = o.s ? g/o.s : 0; G = { f:`F${cr}*E${cr}`, v:g }; }   // build 457: 식품도 F = 값(cate5 식품 합 ÷ 판매가), G = F*E — 다른 시트 칸 연결 · F 수식 없음(집계 때 깨짐)
       else { const rt = BP_DEF_C2[c2]; g = rt!=null ? o.s*rt : 0; F = rt==null ? null : rt; G = { f:`F${cr}*E${cr}`, v:g }; }
       lg += g;
       body += '<row r="'+cr+'">'+C("A"+cr,c2,X.c2,sst)+C("B"+cr,o.q,X.num,sst)+C("C"+cr,o.s,X.num,sst)+E(cr,o.s,X.num)+C("F"+cr,F,X.pct,sst)+C("G"+cr,G,X.num,sst)+'</row>'; });
