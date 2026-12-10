@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 459 · 2026-12-10</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 460 · 2026-12-10</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -29701,9 +29701,24 @@ const IMPROVE_PROPOSALS = [
     why:"11/17 실패 기록 '월말 예상매출'. 지금 '이번달 월말 예상 매출'은 '물어보기에서 계산하지 않습니다 — 매장별 매출 탭의 예상 총매출 카드를 보세요' 메모와 12/1~12/7 실적(전 매장 7.64억, 21곳)만 보여 줌.",
     what:"'예상 · 월말 · 마감 예상'이 있으면 매장별 매출 탭의 예상 총매출 카드와 같은 계산으로 매장별 실적 · 월말 예상 · 목표 대비(%) 칸을 보여 줌. 계산 방식은 카드와 같은 문구로 근거 줄에 적음.",
     risk:"낮음 — 새 계산 없이 카드 값을 그대로 씀. 달 초(자료 며칠)에는 예상이 크게 흔들릴 수 있어 근거 줄에 '자료 N일 기준' 표시.", done:"build 459" },
+  { id:"P261210-01", date:"2026-12-10", area:"제안함", title:"직접 요청 줄에도 승인 · 보류 · 반려 버튼",
+    why:"직접 적은 요청은 '접수'와 ✕뿐이라 승인할 방법이 없음 — 11/12 '킹고프리 월별 매출 집계 안된다'가 한 달 가까이 '접수'로 남음(실제로는 build 309에서 해결).",
+    what:"요청 줄에 승인 · 보류 · 반려 · 메모 · 결정 취소(제안과 같은 저장). 반영되면 코드의 완료 목록으로 '✅ build N' 표시. ✕는 '🗑 지우기'로.",
+    risk:"낮음 — 제안함 화면만 바뀜. 결정은 기존 IMPROVE_DECISIONS에 'R+요청번호'로 저장.", done:"build 460 (채팅 요청)" },
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
+// build 460: 직접 요청도 승인 · 보류 · 반려 — 결정은 IMPROVE_DECISIONS["R"+요청 id]에 저장(제안과 같은 저장 · 합치기)
+//   반영되면 코드에서 IMPROVE_REQ_DONE[요청 id] = "build N" (요청은 서버 자료라 Claude가 직접 못 고침)
+const IMPROVE_REQ_DONE = {
+  "1794458892417": "build 309 (킹고프리 월별 — 물어보기 · 종합 카드)",
+};
+function impReqDone(r){ return (r && (r.done || IMPROVE_REQ_DONE[String(r.id)])) || ""; }
+function impReqStateOf(r){
+  if(impReqDone(r)) return "done";
+  const d = (IMPROVE_DECISIONS||{})["R"+r.id];
+  return (d && ({ "승인":"ok", "보류":"hold", "반려":"no" })[d.d]) || (r.reply ? "reply" : "wait");
+}
 let _impOpen = false, _impShowDone = false;
 function impMergeDec(a, b){
   const o = Object.assign({}, a||{});
@@ -29723,7 +29738,7 @@ function impStateOf(p){
 function impCounts(){
   const c = { wait:0, ok:0, hold:0, no:0, done:0 };
   IMPROVE_PROPOSALS.forEach(p=> c[impStateOf(p)]++);
-  c.req = (IMPROVE_REQUESTS||[]).filter(r=> !r.del && !r.done).length;
+  c.req = (IMPROVE_REQUESTS||[]).filter(r=> !r.del && !impReqDone(r)).length;
   return c;
 }
 function impBadge(){
@@ -29754,17 +29769,28 @@ function impRender(){
     </div>`;
   };
   const reqs = (IMPROVE_REQUESTS||[]).filter(r=> !r.del);
+  const rlab = { wait:"접수 — 결정 대기", reply:"답변", ok:"승인 — 다음 작업 때 반영", hold:"보류", no:"반려" };
+  const reqRow = r=>{   // build 460: 요청 줄에도 승인 · 보류 · 반려 · 결정 취소
+    const s = impReqStateOf(r), key = "R"+r.id, d = (IMPROVE_DECISIONS||{})[key], dn = impReqDone(r);
+    const rb = (v, t, cls)=> `<button class="act fi-mini${cls}" data-imp-d="${key}" data-v="${v}"${adm?"":" disabled"}>${t}</button>`;
+    return `<div class="imp-reqrow imp-${s==="reply"?"wait":s}"><span class="imp-st">${s==="done" ? "✅ "+escHtml(dn) : escHtml(rlab[s])}</span><span class="fi-mut">${impFmt(r.id)}</span> ${escHtml(r.text)}${r.reply?`<div class="fi-mut">↳ ${escHtml(r.reply)}</div>`:""}
+      ${d && d.d && s!=="done" ? `<div class="imp-dec">결정: <b>${escHtml(d.d)}</b> · ${impFmt(d.at)}${d.memo?` · 메모: ${escHtml(d.memo)}`:""}</div>` : ""}
+      ${s==="done" ? "" : `<div class="imp-a">${rb("승인","✔ 승인"," primary")} ${rb("보류","⏸ 보류","")} ${rb("반려","✕ 반려"," fi-del")}
+        <input class="imp-memo" data-imp-memo="${key}" placeholder="메모(선택)" value="${escHtml((d&&d.memo)||"")}"${adm?"":" disabled"}>
+        ${d && d.d && adm ? `<button class="act fi-mini" data-imp-d="${key}" data-v="">결정 취소</button>` : ""}
+        ${adm ? `<button class="act fi-mini fi-del" data-imp-rdel="${r.id}" title="요청 지우기">🗑 지우기</button>` : ""}</div>`}</div>`;
+  };
   el.innerHTML = `<div class="imp-top"><b style="font-size:16px">💡 개선 제안함</b>
-      <span class="imp-sum">결정 대기 <b>${c.wait}</b> · 승인 <b>${c.ok}</b> · 보류 <b>${c.hold}</b> · 반영됨 <b>${c.done}</b>${c.req?` · 내 요청 <b>${c.req}</b>`:""}</span>
+      <span class="imp-sum">결정 대기 <b>${c.wait}</b> · 승인 <b>${c.ok}</b> · 보류 <b>${c.hold}</b> · 반영됨 <b>${c.done}</b>${c.req?` · 내 요청(처리 전) <b>${c.req}</b>`:""}</span>
       <label class="fi-mut" style="cursor:pointer"><input type="checkbox" id="impShowDone"${_impShowDone?" checked":""}> 반영됨 · 반려도 보기</label>
       <button class="act fi-mini" id="impClose">닫기</button></div>
     <div class="fi-mut" style="margin:2px 0 10px">Claude가 점검해서 올린 개선안입니다. <b>승인한 것만</b> 다음 작업 때 반영하고(반영 전 검증 · 채팅에서 한 번 더 확인), 반영되면 '✅ 반영 build N'으로 바뀝니다.${adm?"":` <b style="color:var(--amber)">결정 · 요청은 관리자 로그인 후 할 수 있습니다.</b>`}</div>
     ${list.length ? list.map(card).join("") : `<div class="fi-empty">결정할 제안이 없습니다.</div>`}
     <div class="imp-req">
       <div class="fi-sec-t" style="margin-top:4px">✍ 직접 요청 적기</div>
-      <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="impReqText" class="fi-text" style="min-height:54px;flex:1" placeholder="고치거나 더하고 싶은 것을 적어 주세요 — 다음 작업 때 Claude가 확인합니다"${adm?"":" disabled"}></textarea>
+      <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="impReqText" class="fi-text" style="min-height:54px;flex:1" placeholder="고치거나 더하고 싶은 것을 적어 주세요 — 등록 후 '승인'을 눌러야 다음 작업 때 반영합니다"${adm?"":" disabled"}></textarea>
       <button class="act primary" id="impReqAdd"${adm?"":" disabled"}>요청 등록</button></div>
-      ${reqs.length ? `<div class="imp-reqs">${reqs.map(r=> `<div class="imp-reqrow"><span class="imp-st">${r.done?"✅ "+escHtml(r.done):r.reply?"답변":"접수"}</span><span class="fi-mut">${impFmt(r.id)}</span> ${escHtml(r.text)}${r.reply?`<div class="fi-mut">↳ ${escHtml(r.reply)}</div>`:""}${adm&&!r.done?` <button class="act fi-mini fi-del" data-imp-rdel="${r.id}">✕</button>`:""}</div>`).join("")}</div>` : ""}
+      ${reqs.length ? `<div class="imp-reqs">${reqs.map(reqRow).join("")}</div>` : ""}
     </div>`;
 }
 function impSave(){ try{ saveState(); }catch(_){} impRender(); }
