@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 460 · 2026-12-10</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 461 · 2026-12-11</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22892,7 +22892,7 @@ function lsShiftRows(f, fn){
 function lsColStyles(spec, row){ var m={}; (spec.cells||[]).forEach(function(c){ if(c[0]===row) m[c[1]]=c[2]; }); return m; }
 // ── 2단계: 요약본 xlsx 만들기
 async function lsBuild(ff, u8, srcName, TPL, prog, opt){
-  opt = opt || {};
+  opt = opt || {}; var lsSkipLead=0;
   prog = prog || function(){};
   var tick = function(){ return new Promise(function(r){ setTimeout(r,0); }); };
   prog("원본 구조 읽는 중…"); await tick();
@@ -22906,8 +22906,17 @@ async function lsBuild(ff, u8, srcName, TPL, prog, opt){
     var rawU8=files[raw.path]; if(!rawU8) throw new Error("RAW 시트를 읽지 못했습니다");
     iter=function(fn){ lsRows(rawU8,sst,60,fn); };
   }
+  // build 461: 원본 맨 앞에 번호 열(머리글 빈칸 "열1" 등)이 붙어 온 경우 → FC 열부터 읽도록 앞 열 잘라냄
+  //   (안 자르면 CATE2 · NO. · 판매가 열이 한 칸씩 밀려 요약 금액 0 + 피벗 '필드 이름이 잘못' 오류)
+  (function(){
+    var off=0, T=function(x){ return x==null?"":String(x).replace(/[\s\u00a0]+/g," ").trim().toUpperCase(); };
+    iter(function(ri,v){ if(ri<1) return; if(ri>1) return false;
+      for(var o=0;o<6;o++){ if(T(v[o])==="FC" && /^NO\.?$/.test(T(v[o+1]))){ off=o; break; } } return false; });
+    if(off>0){ var it0=iter; iter=function(fn){ it0(function(ri,v){ return fn(ri, ri===0 ? v : v.slice(off)); }); }; lsSkipLead=off; }
+  })();
   prog("원본 분석 중…"); await tick();
   var A=lsAnalyze(iter,opt.maxRows);
+  if(lsSkipLead){ A.chk && (A.skipLead=lsSkipLead); }
   var T=TPL[A.kind]; if(!T) throw new Error("템플릿 없음: "+A.kind);
   var SP=T.summary, N=A.rows.length, M=A.lotOrder.length;
   var out=[], zip=new ff.Zip(function(err,dat){ if(err) throw err; out.push(dat); });
@@ -23166,7 +23175,9 @@ function lsXlsxToAoa(buf){
     return XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true,range:rg}); };
   // 1) 정기비딩 RAW 그대로
   for(var a=0;a<names.length;a++){ var A=aoaOf(names[a]); if(!A) continue; var h=Array.from(A[1]||[],T);
-    if(h[0].toUpperCase()==="FC" && /^NO\.?$/i.test(h[1]) && /sales_price/i.test(h[18]||"")){ notes.push('정기비딩 RAW 양식 그대로(시트 "'+names[a]+'")'); return { aoa:A, notes:notes, sheet:names[a] }; } }
+    for(var o=0;o<6;o++) if(h[o] && h[o].toUpperCase()==="FC" && /^NO\.?$/i.test(h[o+1]||"") && /sales_price/i.test(h[o+18]||"")){   // build 461: 앞에 번호 열이 붙은 원본도
+      if(o>0){ A=A.map(function(r){ return (r||[]).slice(o); }); notes.push("맨 앞 "+o+"개 열(번호 열) 빼고 읽음"); }
+      notes.push('정기비딩 RAW 양식 그대로(시트 "'+names[a]+'")'); return { aoa:A, notes:notes, sheet:names[a] }; } }
   // 2) 임박 · FC파손형 RAW → 정기비딩 열
   if(typeof esMapHeader!=="function") throw new Error("정기비딩 RAW 머리글(FC · NO. · … · Sales_Price)을 찾지 못했습니다");
   for(var b=0;b<names.length;b++){
