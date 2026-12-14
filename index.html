@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 461 · 2026-12-11</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 462 · 2026-12-14</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22242,8 +22242,21 @@ function fiTruckPlan(rows){
   const km = T=> T.reduce((s,t)=>{ const k = fiRouteKm(t.fcs, fiTruckDests(t)); return s + (isFinite(k) ? k : 0); }, 0);
   _fiRmMatch = false; const A = fiTruckPlan0(rows);
   let B = null; try{ _fiRmMatch = true; B = fiTruckPlan0(rows); }catch(e){ console.warn("build 402 합적 짝", e); B = null; } finally{ _fiRmMatch = false; }
-  if(B && (B.length < A.length || (B.length===A.length && km(B) < km(A) - 1e-6))) return B;
-  return A;
+  const P = (B && (B.length < A.length || (B.length===A.length && km(B) < km(A) - 1e-6))) ? B : A;
+  P.forEach(fiTruckSortItems);   // build 462
+  return P;
+}
+/* build 462 (사용자): 한 차 안 줄 순서 = (하차 순서) → 상차지(FC) 묶음 → 입차CODE → Group No. 예전엔 입차CODE 순이라 시흥3 · 인천49가 번갈아 섞였음.
+   상차지 순서 = 차의 상차 순서(t.fcs) · 없으면 처음 나온 순. 화면 · 엑셀 둘 다 이 순서(하차 순서 정렬은 안정 정렬이라 FC 묶음 유지). */
+function fiTruckSortItems(t){
+  if(!t || !Array.isArray(t.items) || t.items.length < 2) return;
+  const fcOf = x=> String(x.r && (x.r._fc || fiCenterName(x.r.fc) || x.r.fc) || "").trim();
+  const ord = []; (Array.isArray(t.fcs) ? t.fcs : []).forEach(f=>{ const k = String(fiCenterName(f)||f||"").trim(); if(k && !ord.includes(k)) ord.push(k); });
+  t.items.forEach(x=>{ const k = fcOf(x); if(!ord.includes(k)) ord.push(k); });
+  const dI = x=> t.drops ? t.drops.indexOf(String(x.r.dest||"").trim()) : 0;
+  const str = v=> String(v==null ? "" : v);
+  t.items.sort((a,b)=> (dI(a) - dI(b)) || (ord.indexOf(fcOf(a)) - ord.indexOf(fcOf(b)))
+    || str(a.r.bidcode).localeCompare(str(b.r.bidcode)) || str(fiTruckGno(a.r)).localeCompare(str(fiTruckGno(b.r)), "ko", { numeric:true }));
 }
 function fiTruckPlan0(rows){
   const ak = v=> v==="오전" ? 0 : v==="오후" ? 1 : 2;
