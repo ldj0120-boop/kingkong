@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 462 · 2026-12-14</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 463 · 2026-12-14</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22215,6 +22215,12 @@ function fiTruckBno(x){ try{ return fiBidNoOf(x.r) || x.r.bidcode || "?"; }catch
 /* build 376: 물류회사 기준 — 하차지마다 어떤 Group No를 몇 PLT 내리는지(괄호에 낙찰NO = 받는 곳 확인용) */
 /* build 403 (사용자): 동선이 어색해도 합적은 그대로 하고 비고에 코멘트. 기준 = 합적 동선(상차지→1차→2차…)이 따로 갈 때 가장 먼 하차지보다 60km 이상 길면(직선 거리). */
 const FI_ROUTE_WARN_KM = 60;
+/* build 463 (사용자): 천안점 매주 수요일 출고 → 지게차 가능 기사 배정 (비고에 기입) */
+function fiForkliftNote(t){
+  if(!t || !t.date || fiDispWeekday(t.date) !== "수") return "";
+  const ds = (t.drops || [t.dest]).concat(t.items ? t.items.map(x=> x.r && x.r.dest) : []).map(d=> String(d||"").trim());
+  return ds.includes("천안점") ? "천안점 수요일 하차 — 지게차 가능 기사 배정" : "";
+}
 function fiTruckRouteWarn(t){
   try{
     if(!t || !t.drops || t.drops.length < 2) return "";
@@ -22375,7 +22381,7 @@ function fiTruckRows(trucks){
     const gnos = [...new Set((t.drops ? t.items.slice().sort((a,b)=> t.drops.indexOf(String(a.r.dest||"").trim()) - t.drops.indexOf(String(b.r.dest||"").trim())) : t.items).map(x=> fiTruckGno(x.r)).filter(Boolean))].join("\n");   // build 420: Group No 칸
     return { 차량:`${t.no}호차`, 입차CODE:icodes, GroupNo:gnos, 출고일: t.date ? `${t.date}(${fiDispWeekday(t.date)})` : "", 출고시간:`${t.ampm} ${t.time}`.replace(/\s+/g," ").trim(), 출고시간표: fiTruckAmPmLabel(t),
       상차지:t.fc, 도착지:t.dest||"(도착지 미정)", PLT:t.plt, 합적: t.items.length>1 ? `합적 ${t.items.length}건${(t.fcs||[]).length>1?` · 상차 ${t.fcs.length}곳`:""}${t.ampmNote?(t.ampmCross?" · 오전→오후 추천":" · 오전→오후"):""}${t.drops?` · 하차 ${t.drops.length}곳(동선)`:""}${fiTruckCats(t).length>1?" · 다른 카테고리":""}` : (t.items[0] && t.items[0].split ? "분할" : "단독"), 카테:cats,
-      비고: (fiTruckUnloadNote(t) || ("Group No " + Array.from(codes).map(([c,n])=> many ? `${c} (${n}PLT)` : c).join(" / "))) + warn + (t.ampmNote ? ` ※ ${t.ampmNote}` : "") + (t.fcPairNote ? ` ※ ${t.fcPairNote}` : "") + (fiTruckRouteWarn(t) ? `\n※ ${fiTruckRouteWarn(t)}` : "") + (fiTruckCap(t) < FI_TRUCK_MAX ? `\n※ ${(t.drops||[t.dest]).filter(d=> fiDestCap(d) < FI_TRUCK_MAX).join("·")} 11톤 입차 불가 — 작은 차(최대 ${fiTruckCap(t)}PLT)` : "") };   // build 409   // build 403: 어색한 동선 코멘트   // build 376   // build 375: 동선 문구 뺌(도착지 칸에 1차/2차)
+      비고: (fiTruckUnloadNote(t) || ("Group No " + Array.from(codes).map(([c,n])=> many ? `${c} (${n}PLT)` : c).join(" / "))) + warn + (t.ampmNote ? ` ※ ${t.ampmNote}` : "") + (t.fcPairNote ? ` ※ ${t.fcPairNote}` : "") + (fiTruckRouteWarn(t) ? `\n※ ${fiTruckRouteWarn(t)}` : "") + (fiForkliftNote(t) ? `\n※ ${fiForkliftNote(t)}` : "") + (fiTruckCap(t) < FI_TRUCK_MAX ? `\n※ ${(t.drops||[t.dest]).filter(d=> fiDestCap(d) < FI_TRUCK_MAX).join("·")} 11톤 입차 불가 — 작은 차(최대 ${fiTruckCap(t)}PLT)` : "") };   // build 409   // build 403: 어색한 동선 코멘트   // build 376   // build 375: 동선 문구 뺌(도착지 칸에 1차/2차)
   });
 }
 
@@ -22472,7 +22478,7 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
         note = [`${t.drops ? `${dIdx+1}차 ` : ""}${String(x.r.dest||t.dest||"").trim()} 하차 (낙찰 ${fiTruckBno(x)}) / ${gno}${mixed ? " · "+cat+" 구분" : ""}`, note].filter(Boolean).join(" · ");   // build 380: 사용자 양식
       }
       { const hv = fiTruckLoadTag(x.r); if(hv) note = [note, hv].filter(Boolean).join(" · "); }   // build 430: 중량물(쌀 · 음료 등) 표기
-      if(x === t.items[0]){ const rw = fiTruckRouteWarn(t); if(rw) note = (note ? note + "\n" : "") + "※ " + rw; }   // build 403: 어색한 동선 코멘트(차 첫 줄)
+      if(x === t.items[0]){ const rw = fiTruckRouteWarn(t); if(rw) note = (note ? note + "\n" : "") + "※ " + rw; const fk = fiForkliftNote(t); if(fk) note = (note ? note + "\n" : "") + "※ " + fk; }   // build 463: 천안점 수요일 지게차 · build 403: 어색한 동선 코멘트(차 첫 줄)
       const ap = amMix ? (x.fromAm ? "오전" : "오후") : o.출고시간, apTxt = amMix && x.fromAm ? `${ap} → 오후 배차` : ap;
       const v = [o.차량, o.출고일 ? `${o.출고일.slice(5)} ${apTxt}` : apTxt, x.r._fc||"", String(x.r.bidcode||"").trim(), t.drops ? `${dIdx+1}차 ${x.r.dest}` : o.도착지, /^\d+$/.test(gno) ? +gno : gno, x.unk ? null : x.plt, t.plt, o.합적, cat, note, null];
       const ur = up(x);
