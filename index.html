@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 470 · 2026-12-15</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 471 · 2026-12-15</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -4330,8 +4330,30 @@ const POS_CAT_SEED_B264 = {"2026-10-08":{"c":{"김해점":{"신선식품":{"qty"
 function posCatSeedFix(){
   let n = 0; const R = SALES_POS_SPLIT[0];
   (SALES_HISTORY||[]).forEach(h=>{
-    const sd = h && POS_CAT_SEED_B264[h.date]; if(!sd || !h.byStoreCat || h.pos) return;
+    const sd = h && POS_CAT_SEED_B264[h.date]; if(!sd || !h.byStoreCat) return;
+    // build 471: 씨앗(옛 분류 cv 2)으로 덮어쓴 날을 새 분류(cv 3+)로 잘못 표시한 경우 → 다시 읽도록 표시(폴더 읽기 때 원본으로 다시 나눔)
+    if(h.pos && h.posSeed===264 && (h.cv||1) >= 3){ h.cv = 2; n++; return; }
+    if(h.pos) return;
     const bc = h.byStoreCat; if(bc[R.to]) return;
+    // build 471: 새 분류(cv 3+)로 나눈 날 — 씨앗의 옛 카테고리로 덮지 않는다. 지금 카테고리는 그대로 두고
+    //   김해점 금액을 씨앗의 카테고리별 POS3 비율(없는 카테고리는 그날 전체 비율)로 김해점/동김해점에 나눈다.
+    if((h.cv||1) >= 3){
+      const sum = o=> Object.entries(o||{}).reduce((a,[k,v])=> a + (k==="킹고프리" ? 0 : (+v.amount||0)), 0);
+      const curT = sum(bc[R.from]) + sum(bc[R.to]);
+      if(Math.abs(curT - sd.tot) > 2) return;
+      const sA = sd.c[R.from]||{}, sB = sd.c[R.to]||{}, tA = sum(sA), tB = sum(sB), day = (tA+tB)>0 ? tB/(tA+tB) : 0;
+      const A = {}, B = {};
+      Object.entries(bc[R.from]||{}).forEach(([cat,v])=>{
+        if(cat==="킹고프리"){ A[cat] = v; return; }
+        const a = (sA[cat] && +sA[cat].amount) || 0, b = (sB[cat] && +sB[cat].amount) || 0, r = (a+b)>0 ? b/(a+b) : day;
+        A[cat] = { qty:(+v.qty||0)*(1-r), amount:(+v.amount||0)*(1-r) }; B[cat] = { qty:(+v.qty||0)*r, amount:(+v.amount||0)*r };
+      });
+      bc[R.from] = A; bc[R.to] = B;
+      const scaleObj = (o, r)=>{ const out = {}; Object.entries(o||{}).forEach(([k,v])=>{ if(v && typeof v==="object"){ const x = {}; Object.entries(v).forEach(([kk,vv])=> x[kk] = typeof vv==="number" ? vv*r : vv); out[k] = x; } else out[k] = typeof v==="number" ? v*r : v; }); return out; };
+      if(h.byStoreHour && h.byStoreHour[R.from]){ const o = h.byStoreHour[R.from]; h.byStoreHour[R.to] = scaleObj(o, day); h.byStoreHour[R.from] = scaleObj(o, 1-day); }
+      if(h.star && typeof h.star[R.from]==="number"){ const st = h.star[R.from]; h.star[R.to] = st*day; h.star[R.from] = st*(1-day); }
+      h.pos = 1; h.posSeed = 471; n++; return;
+    }
     const cur = [R.from, R.to].reduce((a,st)=> a + Object.values(bc[st]||{}).reduce((x,v)=> x + (+v.amount||0), 0), 0);
     if(Math.abs(cur - sd.tot) > 2) return;   // 다른 원본(일부 매장 · 다른 시각 추출)이면 건드리지 않음
     [R.from, R.to].forEach(st=>{
@@ -17753,7 +17775,7 @@ async function handleFolderBatch(fileList, opts){
 }
 const importFolderInput = document.getElementById("importFolderFile");
 // build 353: 클릭 = 연결된 폴더 통째로 읽기(아래 afClick). 폴더 연결 기능이 없는 브라우저만 예전 폴더 고르기 창.
-importFolderInput.onchange = (e)=>{ handleFolderBatch(e.target.files); importFolderInput.value=""; };
+importFolderInput.onchange = (e)=>{ Promise.resolve(handleFolderBatch(e.target.files)).then(()=>{ try{ if(posCatSeedFix()) saveState(); }catch(_){} }); importFolderInput.value=""; };   // build 471: 다시 읽은 김해점 날짜 → 동김해점 나누기
 
 /* ================= build 316: 폴더 자동 읽기 =================
    '업로드용자료' 폴더를 한 번 연결(showDirectoryPicker)하면 핸들을 IndexedDB에 두고,
@@ -17799,6 +17821,7 @@ async function afScan(gesture, why){
     afSetSub("읽는 중…");
     const files = await afCollect(h);
     const r = await handleFolderBatch(files, { auto:true });
+    try{ if(posCatSeedFix()) saveState(); }catch(_){}   // build 471
     setTimeout(()=>{ try{ kgDetBackfill(); }catch(_){} }, 3000);   // build 355: 킹고프리 영수증 상세 미리 채우기(쉬는 틈에)
     const t = new Date(); const hm = `${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
     _afInfo = r && r.n ? `${hm} ${r.n}개 반영` : `${hm} 확인 · 새 파일 없음`;
