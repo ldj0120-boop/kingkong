@@ -16888,7 +16888,8 @@ function classifySalesCategory(rawTop, productName){
 const SALES_CLS_VER = 5;   // build 469: 고정인수 XLG도 상품 종류대로 · [미분류] 상품명으로 · build 467: 고정인수(XLG) 바코드 가전 → 가전 · build 466: 상품 종류 우선(사입·새상품·신선관·더스트레 속 가전 → 가전) — 3 미만 날짜는 다시 읽음.   // SALES_HISTORY 항목의 cv — 이보다 낮은 날짜는 폴더 불러오기 때 원본을 다시 읽는다
 const SCB_GROUP_CAT = { A:"XLA", B:"XLB", C:"XLC", E:"XLE", W:"대형가구", K:"대형가전" };
 const SCB_RULE_TOP = { "신선관":"신선식품", "냉장식품":"신선식품", "로켓프레시":"신선식품", "새상품":"새상품", "대형가구":"대형가구",
-  "더스트레":"더스트레이", "재사용봉투":"재사용봉투", "임박식품":"임박", "미분류":"미분류", "패션의류 > 균일가":"XLC", "패션행사":"XLC" };
+  "더스트레":"더스트레이", "재사용봉투":"재사용봉투", "임박식품":"임박", "미분류":"미분류", "패션의류 > 균일가":"XLC", "패션행사":"XLC",
+  "패션명품":"XLC", "과일":"신선식품", "채소":"신선식품", "축산":"신선식품", "수산":"신선식품", "신선식품":"신선식품" };   // build 469
 const SCB_OV_KEY = "salescat_ov_v1";   // 이 브라우저가 리퀴 RAW에서 배운 근거(IndexedDB)
 let SCB = null, _scbP = null, _scbLearnAcc = null;
 const _scbMemo = new Map();
@@ -16987,6 +16988,7 @@ function salesClassifyRow(cell, barcode, stat){
   if(b && SCB.fi.has(b) && SCB.fi.get(b)!=="XLG"){ if(stat) stat.fi++; return [[SCB.fi.get(b), 1]]; }
   const top = parts[0], c3 = parts[1]||"", c4 = parts[2]||"";
   { const pk = scbProductKind(parts); if(pk){ if(stat) stat.rule++; return pk; } }   // build 466
+  if((top==="S특가" || top==="특가상품") && SCB.share1.has(c3)){ const f = scbC2Frac(c3, c4); if(f){ if(stat) stat.rule++; return f; } }   // build 469: 특가 › 상품 종류
   if(SCB_RULE_TOP[top]){ if(stat) stat.rule++; return [[SCB_RULE_TOP[top], 1]]; }
   if(/사입$/.test(top)){ if(stat) stat.rule++; return [["사입", 1]]; }
   if(top==="식품" && (/생수\/탄산수/.test(c4) || c4==="탄산수")){ if(stat) stat.rule++; return [["생수/탄산수", 1]]; }
