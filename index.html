@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 463 · 2026-12-14</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 464 · 2026-12-15</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11818,7 +11818,7 @@ function askParseSlots(text, prev){
   R.ambig.forEach(a=> ask.push({ block:true, q:`'${a.token}'는 어느 매장인가요?`, opts: a.cands.map(s=>({ label: s + (askStoreClosed(s)?" (폐점)":""), set:{ stores:[...(S.stores||[]), s] } })).concat([{ label:"전부 합쳐서", set:{ stores:[...(S.stores||[]), ...a.cands] } }]) }));
   let rest = t; R.usedWords.forEach(w=>{ rest = rest.replace(w, " "); });
   // 카테고리
-  for(const [re, c] of ASK_CATS){ if(re.test(rest)){ S.cat = c; break; } }
+  let catWord = ""; for(const [re, c] of ASK_CATS){ const cm = rest.match(re); if(cm){ S.cat = c; catWord = cm[0]; break; } }   // build 464: 쓴 말 기억(매출에 없는 카테고리면 상품 이름으로)
   // 나눠 보기
   if(/피크|붐비는\s*시간|몰리는\s*시간/.test(t)) S.by = "hour"; else if(/매장별|점포별|지점별|(?<![가-힣])점별/.test(t)) S.by = "store"; else if(/카테고리별|분류별|품목별|카테별|상품별|제품별/.test(t)) S.by = "cat"; else if(/시간대별|시간별/.test(t)) S.by = "hour";   // build 362: '점별 매출 피크시간' = 시간대별(점별은 매장별)
   else if(/요일별/.test(t)) S.by = "wd"; else if(/일별|날짜별|일자별|하루별/.test(t)) S.by = "day"; else if(/월별|달별/.test(t)) S.by = "month";
@@ -11837,6 +11837,10 @@ function askParseSlots(text, prev){
   else leftovers.forEach(w=>{ if(prodWords.size >= 2) return; const f = askProductFind(w); if(!f.names.length) return;
     if(S.product){ const keep = S.product.names.filter(n=> f.names.includes(n)); if(keep.length){ S.product = { q: S.product.q+" "+w, names: keep, fuzzy: S.product.fuzzy || f.fuzzy }; prodWords.add(w); } return; }
     S.product = { q:w, names:f.names, fuzzy:f.fuzzy }; prodWords.add(w); });
+  // build 464 (P261211-02): 매출 자료에 없는 카테고리(기저귀_분유 등) → 0원 대신 이유 안내 + 같은 말로 상품 이름 찾기 + 공급 칩(askShow)
+  if(S.cat && (!S.metric || S.metric==="sales") && !askSalesHasCat(S.cat)){ const c0 = S.cat, w0 = String(catWord||"").replace(/\s+/g,""); delete S.cat; S.catNoSales = c0;
+    notes.push(Object.values(SUPPLY_CODE_GROUP).includes(c0) ? `'${c0}'는 출고 카테고리라 매출 자료에는 따로 없습니다` : `'${c0}'는 매출 자료에 없는 카테고리입니다`);
+    if(!S.product && w0.length >= 2 && !/^XL/i.test(w0)){ const f = askProductFind(w0); if(f.names.length){ S.product = { q:w0, names:f.names, fuzzy:f.fuzzy }; notes.push(`대신 상품 이름 '${w0}'(으)로 찾은 결과입니다`); } else notes.push(`상품 이름 '${w0}'(으)로도 찾은 상품이 없습니다`); } }
   Object.keys(ASK_LEARN).filter(w=> w && raw.includes(w) && !ASK_LEARN_RULED.has(w)).sort((a,b)=> b.length-a.length).forEach(w=>{ const L = ASK_LEARN[w]; if(!L || !L.set) return; const ap = [];
     Object.keys(L.set).forEach(k=>{ if(S[k]==null){ S[k] = L.set[k]; ap.push(askLearnLabel(k, L.set[k])); } });
     if(ap.length){ notes.push(`🧠 배운 말 '${w}' → ${ap.join(" · ")}`); L.hit = (L.hit||0)+1; } });
@@ -13102,10 +13106,65 @@ function askFcShow(t){
   try{ const h = JSON.parse(localStorage.getItem("kk_ask_hist_v1")||"[]").filter(v=> v!==t); h.unshift(t); localStorage.setItem("kk_ask_hist_v1", JSON.stringify(h.slice(0,8))); askHistRender(); }catch(_){}
 }
 
+// build 464 (P261211-02): 매출 자료(카테고리별 매출 파일)에 있는 카테고리인지
+let _askSalesCats = null;
+function askSalesHasCat(c){ const H = SALES_HISTORY||[]; if(!H.length) return true; const key = H.length+"|"+((H[H.length-1]||{}).date||"");
+  if(!_askSalesCats || _askSalesCats.key!==key){ const set = new Set(); H.forEach(h=>{ if(h && h.byStoreCat) Object.values(h.byStoreCat).forEach(sc=> Object.keys(sc||{}).forEach(k=> set.add(salesCatGroup(k)))); }); _askSalesCats = { key, set }; }
+  return !_askSalesCats.set.size || _askSalesCats.set.has(c); }
+// build 464 (P261211-01): '중단일자 · 언제부터 줄었나 · 마지막 매출' → 그 매장(+카테고리) 일별 매출에서 마지막 매출일 · 꺾인 날(앞 7일 평균 대비 절반 아래)
+const ASK_STOP_RE = /중단|끊긴|끊겼|끊어진|끊어졌|꺾인|꺾였|언제부터\s*(?:매출\s*(?:이|가)?\s*)?(?:줄|감소|떨어|빠지|빠졌|안\s*팔)|마지막\s*(?:으로\s*)?(?:매출|팔린)|매출\s*(?:이|가)?\s*(?:멈춘|멈췄|끊)/;
+function askStopDetect(t){ if(!ASK_STOP_RE.test(String(t||""))) return false; try{ const P = askParseSlots(t, null); if((P.ask||[]).some(a=> a.block)) return false; return !P.slots.metric || P.slots.metric==="sales"; }catch(_){ return false; } }
+function askStopBuild(t){
+  const P = askParseSlots(t, null), S = P.slots, last = askLastDataDate();
+  const explicit = !!(S.from && /\d/.test(t));
+  const to = explicit ? (S.to && S.to < last ? S.to : last) : last, from = explicit ? askAddDays(S.from, -7) : askAddDays(last, -119);
+  const stores = S.stores && S.stores.length ? S.stores : null, cat = S.cat || null;
+  const inS = s => !stores || stores.includes(s) || storeGroupMembers(s).some(x=> stores.includes(x));
+  const bill = new Map((STORE_SALES_HISTORY||[]).map(h=>[h.date, h])), cm = new Map((SALES_HISTORY||[]).map(h=>[h.date, h]));
+  const days = []; let d = from, n = 0;
+  while(d <= to && n++ < 800){ let v = null;
+    if(cat){ const h = cm.get(d); if(h && h.byStoreCat){ v = 0; Object.keys(h.byStoreCat).forEach(s=>{ if(!inS(s)) return; const sc = h.byStoreCat[s] || {}; Object.keys(sc).forEach(c0=>{ if(salesCatGroup(c0)===cat) v += +sc[c0].amount||0; }); }); } }
+    else { const b = bill.get(d); if(b && b.byStore && Object.keys(b.byStore).length){ v = 0; Object.keys(b.byStore).forEach(s=>{ if(inS(s)) v += +b.byStore[s]||0; }); }
+      else { const h = cm.get(d); if(h && h.byStoreCat){ v = 0; Object.keys(h.byStoreCat).forEach(s=>{ if(!inS(s)) return; Object.values(h.byStoreCat[s]||{}).forEach(x=>{ v += +x.amount||0; }); }); } } }
+    if(v!=null) days.push({ d, v }); d = askAddDays(d, 1); }
+  let lastSale = null; for(let i=days.length-1; i>=0; i--) if(days[i].v > 0){ lastSale = days[i]; break; }
+  const avg = a => a.length ? a.reduce((x,y)=> x + y.v, 0) / a.length : 0, W = 7; let brk = null, tmp = null;
+  for(let i=W; i<days.length; i++){ const pre = avg(days.slice(i-W, i)), post = days.slice(i, i+W); if(post.length < 3 || !(pre > 0) || days[i].v >= pre*0.5) continue;
+    const pa = avg(post); if(pa >= pre*0.5) continue; const rest = avg(days.slice(i));
+    const c = { d:days[i].d, i, pre, post:pa, postN:post.length, rest, restN:days.length - i };
+    if(rest < pre*0.5){ brk = c; break; } if(!tmp) tmp = c; }
+  const zeroAfter = lastSale ? days.filter(x=> x.d > lastSale.d).length : days.length;
+  return { t, stores, cat, from, to, last, days, lastSale, zeroAfter, brk, tmp, notes:(P.notes||[]).filter(x=> !/월말 예상 매출은/.test(x)), src: cat ? "카테고리별 매출 파일 실매출액" : "매장별 매출 파일 청구금액(없는 날은 카테고리 파일 실매출액)" };
+}
+function askStopShow(t){
+  const box = document.getElementById("askResult"); if(!box) return; box.hidden = false;
+  let F; try{ F = askStopBuild(t); }catch(e){ box.innerHTML = `<div class="ask-err">계산 중 오류: ${escHtml(String(e && e.message || e))}</div>`; return; }
+  const who = (F.stores ? F.stores.join("·") : "전 매장") + (F.cat ? " " + F.cat : ""), won = v => askFmt(v, "원"), md = x => `${+x.slice(5,7)}/${+x.slice(8)}`;
+  const B = F.brk || F.tmp; let big, lines = [];
+  if(!F.days.length) big = "이 기간엔 매출 자료가 없습니다";
+  else if(!F.lastSale) big = "이 기간엔 매출이 한 번도 없습니다";
+  else if(F.brk) big = `${md(F.brk.d)}부터 줄었습니다`;
+  else if(F.tmp) big = `${md(F.tmp.d)}에 한때 줄었다가 회복`;
+  else big = "뚜렷하게 꺾인 날이 없습니다";
+  if(B) lines.push(`${F.brk ? "꺾인 날" : "한때 줄어든 날"} ${B.d}: 앞 7일 평균 ${won(B.pre)} → 뒤 ${B.postN}일 평균 ${won(B.post)} (${((B.post/B.pre-1)*100).toFixed(0)}%) · 그날부터 끝까지 ${B.restN}일 평균 ${won(B.rest)}`);
+  if(F.lastSale) lines.push(F.lastSale.d >= F.last ? `마지막 매출 날: ${F.lastSale.d} (자료 마지막 날까지 매출 있음 — 완전히 끊기진 않음)` : `마지막 매출 날: ${F.lastSale.d} — 그 뒤 자료 있는 ${F.zeroAfter}일은 매출 0`);
+  const st = B ? Math.max(0, B.i - 14) : Math.max(0, F.days.length - 30), rows = F.days.slice(st);
+  const tr = x => { const mk = B && x.d===B.d ? " ◀ 꺾인 날" : F.lastSale && x.d===F.lastSale.d && F.lastSale.d < F.last ? " ◀ 마지막 매출" : ""; return `<tr${mk?` style="font-weight:800;background:rgba(255,193,7,.15)"`:""}><td style="white-space:nowrap">${escHtml(x.d)} (${ASK_WD_NAME[new Date(x.d+"T00:00:00").getDay()]})${escHtml(mk)}</td><td class="num" style="text-align:right">${won(x.v)}</td></tr>`; };
+  box.innerHTML = `<div class="ask-res-hd"><div class="ask-title">${escHtml(`${who} 매출 — 언제부터 줄었나 (${F.from}~${F.to})`)}</div><button type="button" class="ask-x" data-ask-close title="닫기">✕</button></div>
+    <div class="ask-big">${escHtml(big)}</div>
+    <div class="ask-und">알아들은 조건: <span class="ask-chip">중단 · 꺾인 날</span><span class="ask-chip">${escHtml(who)}</span><span class="ask-chip">${escHtml(F.from)}~${escHtml(F.to)}</span></div>
+    ${lines.length?`<div class="ask-note">${lines.map(escHtml).join("<br>")}</div>`:""}
+    ${F.notes.length?`<div class="ask-note">${F.notes.map(escHtml).join(" · ")}</div>`:""}
+    ${rows.length ? `<div class="tblbox" style="overflow:auto;max-height:360px"><table class="g-tbl ask-tbl kk-keep"><thead><tr><th>날짜</th><th style="text-align:center">매출</th></tr></thead><tbody>${rows.map(tr).join("")}</tbody></table></div>` : ""}
+    <div class="ask-basis">${escHtml(`꺾인 날 = 그날 매출과 뒤 7일 평균이 앞 7일 평균의 절반 아래로 떨어진 첫 날(그 뒤 끝까지 절반 아래면 '꺾인 날', 다시 오르면 '한때') · 행사 · 휴무일이 끼면 하루 이틀 어긋날 수 있음 · 자료 없는 날은 뺌 · 자료 = ${F.src}`)}</div>`;
+  ASK_STATE.slots = null; ASK_STATE.text = t;
+  try{ const h = JSON.parse(localStorage.getItem("kk_ask_hist_v1")||"[]").filter(v=> v!==t); h.unshift(t); localStorage.setItem("kk_ask_hist_v1", JSON.stringify(h.slice(0,8))); askHistRender(); }catch(_){}
+}
 async function askRender(text){
   const t = String(text||"").trim(); const box = document.getElementById("askResult"); if(!box) return;
   if(!t){ box.hidden = true; box.innerHTML = ""; return; }
   if(askMatDetect(t)){ askMatShow(t); return; }   // build 434: 월별 매장별 객단가 · 결제건수 표(전월 대비)
+  if(askStopDetect(t)){ askStopShow(t); return; }   // build 464 (P261211-01): 중단일자 · 언제부터 줄었나 → 꺾인 날 · 마지막 매출 날
   if(askPivDetect(t)){ askPivShow(t); return; }   // build 436: 기준 2개(매장·월·카테고리·요일·시간대) → 표 엔진
   if(askFcDetect(t)){ askFcShow(t); return; }   // build 459: 월말 예상 매출 → 매장별 실적 · 예상 · 목표 대비
   const cached = askLLMCached(t);   // build 284: 전에 AI가 해석한 문장은 바로
@@ -13187,6 +13246,7 @@ function askShow(slots, notes, asks, text){
   const last = askLastDataDate(), pm = askYm(new Date(+last.slice(0,4), +last.slice(5,7)-2, 1));
   const chip = (lb, set, on)=> `<button type="button" class="ask-opt${on?" on":""}" data-ask-set="${escHtml(JSON.stringify(set))}">${escHtml(lb)}</button>`;
   const refine = [];
+  if(slots && slots.catNoSales){ const c = slots.catNoSales; refine.push(`<div class="ask-qbox"><div class="ask-q">📦 '${escHtml(c)}'는 출고(공급) 자료로 볼 수 있습니다</div><div class="ask-opts">${chip(`${c} 공급 PLT 보기`, { metric:"plt", cat:c, catNoSales:null, product:null }, false)}${chip(`${c} 공급액 보기`, { metric:"supplyAmt", cat:c, catNoSales:null, product:null }, false)}</div></div>`); }   // build 464 (P261211-02)
   if(res.productNames && res.productNames.length > 1){   // build 293: 상품 여러 개 → 하나 고르기 · 상품별
     const nm = res.productNames;
     refine.push(`<div class="ask-qbox"><div class="ask-q">🛒 어느 상품인가요? <span class="ask-sub">(지금은 ${nm.length}개 합계)</span></div><div class="ask-opts">${nm.slice(0,8).map(n=> chip(n.length>22 ? n.slice(0,22)+"…" : n, { product:{ q:n, names:[n], fuzzy:false } }, false)).join("")}${chip("상품별로 나눠 보기", { by:"cat" }, q.by==="cat")}</div></div>`);
@@ -29738,11 +29798,11 @@ const IMPROVE_PROPOSALS = [
   { id:"P261211-01", date:"2026-12-11", area:"물어보기", title:"물어보기 — '중단일자 · 언제부터 줄었나'를 물으면 그 매장 · 카테고리 매출이 꺾인 날을 찾아 주기",
     why:"11/23 실패 기록 '안중점 신선 매출 중단일자'. 지금은 '중단일자'를 무시하고 12월 신선 합계 83.5만 원 한 줄만 보여 줌. 실제 자료에서는 안중점 신선이 10/11~10/18 하루 평균 약 74만 원 → 10/19부터 평균 약 12만 원(12/1~12/9 하루 0.7만~37만)으로 꺾였는데 그 날짜를 알려 주지 않음.",
     what:"'중단 · 끊긴 · 언제부터 줄 · 마지막 매출(날)'이 있으면 그 매장(+카테고리) 일별 매출에서 ① 마지막으로 매출이 있던 날 ② 앞 7일 평균 대비 뒤 7일 평균이 절반 아래로 떨어진 첫 날(예: 안중점 신선 10/19, 74만 → 12만)을 찾아 앞뒤 평균과 함께 보여 줌. 일별 표는 아래에 그대로.",
-    risk:"낮음 — 물어보기 결과 표시만 바뀜. '꺾인 날'은 7일 평균 비교라 행사 · 휴무일이 끼면 하루 이틀 어긋날 수 있음(근거 줄에 계산 방식 표시)." },
+    risk:"낮음 — 물어보기 결과 표시만 바뀜. '꺾인 날'은 7일 평균 비교라 행사 · 휴무일이 끼면 하루 이틀 어긋날 수 있음(근거 줄에 계산 방식 표시)." , done:"build 464"},
   { id:"P261211-02", date:"2026-12-11", area:"물어보기", title:"물어보기 — 매출 자료에 없는 카테고리(기저귀_분유 등)를 물으면 0원 대신 이유 안내 + 상품 이름으로 찾기",
     why:"11/13 실패 기록 '분유 월별 매출'(4번) · '기저귀_분유 10월 매출 월별'. 지금 '분유 월별 매출' → 카테고리 '기저귀_분유'로 보고 1/1~12/9 0행 · 0원, 이유 안내 없음. 매출 자료 카테고리는 17개(신선식품 · XLC · XLB · 사입 …)뿐이고 '기저귀_분유'는 출고 카테고리라 매출에는 원래 없음.",
     what:"물어본 카테고리가 출고에만 있고 매출 자료에는 없으면 ① \"'기저귀_분유'는 출고 카테고리라 매출 자료에는 따로 없습니다\" 안내 ② 같은 말('분유')로 상품 이름 찾기 결과를 대신 보여 주고 ③ 칩으로 '기저귀_분유 공급 PLT · 공급액 보기'를 줌.",
-    risk:"낮음 — 0행일 때의 안내 · 대체 결과만 바뀜. 상품 이름 찾기는 상위 상품 자료(하루 10만 원 이상 상위 150개)라 작은 상품은 빠질 수 있음(지금 안내 문구 그대로)." },
+    risk:"낮음 — 0행일 때의 안내 · 대체 결과만 바뀜. 상품 이름 찾기는 상위 상품 자료(하루 10만 원 이상 상위 150개)라 작은 상품은 빠질 수 있음(지금 안내 문구 그대로)." , done:"build 464"},
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
