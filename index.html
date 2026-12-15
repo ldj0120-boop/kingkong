@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 467 · 2026-12-15</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 468 · 2026-12-15</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -19945,7 +19945,7 @@ function fdChecks(D){
   if(s0) C.push({ lv:"warn", t:`판매가 0·빈칸 ${ucFmt(s0)}행`, d:"요약 금액에서 0으로 계산" });
   if(neg) C.push({ lv:"err", t:`수량·판매가 음수 ${ucFmt(neg)}행` });
   // LOT
-  const lots = fdLotList(D), info = lots.map(no=> fdLotInfo(D, no));
+  const lots = fdLotList(D), info = lots.map(no=> fdLotInfo(D, no, D._pltOver && D._pltOver[no]!=null ? D._pltOver[no] : null));
   C.push({ lv:"ok", t:`LOT ${lots.length}개`, d: escHtml(lots.join(", ")) });
   if(!(D.fcTbl || D.lotTbl)) C.push({ lv:"warn", t:"LOT 표(NO · FC · PLT · MIN BID)를 못 찾음", d:"최소입찰가·PLT 빈칸 → ② 낙찰파일 생성기에서는 LOT 칸에 \"A 30\"처럼 PLT 입력" });
   else {
@@ -25053,7 +25053,22 @@ async function fdLoad(f, say){
     for(let i=0;i<Math.min(S.aoa.length,15) && !tbls.length;i++){ tbls = fdLotTables(S.aoa, i, 0); if(tbls.length) tblSrc = `"${n}" 시트`; }
     if(tbls.length) break; }
   const fcTbl = tbls.find(t=> t.perFc) || null, lotTbl = tbls.find(t=> !t.perFc) || null;
-  return { A, hi, r0: raw.r0, c0: raw.c0, ws: raw.ws, rawName, m, j0: hm.j0, j1: hm.j1, rows, tbls, fcTbl, lotTbl, tblSrc };
+  const D = { A, hi, r0: raw.r0, c0: raw.c0, ws: raw.ws, rawName, m, j0: hm.j0, j1: hm.j1, rows, tbls, fcTbl, lotTbl, tblSrc };
+  fdPltFromLoc(D);
+  return D;
+}
+// build 468: 원본 표에 PLT가 없으면 PLT = 같은 LOT · 같은 FC의 서로 다른 Location 수 (FC 리퀴데이션 리스트 20261215: 표가 NO | MIN BID AMT뿐)
+function fdPltFromLoc(D){
+  const m = D.m; if(m.loc==null) return;
+  const locNo = {}, locFc = {};
+  D.rows.forEach(v=>{ const no = fdT(v[m.no]).toUpperCase(), fc = m.fc!=null ? fdT(v[m.fc]) : "", loc = fdT(v[m.loc]); if(!loc) return;
+    (locNo[no] = locNo[no] || new Set()).add(fc+"|"+loc); (locFc[no+"|"+fc] = locFc[no+"|"+fc] || new Set()).add(loc); });
+  const over = {};
+  fdLotList(D).forEach(no=>{ if(fdLotInfo(D, no).plt!=null) return; if(locNo[no]) over[no] = locNo[no].size; });
+  if(!Object.keys(over).length) return;
+  D._pltOver = over; D._pltLocLots = Object.assign({}, over);
+  D._pltFcLoc = {}; Object.entries(locFc).forEach(([k,s])=>{ const [no, fc] = [k.slice(0,k.indexOf("|")), k.slice(k.indexOf("|")+1)]; if(over[no]!=null) (D._pltFcLoc[no] = D._pltFcLoc[no] || {})[fc] = s.size; });
+  if(D.fcTbl && D.fcTbl.map.plt==null){ D._pltFromLoc = true; D.fcTbl.rows.forEach(x=>{ if(x.plt==null && over[x.no]!=null){ const t = locFc[x.no+"|"+fdT(x.fc)]; x.plt = t ? t.size : 0; } }); }
 }
 // build 171: 엑셀 오름차순과 같은 FC 정렬(기호·공백 < 숫자 < 영문, 대소문자 무시) — "GWJ2_H"가 "GWJ2CFC"보다 앞
 function fdXlCmp(a, b){
@@ -25406,7 +25421,7 @@ async function fdsHandleFile(f){
     const D = await fdLoad(f, say);
     const r = await fdsBuild(ff, D, f.name, say);
     try{ D._uc = r._uc = ucHtml("원본 검증 리포트", fdChecks(D)); }catch(e){ console.warn("fdChecks", e); }
-    r.sec = ((Date.now()-t0)/1000).toFixed(1); r.srcName = f.name; _fdsCur = r;
+    r.sec = ((Date.now()-t0)/1000).toFixed(1); r.srcName = f.name; r.pltLoc = D._pltLocLots || null; r.pltFc = D._pltFcLoc || null; _fdsCur = r;
     st.innerHTML = `✓ FC파손 요약본 생성 완료 (${r.sec}초) — 아래에서 받으세요`;
     fdsRender();
     // ⑥ 낙찰파일 생성기에도 같은 원본을 넣어 둔다(읽은 내용 그대로 — 다시 읽지 않음)
@@ -25423,12 +25438,12 @@ function fdsRender(){
     <div class="fi-file-hd"><span class="fi-type" style="border-color:#A8322F;color:#A8322F">FC파손</span> <span class="fi-fname">${escHtml(r.name)}</span>
       <button class="act primary fi-mini" id="fdsDl">⬇ 다운로드</button> <button class="act fi-mini fi-del" id="fdsDel" title="화면에서 결과 지우기">✕</button></div>
     <table class="fi-tbl"><thead><tr><th>NO</th><th>센터명 (FC)</th><th class="n">PLT</th><th class="n">최소입찰가</th><th class="n">판매가 총액</th><th class="n">최소입찰가/판매가</th><th>TOP 1</th><th>TOP 2</th></tr></thead><tbody>
-    ${r.lots.map(o=>`<tr><td><b>${escHtml(o.no)}</b></td><td style="white-space:normal;font-size:13.5px">${escHtml(o.centerKo)} <span class="fi-mut">(${escHtml(o.fcList.map(x=>String(x).trim()).join(" "))})</span>${o.fcGuess?' <span class="fi-mut">(RAW FC로 표시)</span>':""}</td><td class="n">${o.plt==null?'<span class="fi-mut">-</span>':fiFmt(o.plt)}</td>
+    ${r.lots.map(o=>`<tr><td><b>${escHtml(o.no)}</b></td><td style="white-space:normal;font-size:13.5px">${escHtml(o.centerKo)} <span class="fi-mut">(${escHtml(o.fcList.map(x=>String(x).trim()).join(" "))})</span>${o.fcGuess?' <span class="fi-mut">(RAW FC로 표시)</span>':""}</td><td class="n"${r.pltFc && r.pltFc[o.no] ? ` title="Location 수: ${escHtml(Object.entries(r.pltFc[o.no]).sort((x,y)=> y[1]-x[1]).map(([k,v])=> k+" "+v).join(" · "))}"` : ""}>${o.plt==null?'<span class="fi-mut">-</span>':fiFmt(o.plt)}</td>
       <td class="n">${won(o.bid)}</td><td class="n">${won(o.F)}</td><td class="n">${o.bid!=null&&o.F?(o.bid/o.F*100).toFixed(1)+"%":"-"}</td>
       <td style="white-space:normal;font-size:13px">${escHtml(o.top[0]||"")}</td><td style="white-space:normal;font-size:13px">${escHtml(o.top[1]||"")}</td></tr>`).join("")}
     <tr style="font-weight:700"><td>합계</td><td>${r.lots.length}건</td><td class="n">${fiFmt(tot("plt"))}</td><td class="n">${won(tot("bid"))}</td><td class="n">${won(tot("F"))}</td><td></td><td></td><td></td></tr></tbody></table>
     <div class="fi-mut" style="margin-top:6px">시트: ★FC 파손 요약 · 종합 · Sheet5 · Sheet5 (2)(피벗 — 엑셀이 열 때 채움) · RAW(원본 그대로) · Sheet4 · RAW ${fiFmt(r.rows)}행 · 시트 "${escHtml(r.rawName)}"${r.hasTbl?` · LOT 표: ${escHtml(r.tblSrc)}`:' · <span style="color:var(--red)">⚠ LOT 표(NO · FC · MIN BID)를 찾지 못해 최소입찰가 빈칸, 센터명은 RAW FC로 표시</span>'}</div>
-    <div class="fi-mut" style="margin-top:4px">${r.lots.some(o=> o.plt!=null) ? "PLT = 원본 LOT·FC 표의 PLT 합." : "PLT는 원본에 없어 빈칸입니다."} 같은 원본이 ② 낙찰파일 생성기 · FC파손에도 들어갔습니다 — 낙찰 LOT만 넣으면 됩니다.</div>
+    <div class="fi-mut" style="margin-top:4px">${r.pltLoc ? "PLT = 원본 표에 PLT가 없어 LOT·FC별 서로 다른 Location 수의 합(LOT "+Object.keys(r.pltLoc).join("·")+")." : r.lots.some(o=> o.plt!=null) ? "PLT = 원본 LOT·FC 표의 PLT 합." : "PLT는 원본에 없어 빈칸입니다."} 같은 원본이 ② 낙찰파일 생성기 · FC파손에도 들어갔습니다 — 낙찰 LOT만 넣으면 됩니다.</div>
     ${r._uc||""}
   </div>`;
 }
@@ -25502,7 +25517,7 @@ async function evLoad(f, say, ff){
   if(m.loc!=null) D.rows.forEach(v=>{ const no = fdT(v[m.no]).toUpperCase(), fc = m.fc!=null ? fdT(v[m.fc]) : "", loc = fdT(v[m.loc]);
     if(!loc){ fx.locBlank++; return; } (locNo[no] = locNo[no] || new Set()).add(fc+"|"+loc); (locFc[no+"|"+fc] = locFc[no+"|"+fc] || new Set()).add(loc); });
   const over = {};
-  fdLotList(D).forEach(no=>{ const t = fdLotInfo(D, no).plt;
+  fdLotList(D).forEach(no=>{ const t = (D._pltLocLots||{})[no]!=null ? null : fdLotInfo(D, no).plt;
     if(t!=null){ fx.pltFrom[no] = "원본 표"; return; }
     if(locNo[no]){ over[no] = locNo[no].size; fx.pltFrom[no] = "Location 개수"; } else fx.pltFrom[no] = "없음"; });
   if(Object.keys(over).length){ D._pltOver = over;
@@ -26155,7 +26170,7 @@ async function fdGenerate(){
     if(!ok.length){ say(`원본에 입력한 LOT(${lots.join(", ")})가 없습니다. 원본 LOT: ${[...have].join(", ")}`, true); return; }
     say(`LOT ${ok.join(", ")} 낙찰파일 만드는 중…`); await liqTick();
     const ff = await fiLoadScript(LIQ_FFLATE_URL, "fflate");
-    const b = fdBuildBid(D, ok, date8, P.plt);
+    const b = fdBuildBid(D, ok, date8, Object.assign({}, D._pltOver||{}, P.plt||{}));   // build 468: PLT 입력 없으면 Location 개수
     const bytes = await fdBidWorkbook(ff, D, b);
     const id = Date.now();
     try{ await idbSet(`fd_file_${id}`, { name:b.outName, data:bytes }); }catch(_){}
