@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 466 · 2026-12-15</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 467 · 2026-12-15</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -4799,7 +4799,7 @@ function auditSales(out){
     out.push({ id:"s-gap-"+ym+"-"+miss.length+"-"+part.length, lv:"warn", area:"카테고리별 매출", msg:`${+ym.slice(5)}월 매출 파일이 빠진 날 ${miss.length}일${part.length?` · 일부 매장만 든 날 ${part.length}일`:""}`, tip:`${miss.length?`빠진 날: ${miss.map(d=>`${+ym.slice(5)}/${d}`).join(", ")}`:""}${part.length?`\n일부 매장만: ${part.map(x=>`${+ym.slice(5)}/${x.day} (${x.n}/${x.typical}곳)`).join(", ")}`:""}\n휴무일(설·추석)은 빼고 셉니다.` }); } }catch(_){}
   // ⑤ 예전 방식으로 나뉜 날짜
   const old = H.filter(h=> (h.cv||1) < SALES_CLS_VER && h.date >= "2026-01-01");
-  if(old.length) out.push({ id:"s-cv-"+old.length, lv:"warn", area:"카테고리별 매출", msg:`예전 방식(대분류 하나 → 카테고리 하나)으로 나뉜 날짜 ${old.length}일`, tip:`${old.slice(0,6).map(h=>h.date).join(", ")}${old.length>6?" …":""}\n관리자 PC에서 '📁 폴더 통째로 불러오기'를 한 번 하면 상품 종류 기준(build 466: 사입·새상품·신선관·더스트레 속 가전 → 가전)으로 다시 나눕니다.` });
+  if(old.length) out.push({ id:"s-cv-"+old.length, lv:"warn", area:"카테고리별 매출", msg:`예전 방식(대분류 하나 → 카테고리 하나)으로 나뉜 날짜 ${old.length}일`, tip:`${old.slice(0,6).map(h=>h.date).join(", ")}${old.length>6?" …":""}\n관리자 PC에서 '📁 폴더 통째로 불러오기'를 한 번 하면 상품 종류 기준(build 466~467: 사입·새상품·신선관·더스트레·고정인수 XLG 속 가전 → 가전)으로 다시 나눕니다.` });
   // 변동: 마지막 날짜 반영
   const lh = H[H.length-1], lt = tot(lh), pd = parseYMD(lh.date); pd.setDate(pd.getDate()-7); const pw = byD[fmtDate(pd)];
   const cats = {}; Object.values(lh.byStoreCat).forEach(sc=> Object.entries(sc).forEach(([c,v])=> cats[salesCatGroup(c)] = (cats[salesCatGroup(c)]||0) + (+v.amount||0)));
@@ -16885,7 +16885,7 @@ function classifySalesCategory(rawTop, productName){
    순서: ① 고정인수 리스트 바코드(XLG · XLS=생수/탄산수) ② 정해진 대분류(신선관 · 사입 · 새상품=XTL0 · 대형가구 · 더스트레 …)
          ③ 식품 › 생수/탄산수 ④ 같은 바코드가 실린 그룹 ⑤ 같은 분류(3단계 → 2단계 → 대분류)의 그룹 금액 비중 ⑥ 근거 없음 → 예전 방식(classifySalesCategory)
    사용자 지정(2026-10-27): 생활용품은 XLB로 보내지 않는다 · XLK(대형가전)는 매출 화면에서 XLB와 합쳐 '가전'(SALES_CAT_GROUP) · 큰 가구 = XLW(대형가구). */
-const SALES_CLS_VER = 3;   // build 466: 상품 종류 우선(사입·새상품·신선관·더스트레 속 가전 → 가전) — 3 미만 날짜는 다시 읽음.   // SALES_HISTORY 항목의 cv — 이보다 낮은 날짜는 폴더 불러오기 때 원본을 다시 읽는다
+const SALES_CLS_VER = 4;   // build 467: 고정인수(XLG) 바코드 가전 → 가전 · build 466: 상품 종류 우선(사입·새상품·신선관·더스트레 속 가전 → 가전) — 3 미만 날짜는 다시 읽음.   // SALES_HISTORY 항목의 cv — 이보다 낮은 날짜는 폴더 불러오기 때 원본을 다시 읽는다
 const SCB_GROUP_CAT = { A:"XLA", B:"XLB", C:"XLC", E:"XLE", W:"대형가구", K:"대형가전" };
 const SCB_RULE_TOP = { "신선관":"신선식품", "냉장식품":"신선식품", "로켓프레시":"신선식품", "새상품":"새상품", "대형가구":"대형가구",
   "더스트레":"더스트레이", "재사용봉투":"재사용봉투", "임박식품":"임박", "미분류":"미분류", "패션의류 > 균일가":"XLC", "패션행사":"XLC" };
@@ -16981,8 +16981,12 @@ function salesClassifyRow(cell, barcode, stat){
   if(!SCB || !SCB.ok) return null;
   const t = String(cell||"").trim(); if(!t) return null;
   const b = scbNormBc(barcode);
-  if(b && SCB.fi.has(b)){ if(stat) stat.fi++; return [[SCB.fi.get(b), 1]]; }
   const parts = t==="[미분류]" ? ["미분류"] : t.split("》").map(x=> x.trim());
+  if(b && SCB.fi.has(b)){
+    // build 467 사용자 지정: 고정인수(XLG) 바코드라도 가전 상품이면 가전
+    if(parts[0]==="가전디지털" || scbIsAppliance(parts)){ if(stat) stat.fi++; return scbC2Frac("가전디지털") || [["XLB", 1]]; }
+    if(stat) stat.fi++; return [[SCB.fi.get(b), 1]];
+  }
   const top = parts[0], c3 = parts[1]||"", c4 = parts[2]||"";
   { const pk = scbProductKind(parts); if(pk){ if(stat) stat.rule++; return pk; } }   // build 466
   if(SCB_RULE_TOP[top]){ if(stat) stat.rule++; return [[SCB_RULE_TOP[top], 1]]; }
