@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 469 · 2026-12-15</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 470 · 2026-12-15</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -17680,10 +17680,16 @@ async function handleFolderBatch(fileList, opts){
     // build 88: 매출건수(cnt)가 없는 예전 매장별 매출 스냅샷도 "없는 날짜"로 보고 한 번 다시 읽는다(건수 채우기).
     // build 246: 카테고리 구분 방식이 바뀐 날짜(cv < SALES_CLS_VER)도 '없는 날짜'로 보고 한 번 다시 읽는다
     const _have = { cat: new Set(SALES_HISTORY.filter(h=> (h.cv||1) >= SALES_CLS_VER).map(h=>h.date)), store: new Set(STORE_SALES_HISTORY.filter(h=>h && h.cnt).map(h=>h.date)) };
+    // build 470: 자동 읽기(로그인·창 돌아올 때)에서는 '다시 나누기'용 재읽기를 한 번에 12개까지만(최근 날짜부터).
+    //   분류 버전(SALES_CLS_VER)을 올리면 전 날짜 파일(350여 개)을 한꺼번에 다시 읽어 사이트가 몇 분씩 멈췄다. 나머지는 다음 자동 읽기 때 이어서.
+    //   폴더 버튼을 직접 누르면 전부 읽는다.
+    const _cvCap = AUTO ? 12 : Infinity; let _cvN = 0;
     ["cat","store"].forEach(k=>{
-      orig[k].forEach(f=>{
+      orig[k].slice().sort((x,y)=> String(_dateOfName(y)||"").localeCompare(String(_dateOfName(x)||""))).forEach(f=>{
         const d = _dateOfName(f);
-        if(d && !_have[k].has(d) && !buckets[k].includes(f)){ buckets[k].push(f); reread++; skipped--; }
+        if(d && !_have[k].has(d) && !buckets[k].includes(f)){
+          if(!PROCESSED_FILES[fpOf(f)] || _cvN < _cvCap){ buckets[k].push(f); reread++; skipped--; if(PROCESSED_FILES[fpOf(f)]) _cvN++; }
+        }
       });
     });
     // build 235: 센터 LOT 재고현황 — 저장된 센터 재고보다 새 파일이 있으면 가장 최신 것 하나만 다시 읽는다
