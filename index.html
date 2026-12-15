@@ -22009,7 +22009,10 @@ const FI_NO_MERGE_RE = /파주|의정부/;
 function fiNoMergeDest(d){ return FI_NO_MERGE_RE.test(String(d||"").replace(/\s+/g,"")); }
 function fiTruckNoMerge(t){ return fiTruckDests(t).some(fiNoMergeDest) || (t.items||[]).some(x=> fiNoMergeDest(x && x.r && x.r.dest)); }
 function fiTruckDestSet(t){ const s = new Set(fiTruckDests(t).map(d=> String(d||"").trim()).filter(Boolean)); (t.items||[]).forEach(x=>{ const d = String((x && x.r && x.r.dest)||"").trim(); if(d) s.add(d); }); if(t.dest) s.add(String(t.dest).trim()); return s; }
-function fiFits(t,u){ if(fiTruckNoMerge(t) || fiTruckNoMerge(u)){ const a = fiTruckDestSet(t), b = fiTruckDestSet(u); const all = new Set([...a, ...b]); if(all.size !== 1) return false; }   // build 418: 파주 · 의정부 = 같은 가맹점끼리만 합적
+/* build 465 (사용자): 단독 출고 센터 — 다른 상차 FC와 한 차에 안 묶음(같은 센터끼리는 가능) */
+const FI_FC_SOLO = ["시흥3"];
+function fiSoloMix(a, b){ const all = new Set([...(a||[]), ...(b||[])].map(f=> String(f).trim())); return all.size > 1 && [...all].some(f=> FI_FC_SOLO.includes(f)); }
+function fiFits(t,u){ if(fiSoloMix(t.fcs, u.fcs)) return false; if(fiTruckNoMerge(t) || fiTruckNoMerge(u)){ const a = fiTruckDestSet(t), b = fiTruckDestSet(u); const all = new Set([...a, ...b]); if(all.size !== 1) return false; }   // build 418: 파주 · 의정부 = 같은 가맹점끼리만 합적
   return fiLoad(t) + fiLoad(u) <= fiCap2(t,u) + 1e-9; }
 const FI_NEAR_KM = 30;
 const FI_AMPM_PAIRS = [["인천49","고양3"]];   // build 367: 오전/오후 나뉜 건을 같은 하차지면 서로 합적 추천하는 센터 묶음(더 넣으려면 여기)
@@ -22199,7 +22202,8 @@ function fiTruckRouteMergeGreedy(out, sameCat, cross){
 }
 /* build 444 (사용자): 항상 같이 합적하는 상차지(FC) 묶음 + 카테고리. 같은 출고일 · 한도 안이면 하차지 · 오전/오후 · 시간이 달라도 한 차(오전/오후 다르면 → 오후, 하차지 다르면 동선 순서 1차/2차).
    다른 FC끼리 짝을 먼저(시흥3 차 ↔ 고양3 차), 같은 하차지 · 같은 오전/오후 먼저. 더 넣으려면 여기 */
-const FI_FC_PAIRS = [{ fcs:["시흥3","고양3"], cat:/^XLGD$/i }];
+// build 465 (사용자): 고양3 ↔ 인천49 전 카테고리 고정 합적(예전 시흥3 ↔ 고양3 XLGD는 폐지 — 시흥3은 단독)
+const FI_FC_PAIRS = [{ fcs:["고양3","인천49"], cat:/./ }];
 function fiTruckFcPairMerge(out){
   const grp = t=>{ const cs = fiTruckCats(t); if(!(t.fcs||[]).length || !cs.length) return -1;
     return FI_FC_PAIRS.findIndex(P=> t.fcs.every(f=> P.fcs.includes(String(f).trim())) && cs.every(c=> P.cat.test(c))); };
@@ -22229,7 +22233,7 @@ function fiTruckFcPairMerge(out){
         t.drops = ord; t.dest = ord.map((d,i)=> `${d}(${i+1}차)`).join(" → ");
         t.routeNote = `${t.fc} → ` + ord.map((d,i)=> `${i+1}차 ${d} ${t.items.filter(x=> String(x.r.dest||"").trim()===d).reduce((s,x)=> s+x.plt,0)}PLT`).join(" → ") + " 묶음 하차";
       } else { delete t.drops; t.dest = ds[0]; }
-      t.fcPairNote = `${t.fc} XLGD 고정 합적`;
+      t.fcPairNote = `${t.fc} 고정 합적`;
       changed = true;
     }
     for(let i=out.length-1;i>=0;i--) if(out[i]._gone) out.splice(i,1);
@@ -22342,7 +22346,7 @@ function fiTruckPlan0(rows){
     const ord0 = Object.keys(plt).sort((a,b)=> plt[b]-plt[a] || a.localeCompare(b));
     ord0.forEach(fc=> cl.push([fc]));
     for(;;){ let bi = -1, bj = -1, bd = Infinity;
-      for(let i=0;i<cl.length;i++) for(let j=i+1;j<cl.length;j++){ let d = 0; for(const x of cl[i]) for(const y of cl[j]) d = Math.max(d, fiFcKm(x, y)); if(d <= FI_NEAR_KM && d < bd){ bd = d; bi = i; bj = j; } }
+      for(let i=0;i<cl.length;i++) for(let j=i+1;j<cl.length;j++){ let d = 0; for(const x of cl[i]) for(const y of cl[j]) d = Math.max(d, fiSoloMix([x],[y]) ? Infinity : fiFcKm(x, y)); if(d <= FI_NEAR_KM && d < bd){ bd = d; bi = i; bj = j; } }
       if(bi < 0) break; cl[bi] = cl[bi].concat(cl[bj]).sort((a,b)=> ord0.indexOf(a)-ord0.indexOf(b)); cl.splice(bj, 1); }
     cl.sort((a,b)=> ord0.indexOf(a[0]) - ord0.indexOf(b[0]));
     const NOM = false;   // build 418: 같은 가맹점 건끼리는 18PLT 안에서 합적(g = 하차지 하나)
@@ -22410,7 +22414,7 @@ function fiTruckPlan0(rows){
   });
   for(let i=out.length-1;i>=0;i--) if(out[i]._gone) out.splice(i,1);
   // build 369: 같은 출고일 · 오전/오후 · 시간 · 같은 상차 FC인데 하차지가 한 동선(예: 경산2 → 진천센터 1차 → 충주점 2차)이면 18PLT 안에서 한 차로 합적
-  fiTruckFcPairMerge(out);          // build 444 (사용자): 시흥3 ↔ 고양3 XLGD는 항상 합적(거리 30km 넘어도) — 동선 합적보다 먼저
+  fiTruckFcPairMerge(out);          // build 465: 고양3 ↔ 인천49 항상 합적(build 444 시흥3 ↔ 고양3 XLGD 대체)(거리 30km 넘어도) — 동선 합적보다 먼저
   fiTruckRouteMerge(out, true);    // build 372: 1순위 같은 카테고리(하차지 달라도 동선이면)
   fiTruckRouteMerge(out, false);   // 2순위 다른 카테고리(같은 하차지 먼저) — 비고에 코멘트
   fiTruckRouteMerge(out, true, true);    // build 398: 3순위 같은 상차 FC 오전 · 오후 남은 차끼리 → 오후 한 차(같은 카테고리 먼저)
