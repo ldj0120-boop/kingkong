@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 471 · 2026-12-15</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 472 · 2026-12-18</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11551,6 +11551,7 @@ function goalsIncentiveTableHtml(ctx, rows2){
          ③ 요일(월요일 · 주말 · 평일) · 시간(오전 11시 · 14~16시) ④ 매장 ⑤ 카테고리 ⑥ 나눠 보기(매장별 · 카테고리별 · 월별 · 일별 · 시간대별 · 요일별)
    로 나눠, 사이트에 이미 있는 값(매출 파일 · 출고 · 승현 공급액/폐기/인건비 · 운영계획)으로 바로 계산한다. AI 아님 — 못 알아들은 말은 화면에 그대로 알려 준다. */
 const ASK_WD_NAME = ["일","월","화","수","목","금","토"];
+const ASK_NTH_RE = /(?<=^|[^가-힣]|매월|매달|마다)(첫|둘|두|셋|세|넷|네|다섯|마지막)\s*(?:번\s*)?째?\s*(?:주\s*)?(?:의\s*)?([월화수목금토일])요일/;   // build 472 (P261216-02): 매월 첫째주 월요일 · 마지막 주 금요일
 const ASK_CATS = [ [/대형\s*가전|XLK/i,"가전"], [/XLB/i,"가전"], [/가전/,"가전"], [/신선/,"신선식품"], [/상온|XLE/i,"XLE"], [/대형\s*가구|XLW|가구/i,"대형가구"],
   [/생수|탄산수|XLS/i,"생수/탄산수"], [/XLA/i,"XLA"], [/XLC/i,"XLC"], [/XLG/i,"XLG"], [/사입/,"사입"], [/새상품/,"새상품"], [/임박/,"임박"], [/FC\s*파손|FC|파손/i,"FC파손"], [/데드우드/,"데드우드"], [/기저귀|분유|XLD/i,"기저귀_분유"], [/킹고\s*프리|KINGGO\s*FREE|킹고|온라인\s*(매출|주문)?/i,"킹고프리"] ];   // build 309: 킹고프리(온라인) = 카테고리 '킹고프리'(build 289)
 const ASK_PLT_CATS = { "가전":["XLB","대형가전"], "FC파손":["FC파손","FC","혼합"] };
@@ -11591,7 +11592,7 @@ const ASK_METRICS = [ [/폐기/,"waste"], [/인건비|급여/,"labor"], [/전환
   [/목표/,"target"], [/재고/,"stock"], [/객단가/,"avgTicket"], [/건수|객수|영수증|손님\s*수|결제\s*(건|수)/,"count"], [/^(?!.*(금액|매출|얼마)).*(수량|판매량|개수|갯수|몇\s*개)/,"count"] /* build 334: 판매 개수 */, /* build 314: '수량'만 → 수량 · '금액과 수량' → 매출(수량은 칸에) */ [/공급|출고|PLT|파레트|팔레트|입고/i,"plt"], [/매출|금액|판매|실적|얼마/,"sales"] ];
 const ASK_METRIC_LABEL = { sales:"매출", supplyAmt:"공급액", plt:"공급 PLT", conv:"전환율", target:"목표매출", achieve:"달성률", waste:"폐기비용", labor:"인건비", stock:"매장재고", count:"매출 건수", avgTicket:"객단가", logi:"물류비용", dcount:"배차 건수", loss:"손실(비용 합계)" };   // build 335: 물류비용 · 배차 건수(통합 배차 대장) · 손실
 const ASK_METRIC_WORDS = { "매출":"sales", "공급액":"supplyAmt", "폐기":"waste", "폐기비용":"waste", "인건비":"labor", "전환율":"conv", "달성률":"achieve", "목표":"target", "재고":"stock", "객단가":"avgTicket", "건수":"count", "공급":"plt", "출고":"plt" };
-const ASK_BY_LABEL = { store:"매장별", cat:"카테고리별", month:"월별", day:"일별", hour:"시간대별", wd:"요일별", none:"합계만", storeDay:"매장×날짜", chan:"채널별", item:"항목별", place:"센터별" };   // build 318: storeDay = 킹고프리 상세
+const ASK_BY_LABEL = { store:"매장별", cat:"카테고리별", month:"월별", day:"일별", hour:"시간대별", wd:"요일별", none:"합계만", storeDay:"매장×날짜", chan:"채널별", item:"항목별", place:"센터별", storePeak:"매장별 피크시간" };   // build 318: storeDay = 킹고프리 상세
 const ASK_STOP = new Set(["수량","판매량","판매수량","판매금액","금액과","수량과","매장","전체","전매장","매장별","점포별","카테고리","카테고리별","알려줘","알려","보여줘","얼마","얼마야","금액","총액","합계","월별","일별","주말","평일","오늘","어제",
   "이번","지난","지난주","이번주","최근","올해","누적","시간대","시간대별","요일별","전사","모든","분류별","품목별","날짜별","일자별","비교","대비","상위","하위","가장","그럼","그러면","그리고","이번엔","그건","그거",
   "오전","오후","매주","매일","카테","공급","출고","매출","판매","실적","얼마나","주세요","해줘","보여","전월","작년","총","달","월달","별로","말고","아니고"]);   // build 334: '말고'가 오타 지표(재고)로 잡히지 않게
@@ -11805,6 +11806,8 @@ function askParseSlots(text, prev){
     const after = t.slice(t.indexOf(hm[0]) + hm[0].length);   // build 362: '오후2시 이후' = 14~24시 · '10시 이전' = 0~10시
     if(hm[4]==null){ const am = after.match(/^\s*(이후|부터|넘어서?|후(?![가-힣]))/), bm = after.match(/^\s*(이전|전(?![가-힣])|까지)/); if(am){ b = 24; t = t.replace(am[0], " "); } else if(bm){ b = a; a = 0; t = t.replace(bm[0], " "); } }
     if(a>=0 && a<24 && b>a) S.hours = [a, Math.min(24,b)]; t = t.replace(hm[0], " "); }
+  // build 472 (P261216-02): '매월 첫째주 월요일' · '마지막 주 금요일' = 그 달 N번째 그 요일만(첫째 주 = 그 달 첫 번째 그 요일)
+  { const nm = t.match(ASK_NTH_RE); if(nm){ S.nth = { n: ({첫:1,둘:2,두:2,셋:3,세:3,넷:4,네:4,다섯:5,마지막:-1})[nm[1]], wd: ASK_WD_NAME.indexOf(nm[2]), every: /매월|매달|달마다|월마다/.test(t) }; t = t.replace(nm[0], " ").replace(/매월|매달|달마다|월마다/g, " "); } }
   // 요일
   const wd = new Set(); (t.match(/[월화수목금토일]요일/g)||[]).forEach(w=> wd.add(ASK_WD_NAME.indexOf(w[0])));
   if(/주말/.test(t)){ wd.add(0); wd.add(6); } if(/평일/.test(t)) [1,2,3,4,5].forEach(x=>wd.add(x));
@@ -11830,6 +11833,12 @@ function askParseSlots(text, prev){
   if(!S.cmp && /(전월|지난\s*달|저번\s*달)\s*(대비|비교|보다)|전월비/.test(t)) S.cmpPrev = true;
   // 기간
   if(!S.from){ const P = askPeriodFrom(t, last); if(P){ S.from = P.from; S.to = P.to; } }
+  if(S.nth){ const f0 = askFirstSalesDate() || `${last.slice(0,4)}-01-01`, from = S.from || (S.nth.every ? f0 : `${last.slice(0,7)}-01`), to = S.to || last, ds = [];   // build 472 (P261216-02)
+    askMonthsIn(from, to).forEach(ym=>{ const [y,m] = ym.split("-").map(Number), dim = new Date(y, m, 0).getDate(), hits = [];
+      for(let d=1; d<=dim; d++) if(new Date(y, m-1, d).getDay()===S.nth.wd) hits.push(d);
+      const d = S.nth.n < 0 ? hits[hits.length-1] : hits[S.nth.n-1]; if(!d) return; const x = `${ym}-${String(d).padStart(2,"0")}`; if(x >= from && x <= to && x <= last && x >= f0) ds.push(x); });
+    S.wd = [S.nth.wd]; S.dates = ds; S.from = ds.length ? ds[0] : from; S.to = ds.length ? ds[ds.length-1] : to;
+    if(!ds.length) notes.push(`${from}~${to}에는 ${askNthLabel(S.nth)}이 아직 없습니다`); }
   // 매장
   if(/전\s*매장|전체\s*매장|모든\s*매장|전사/.test(t)) S.allStores = true;
   const R = askStoreResolve(t.replace(/전\s*매장|전체\s*매장|모든\s*매장/g, " "));
@@ -11842,7 +11851,7 @@ function askParseSlots(text, prev){
   // 카테고리
   let catWord = ""; for(const [re, c] of ASK_CATS){ const cm = rest.match(re); if(cm){ S.cat = c; catWord = cm[0]; break; } }   // build 464: 쓴 말 기억(매출에 없는 카테고리면 상품 이름으로)
   // 나눠 보기
-  if(/피크|붐비는\s*시간|몰리는\s*시간/.test(t)) S.by = "hour"; else if(/매장별|점포별|지점별|(?<![가-힣])점별/.test(t)) S.by = "store"; else if(/카테고리별|분류별|품목별|카테별|상품별|제품별/.test(t)) S.by = "cat"; else if(/시간대별|시간별/.test(t)) S.by = "hour";   // build 362: '점별 매출 피크시간' = 시간대별(점별은 매장별)
+  if(/피크|붐비는\s*시간|몰리는\s*시간|바쁜\s*시간/.test(t)) S.by = !(S.stores && S.stores.length) && /매장\s*별|점포\s*별|지점\s*별|(?<![가-힣])점별|매장마다/.test(t) ? "storePeak" : "hour"; /* build 472 (P261216-01): 점별 피크 = 매장마다 1위 시간 */ else if(/매장별|점포별|지점별|(?<![가-힣])점별/.test(t)) S.by = "store"; else if(/카테고리별|분류별|품목별|카테별|상품별|제품별/.test(t)) S.by = "cat"; else if(/시간대별|시간별/.test(t)) S.by = "hour";   // build 362: '점별 매출 피크시간' = 시간대별(점별은 매장별)
   else if(/요일별/.test(t)) S.by = "wd"; else if(/일별|날짜별|일자별|하루별/.test(t)) S.by = "day"; else if(/월별|달별/.test(t)) S.by = "month";
   if(!S.by && !(S.stores && S.stores.length) && !S.allStores && /(?<!(?:전|모든|전체)\s*)(?<![가-힣])매장(?![가-힣])/.test(t)) S.by = "store";   // build 453: 맨 '매장'(전 매장 · 매장재고 아님) = 매장별
   if(/추이|흐름|변화|트렌드|추세|동향|그래프|차트|변동/.test(t)) S.trend = true;   // build 334: 차트   // build 283
@@ -11883,7 +11892,7 @@ var ASK_LEARN = (()=>{ try{ return JSON.parse(localStorage.getItem("kk_ask_learn
 //   이상/이하/초과/미만 = 기준 숫자 거르기 · 만원 = 금액 단위 · 결제건 = 결제 건수 · 비중 = 전체에서 차지하는 % · 까먹은돈 = 손실 합계(항목별)
 const ASK_LEARN_RULED = new Set(["이상","이하","초과","미만","만원","결제건","결제건수","비중","까먹은돈"]);
 const ASK_LEARNABLE = ["metric","by","cat","stores","top","order","cmpPrev","wd","hours","allStores"];
-const ASK_KNOWN_RE = /개월|주간|일간|동안|기간|날짜|이번|지난|저번|최근|올해|금년|누적|연간|오늘|어제|주말|평일|요일|분기|반기|작년|전년|부터|까지|이후|추이|흐름|변화|트렌드|추세|동향|그래프|차트|변동|비교|대비|년간|틀간|현황|종합|총합|집계|기준|내역|말고|아니고|월말|예상|전망|예측|물류|운송비|운임|배송비|청구비용|이상|이하|초과|미만|만원|결제|비중|점유율|구성비|까먹|손실|배차|배송|쿠팡|내부물류|상위|하위|가장|제일|베스트|워스트|꼴찌|매주|매일|오전|오후|매장별|점포별|카테고리별|분류별|품목별|시간대별|시간별|요일별|일별|날짜별|일자별|월별|달별|전체|전사|모든|알려|보여|해줘|주세요|얼마|객단|최저|최소|최고|최대|꼴등|부진|피크|붐비|몰리|점별|지점별|비용|카고|차량|윙바디|탑차|이후|이전|리뷰|상황|검토|점검|살펴|뭔가|뭐가|되는건|되는게/;   // build 362   // build 453: 분석 · 질문 말(리뷰 · 상황 · 뭔가)이 상품 검색으로 가지 않게
+const ASK_KNOWN_RE = /개월|주간|일간|동안|기간|날짜|이번|지난|저번|최근|올해|금년|누적|연간|오늘|어제|주말|평일|요일|분기|반기|작년|전년|부터|까지|이후|추이|흐름|변화|트렌드|추세|동향|그래프|차트|변동|비교|대비|년간|틀간|현황|종합|총합|집계|기준|내역|말고|아니고|월말|예상|전망|예측|물류|운송비|운임|배송비|청구비용|이상|이하|초과|미만|만원|결제|비중|점유율|구성비|까먹|손실|배차|배송|쿠팡|내부물류|상위|하위|가장|제일|베스트|워스트|꼴찌|매주|매일|오전|오후|매장별|점포별|카테고리별|분류별|품목별|시간대별|시간별|요일별|일별|날짜별|일자별|월별|달별|전체|전사|모든|알려|보여|해줘|주세요|얼마|객단|최저|최소|최고|최대|꼴등|부진|피크|붐비|몰리|점별|지점별|비용|카고|차량|윙바디|탑차|이후|이전|리뷰|상황|검토|점검|살펴|뭔가|뭐가|되는건|되는게|매월|매달|첫째|둘째|셋째|넷째|다섯째|번째|마지막|바쁜/;   // build 362   // build 453: 분석 · 질문 말(리뷰 · 상황 · 뭔가)이 상품 검색으로 가지 않게
 function askStripParticle(w){ const m = w.match(/^(.{2,}?)(에서는|에서|으로|은|는|이|가|을|를|의|에|도|만|로|랑|과|와|좀|요)$/); return m ? m[1] : w; }
 function askKnownWord(w){
   if(ASK_STOP.has(w) || ASK_KNOWN_RE.test(w)) return true;
@@ -11947,7 +11956,7 @@ function askSlotsText(s){ const metricWord = { sales:"매출", supplyAmt:"공급
 function askFinalize(slots){
   const s = Object.assign({}, slots||{}); const last = askLastDataDate();
   const q = { text: askSlotsText(s), metric: s.metric || "sales", metricGuessed: !s.metric, stores: s.stores && s.stores.length ? s.stores.slice() : null, allStores: !!s.allStores, cat: s.cat || null,
-    from: s.from || null, to: s.to || null, wd: s.wd || null, hours: s.hours || null, by: s.by || null, top: s.top || null, order: s.order || "desc", cmp: s.cmp || null, notes:[], used:[], periodGuessed:false, dates: s.dates && s.dates.length ? s.dates.slice() : null, product: s.product || null };
+    from: s.from || null, to: s.to || null, wd: s.wd || null, hours: s.hours || null, by: s.by || null, top: s.top || null, order: s.order || "desc", cmp: s.cmp || null, notes:[], used:[], periodGuessed:false, dates: s.dates && (s.dates.length || s.nth) ? s.dates.slice() : null, product: s.product || null, nth: s.nth || null };
   if(!q.from && !s.trend && s.by==="month" && !["waste","labor","stock"].includes(q.metric)){ q.from = `${last.slice(0,4)}-01-01`; q.to = last; q.notes.push(`'월별'이라 올해 전체(${q.from}~${q.to})로 봤습니다`); q.periodGuessed = true; }   // build 309: 월별인데 기간이 없으면 이번 달 한 줄만 나오던 것
   if(!q.from && s.trend && !["waste","labor","stock"].includes(q.metric)){ q.from = `${last.slice(0,4)}-01-01`; q.to = last; q.notes.push(`'추이'라 올해 전체(${q.from}~${q.to})로 봤습니다`); q.periodGuessed = true; }   // build 283
   if(!q.from){
@@ -11964,12 +11973,13 @@ function askFinalize(slots){
     // 진행 중인 달을 지난달 전체와 비교하면 날 수가 달라짐 → 비교도 같은 날까지
     if(q.cmp && q.cmp.from.slice(8)==="01" && q.cmp.to===askMonthEnd(q.cmp.to.slice(0,7)) && q.from.slice(8)==="01" && q.from.slice(0,7)===q.to.slice(0,7)){
       const d = +q.to.slice(8), ce = q.cmp.to; const cto = `${q.cmp.from.slice(0,7)}-${String(d).padStart(2,"0")}`; q.cmp = { from:q.cmp.from, to: cto > ce ? ce : cto }; q.notes.push(`비교도 같은 기간(1~${d}일)`); } }
-  if(!q.by && q.dates && q.dates.length > 1) q.by = "day";   // build 293: 날짜를 여러 개 쓰면 날짜별
+  if(!q.by && q.dates && q.dates.length > 1 && !q.nth) q.by = "day";   // build 293: 날짜를 여러 개 쓰면 날짜별
   if(!q.by && q.product && q.from){ q.by = q.from===q.to ? "none" : askMonthsIn(q.from, q.to).length > 1 ? "month" : "day"; }   // 상품은 매장 구분이 없어 시간 순서로
   if(!q.by && s.trend && q.from){ q.by = askMonthsIn(q.from, q.to).length>1 ? "month" : "day"; }   // build 283: 추이 = 시간 순서
   q.thr = s.thr || null; q.shareSort = !!s.shareSort; q.dtype = s.dtype || null; q.dwords = s.dwords || null;   // build 335
   q.places = s.places || null; q.slot = s.slot || null; q.vton = s.vton!=null ? s.vton : null; q.vbody = s.vbody || null;   // build 348
   if(q.shareSort) q.notes.push("비중 = 전체 합계에서 차지하는 %");
+  if(q.nth) q.notes.push(`${askNthLabel(q.nth)} ${(q.dates||[]).length}일 — '${q.nth.n<0?"마지막":["","첫째","둘째","셋째","넷째","다섯째"][q.nth.n]} 주'는 그 달 ${askNthWhich(q.nth)} ${ASK_WD_NAME[q.nth.wd]}요일 기준`);
   if(["logi","dcount","loss"].includes(q.metric)){
     const today = fmtDate(new Date()); if(q.to && q.to > today && q.from && q.from <= today && q.metric!=="loss"){ q.to = today; q.notes.push(`배차 대장은 오늘(${today})까지로 봤습니다`); }
     if(!q.by && q.places && q.places.length > 1 && q.metric!=="loss") q.by = "place";   // build 348: 센터 여러 개 → 센터별
@@ -11980,7 +11990,8 @@ function askFinalize(slots){
     else if(["sales","plt","supplyAmt","stock","conv"].includes(q.metric) && !q.cat && !q.hours) q.by = "cat";
     else q.by = "none";
   }
-  if(q.by==="storeDay" && q.cat!=="킹고프리") q.by = "store";   // build 318: 매장×날짜는 킹고프리만
+  if(q.by==="storeDay" && q.cat!=="킹고프리") q.by = "store";
+  if(q.by==="storePeak" && q.metric!=="sales") q.by = "hour";   // build 472: 매장별 피크는 매출만   // build 318: 매장×날짜는 킹고프리만
   if(["chan","place"].includes(q.by) && !["logi","dcount"].includes(q.metric)) q.by = "store"; if(q.by==="item" && q.metric!=="loss") q.by = "store";
   // 알아들은 조건 칩
   q.used = [ s.metric ? ASK_METRIC_LABEL[s.metric] : null, q.hours ? `${q.hours[0]}~${q.hours[1]}시` : null, q.wd ? q.wd.map(x=>ASK_WD_NAME[x]).join("·")+"요일" : null,
@@ -11992,7 +12003,9 @@ function askFinalize(slots){
 function askParse(text){ const P = askParseSlots(text, null); const q = askFinalize(P.slots); q.notes.unshift(...P.notes); q.ask = P.ask; return q; }
 
 // ---- 자료 꺼내기
-function askDates(q){ const out = []; if(q.dates && q.dates.length) return q.dates.filter(d=> !q.wd || q.wd.includes(new Date(d+"T00:00:00").getDay())); if(!q.from) return out; let d = q.from; let n = 0; while(d <= q.to && n < 800){ if(!q.wd || q.wd.includes(new Date(d+"T00:00:00").getDay())) out.push(d); d = askAddDays(d, 1); n++; } return out; }
+function askNthLabel(n){ return `${n.every?"매월 ":""}${n.n<0?"마지막":["","첫째","둘째","셋째","넷째","다섯째"][n.n]} ${ASK_WD_NAME[n.wd]}요일`; }   // build 472
+function askNthWhich(n){ return n.n<0 ? "마지막" : ["","첫","두","세","네","다섯"][n.n]+" 번째"; }
+function askDates(q){ const out = []; if(q.dates && (q.dates.length || q.nth)) return q.dates.filter(d=> !q.wd || q.wd.includes(new Date(d+"T00:00:00").getDay())); if(!q.from) return out; let d = q.from; let n = 0; while(d <= q.to && n < 800){ if(!q.wd || q.wd.includes(new Date(d+"T00:00:00").getDay())) out.push(d); d = askAddDays(d, 1); n++; } return out; }
 function askWholeMonths(q){ if(!q.from || q.wd || q.hours || (q.dates && q.dates.length)) return null; const ms = askMonthsIn(q.from, q.to); const last = askLastDataDate();
   if(q.from !== `${ms[0]}-01`) return null; const endOk = q.to === askMonthEnd(ms[ms.length-1]) || (q.to >= last && last.slice(0,7) === ms[ms.length-1]); return endOk ? ms : null; }
 function askInStores(q, s){ return !q.stores || q.stores.includes(s) || storeGroupMembers(s).some(x=> q.stores.includes(x)); }
@@ -12193,11 +12206,12 @@ function askRun(q){
       const lab = (q.from.slice(5)==="01-01" && pe.slice(5)==="12-31") ? (y0===y1 ? `${y0}년은` : `${y0}~${y1}년은`) : `${q.from}~${pe} 자료는`;
       if(q.to < f0){ q.notes.unshift(`매출 자료는 ${f0}부터 있습니다 — ${lab} 없음`); q = Object.assign({}, q, { noSalesData:true }); res.q = q; }
       else { q.notes.unshift(`매출 자료는 ${f0}부터 있습니다 — ${lab} 없어 ${f0}~${q.to}로 계산했습니다`); q = Object.assign({}, q, { from:f0, dates: q.dates ? q.dates.filter(d=> d >= f0) : q.dates }); res.q = q; } } }
-  const per = q.dates ? q.dates.map(d=>d.slice(5)).join("·") : q.from ? (q.from===q.to ? q.from : `${q.from}~${q.to}`) : "";
-  const cond = [q.stores ? q.stores.join("·") : (q.allStores||q.by==="store" ? "전 매장" : "전 매장"), q.cat, q.wd ? q.wd.map(x=>ASK_WD_NAME[x]).join("·")+"요일" : null, q.hours ? `${q.hours[0]}~${q.hours[1]}시` : null].filter(Boolean).join(" · ");
+  const per = q.nth ? `${askNthLabel(q.nth)} ${(q.dates||[]).length}일(${(q.dates||[]).map(d=>d.slice(5)).join("·")})` : q.dates ? q.dates.map(d=>d.slice(5)).join("·") : q.from ? (q.from===q.to ? q.from : `${q.from}~${q.to}`) : "";   // build 472
+  const cond = [q.stores ? q.stores.join("·") : (q.allStores||q.by==="store" ? "전 매장" : "전 매장"), q.cat, q.wd && !q.nth ? q.wd.map(x=>ASK_WD_NAME[x]).join("·")+"요일" : null, q.hours ? `${q.hours[0]}~${q.hours[1]}시` : null].filter(Boolean).join(" · ");
   const toRows = (o, f)=> Object.keys(o).map(k=> Object.assign({ k }, f(o[k], k)));
   const sortRows = ()=>{ if(["day","month","hour"].includes(q.by)) res.rows.sort((a,b)=> a.k.localeCompare(b.k)); else if(q.by==="wd") res.rows.sort((a,b)=> "월화수목금토일".indexOf(a.k[0]) - "월화수목금토일".indexOf(b.k[0])); else res.rows.sort((a,b)=> (b.v||0)-(a.v||0)); };
   const share = ()=>{ const t = res.rows.reduce((a,r)=>a+(r.v||0),0); res.rows.forEach(r=> r.share = t>0 ? r.v/t*100 : null); res.total = t; };
+  if(q.by==="storePeak" && q.metric==="sales") return askStorePeakRun(q, res, cond, per);   // build 472 (P261216-01)
   switch(q.metric){
     case "sales": case "count": case "avgTicket": {
       const S = askSales(q, q.metric!=="sales"); res.basis = S.basis;
@@ -12247,6 +12261,7 @@ function askRun(q){
         idx.forEach(i=>{ const v = +String(arr[i]==null?"":arr[i]).replace(/,/g,""); if(!isFinite(v) || !v) return; const k = q.by==="cat" ? AGG_HDR[i] : q.by==="store" ? s : "합계"; out[k] = (out[k]||0) + v; }); });
       res.unit = "PLT"; res.rows = toRows(out, v=>({ v })); share(); res.title = `${cond} · 매장재고 (${sn.date})`; res.basis = [`매장재고 = 가장 최근 재고 스냅샷 ${sn.date}${/승현/.test(sn.date+(sn.label||""))?"":""}`]; res.jump = "goals:10"; break; }
   }
+  if(q.nth) res.basis.push(`날짜 = ${askNthLabel(q.nth)}(그 달 ${askNthWhich(q.nth)} ${ASK_WD_NAME[q.nth.wd]}요일 기준)`);   // build 472
   sortRows();
   return res;
 }
@@ -12409,6 +12424,23 @@ function kgCatOf(info){   // → [대분류, 근거 "name"|"rule"|"none"]
   if(c) r = [c, "name"];
   else { const t = k.replace(/^★_?/,""); const f = KG_CAT_RULES.find(([, re])=> re.test(t)); r = f ? [f[0], "rule"] : ["분류 못 찾음", "none"]; }
   I.memo.set(k, r); return r;
+}
+// build 472 (P261216-01): '점별 피크시간' — 매장마다 시간대 매출 1위 · 그 시간 매출 · 매장 안 비중 · 2위 시간
+function askStorePeakRun(q, res, cond, per){
+  const won = v => Math.round(v||0).toLocaleString(), hl = H => `${String(H).padStart(2,"0")}~${String(H+1).padStart(2,"0")}시`;
+  const idx = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])), M = {}; let days = 0, compact = 0;
+  askDates(q).forEach(d=>{ const h = idx.get(d); if(!h || !h.byStoreHour) return; days++; if(h.byStoreHour[HOUR_ALL]) compact++;
+    Object.keys(h.byStoreHour).forEach(s=>{ if(s===HOUR_ALL || !askInStores(q, s)) return; const sh = h.byStoreHour[s], o = M[s] || (M[s] = {});
+      Object.keys(sh).forEach(hh=>{ const H = +hh; if(q.hours && (H < q.hours[0] || H >= q.hours[1])) return; o[H] = (o[H]||0) + (+sh[hh].amount||0); }); }); });
+  res.rows = Object.keys(M).map(s=>{ const o = M[s], tot = Object.values(o).reduce((a,v)=>a+v,0), hs = Object.keys(o).map(Number).filter(H=> o[H] > 0).sort((a,b)=> o[b]-o[a] || a-b), h1 = hs[0], h2 = hs[1];
+    return { k:s, v: h1!=null ? o[h1] : null, share: tot>0 && h1!=null ? o[h1]/tot*100 : null, h1: h1!=null ? hl(h1) : "-", h2: h2!=null ? `${hl(h2)} (${won(o[h2])}원)` : "-", sub:`매장 시간대 합계 ${won(tot)}원` }; }).filter(r=> r.v!=null);
+  res.total = res.rows.reduce((a,r)=>a+(r.v||0),0); res.totalSub = "합계 = 매장별 1위 시간 매출의 합"; res.totalShare = "";
+  res.xcols = [{ h:"1위 시간", k:"h1" }, { h:"2위 시간", k:"h2" }]; res.vHead = "1위 시간 매출"; res.shareHead = "매장 안 비중";
+  res.title = `${cond} · ${per} · 매장별 피크시간(매출 1위 시간)`;
+  res.basis = ["시간대 매출 = 카테고리별 매출 파일의 시간대 집계(청구 기준)", "매장 안 비중 = 그 매장 시간대 매출 합계에서 1위 시간이 차지하는 %"];
+  if(compact) res.basis.push(`${HOUR_KEEP_FROM} 전 ${compact}일은 매장 구분 없이 합계만 있어 빠짐`); if(days) res.basis.push(`자료 있는 날 ${days}일`);
+  if(q.cat) q.notes.push("시간대 매출은 카테고리로 못 나눕니다 — 카테고리 조건은 뺐습니다");
+  res.jump = "sales"; res.rows.sort((a,b)=> (b.v||0)-(a.v||0)); return res;
 }
 function askKgCatRun(q, res){
   const won = v=> Math.round(v||0).toLocaleString();
@@ -13187,7 +13219,7 @@ async function askRender(text){
   if(!t){ box.hidden = true; box.innerHTML = ""; return; }
   if(askMatDetect(t)){ askMatShow(t); return; }   // build 434: 월별 매장별 객단가 · 결제건수 표(전월 대비)
   if(askStopDetect(t)){ askStopShow(t); return; }   // build 464 (P261211-01): 중단일자 · 언제부터 줄었나 → 꺾인 날 · 마지막 매출 날
-  if(askPivDetect(t)){ askPivShow(t); return; }   // build 436: 기준 2개(매장·월·카테고리·요일·시간대) → 표 엔진
+  if(askPivDetect(t) && !ASK_NTH_RE.test(t)){ askPivShow(t); return; }   // build 472: '매월 첫째주 월요일'은 그 날짜들만(표 엔진 아님)   // build 436: 기준 2개(매장·월·카테고리·요일·시간대) → 표 엔진
   if(askFcDetect(t)){ askFcShow(t); return; }   // build 459: 월말 예상 매출 → 매장별 실적 · 예상 · 목표 대비
   const cached = askLLMCached(t);   // build 284: 전에 AI가 해석한 문장은 바로
   if(cached){ ASK_STATE.leftovers = []; ASK_STATE.sem = null; askShow(Object.assign({}, cached), ["🤖 전에 AI가 해석한 문장 — 바로 적용 (틀렸으면 칩으로 고치기)"], [], t); return; }
@@ -13261,9 +13293,9 @@ function askShow(slots, notes, asks, text){
   if(q.top){ rows = rows.slice().sort((a,b)=> q.order==="asc" ? (a.v||0)-(b.v||0) : (b.v||0)-(a.v||0)).slice(0, q.top); }
   const head = q.by==="place" ? "센터" : q.by==="chan" ? "채널" : q.by==="item" ? "항목" : q.by==="store" ? (["logi","dcount"].includes(q.metric) ? "매장 · 도착지" : "매장") : q.by==="storeDay" ? "날짜 · 매장" : q.by==="cat" ? "카테고리" : q.by==="day" ? "날짜" : q.by==="month" ? "월" : q.by==="hour" ? "시간대" : q.by==="wd" ? "요일" : "구분";
   const showTbl = rows.length > 1 || (rows.length===1 && rows[0].k!=="합계");
-  const tbl = showTbl ? `<div class="tblbox"><table class="g-tbl ask-tbl kk-keep"><thead><tr><th>#</th><th>${head}</th><th>${u==="%"?"비율":q.metric==="avgTicket"?"객단가":"값"}</th>${C?`<th>비교 (${escHtml(q.cmp.from.slice(5))}~${escHtml(q.cmp.to.slice(5))})</th><th>증감</th>`:""}${isRate?"":"<th>비중</th>"}<th>근거</th></tr></thead><tbody>${
-    rows.map((r,i)=>{ const b = cmap ? cmap[r.k] : null; return `<tr${r.kgp?` class="ask-kgrow" data-kg="${escHtml(JSON.stringify(r.kgp))}" title="눌러서 영수증 상세 보기"`:""}><td>${i+1}</td><td><b>${escHtml(r.k)}</b>${r.kgp?` <span class="ask-kgbtn">🧾 상세</span>`:""}</td><td class="num">${askFmt(r.v,u)} <span class="ask-s">${askShort(r.v,u)}</span></td>${C?`<td class="num">${askFmt(b,u)}</td><td class="num ${diffCls(r.v,b)}">${diffTxt(r.v,b)}</td>`:""}${isRate?"":`<td class="num">${r.share!=null?r.share.toFixed(1)+"%":"-"}</td>`}<td class="ask-sub">${escHtml(r.sub||"")}</td></tr>`; }).join("")
-  }</tbody><tfoot><tr><td></td><td><b>${isRate?"전체":"합계"}</b> (${allN}${head==="매장"?"곳":"줄"}${q.top&&allN>rows.length?` 중 ${q.order==="asc"?"하위":"상위"} ${rows.length}`:""})</td><td class="num"><b>${askFmt(res.total,u)}</b></td>${C?`<td class="num">${askFmt(C.total,u)}</td><td class="num ${diffCls(res.total,C.total)}">${diffTxt(res.total,C.total)}</td>`:""}${isRate?"":"<td>100%</td>"}<td class="ask-sub">${escHtml(res.totalSub||"")}</td></tr></tfoot></table></div>` : "";
+  const tbl = showTbl ? `<div class="tblbox"><table class="g-tbl ask-tbl kk-keep"><thead><tr><th>#</th><th>${head}</th>${(res.xcols||[]).map(c=>`<th>${escHtml(c.h)}</th>`).join("")}<th>${res.vHead ? escHtml(res.vHead) : u==="%"?"비율":q.metric==="avgTicket"?"객단가":"값"}</th>${C?`<th>비교 (${escHtml(q.cmp.from.slice(5))}~${escHtml(q.cmp.to.slice(5))})</th><th>증감</th>`:""}${isRate?"":`<th>${escHtml(res.shareHead||"비중")}</th>`}<th>근거</th></tr></thead><tbody>${
+    rows.map((r,i)=>{ const b = cmap ? cmap[r.k] : null; return `<tr${r.kgp?` class="ask-kgrow" data-kg="${escHtml(JSON.stringify(r.kgp))}" title="눌러서 영수증 상세 보기"`:""}><td>${i+1}</td><td><b>${escHtml(r.k)}</b>${r.kgp?` <span class="ask-kgbtn">🧾 상세</span>`:""}</td>${(res.xcols||[]).map(c=>`<td>${escHtml(String(r[c.k]==null?"":r[c.k]))}</td>`).join("")}<td class="num">${askFmt(r.v,u)} <span class="ask-s">${askShort(r.v,u)}</span></td>${C?`<td class="num">${askFmt(b,u)}</td><td class="num ${diffCls(r.v,b)}">${diffTxt(r.v,b)}</td>`:""}${isRate?"":`<td class="num">${r.share!=null?r.share.toFixed(1)+"%":"-"}</td>`}<td class="ask-sub">${escHtml(r.sub||"")}</td></tr>`; }).join("")
+  }</tbody><tfoot><tr><td></td><td><b>${isRate?"전체":"합계"}</b> (${allN}${head==="매장"?"곳":"줄"}${q.top&&allN>rows.length?` 중 ${q.order==="asc"?"하위":"상위"} ${rows.length}`:""})</td>${(res.xcols||[]).map(()=>"<td></td>").join("")}<td class="num"><b>${askFmt(res.total,u)}</b></td>${C?`<td class="num">${askFmt(C.total,u)}</td><td class="num ${diffCls(res.total,C.total)}">${diffTxt(res.total,C.total)}</td>`:""}${isRate?"":`<td>${res.totalShare!=null?escHtml(res.totalShare):"100%"}</td>`}<td class="ask-sub">${escHtml(res.totalSub||"")}</td></tr></tfoot></table></div>` : "";
   // 다듬기 칩(되묻기 대신 결과와 같이): 지표를 짐작했으면 지표, 기간을 짐작했으면 기간, 나눠 보기 · 비교 · 상위
   const last = askLastDataDate(), pm = askYm(new Date(+last.slice(0,4), +last.slice(5,7)-2, 1));
   const chip = (lb, set, on)=> `<button type="button" class="ask-opt${on?" on":""}" data-ask-set="${escHtml(JSON.stringify(set))}">${escHtml(lb)}</button>`;
@@ -29943,11 +29975,11 @@ const IMPROVE_PROPOSALS = [
   { id:"P261216-01", date:"2026-12-16", area:"물어보기", title:"물어보기 — '점별 피크시간'은 매장마다 가장 많이 파는 시간 표로",
     why:"11/23 실패 기록 '점별 매출 피크시간'(4번, 고쳐 물음 포함). 지금 '점별 매출 피크시간' → '점별'을 매장별로 안 보고 전 매장 합계 시간대 표 16줄(00~01시부터 시간 순)만 나옴 — 매장마다 몇 시가 가장 바쁜지는 안 보임. 시간대 자료(byStoreHour)는 12/1~12/15 21곳 모두 있음(합계 15.8억, 매장별 매출 16.3억의 96%).",
     what:"'점별 · 매장별 · 지점별' + '피크 · 가장 바쁜 시간'이면 매장 × (1위 시간 · 그 시간 매출 · 비중 · 2위 시간) 표. 매장 이름이 있으면 지금처럼 그 매장 시간대 표. 엑셀 받기 같음.",
-    risk:"낮음 — 물어보기 결과 표시만 바뀜. 기간을 안 적으면 지금처럼 이번 달." },
+    risk:"낮음 — 물어보기 결과 표시만 바뀜. 기간을 안 적으면 지금처럼 이번 달." , done:"build 472"},
   { id:"P261216-02", date:"2026-12-16", area:"물어보기", title:"물어보기 — '매월 첫째주 월요일'처럼 몇째 주 요일을 그날들만으로 계산",
     why:"12/10 실패 기록 '매월첫째주 월요일 오전10시~11시 매출순위'. 지금은 '매월 첫째주'를 버리고 최근 8주 월요일 전부(10/21~12/15, 월요일 8번)로 계산 — 예: 기흥점 450만 = 월요일 평균 56만 × 8. 사용자가 원한 것은 매달 첫 월요일(10/5 · 11/2 · 12/7 등)만.",
     what:"'첫째 · 둘째 · 셋째 · 넷째 · 마지막 주 + 요일'을 읽어 그 날짜들만 고름. '매월'이고 기간이 없으면 매출 자료가 있는 모든 달(1월~), 제목에 '매월 첫째 월요일 N일(날짜 목록)' 표시. 시간(10~11시) · 순위는 지금처럼.",
-    risk:"낮음 — 물어보기 계산 범위만 바뀜. '첫째 주'를 '1일이 든 주'로 보는 사람도 있어 근거 줄에 '그 달 첫 번째 월요일' 기준을 적음." },
+    risk:"낮음 — 물어보기 계산 범위만 바뀜. '첫째 주'를 '1일이 든 주'로 보는 사람도 있어 근거 줄에 '그 달 첫 번째 월요일' 기준을 적음." , done:"build 472"},
   { id:"P261216-03", date:"2026-12-16", area:"매출", title:"시간대 매출 — '00~01시' 칸은 영업시간 밖 기록으로 따로 표시(피크 계산에서 빼기)",
     why:"12/1~12/15 시간대 자료에 00~01시 매출이 10곳 합계 285만(인천점 105만 · 이천점 58만 · 김해점 44만 · 용인점 40만, 제주서귀포점은 −24만 마이너스). 다른 매장은 09~10시부터 시작이라 자정 판매보다는 마감 후 정산 · 취소(환불)로 보임. 지금 시간대 표 맨 위에 '00~01시'로 섞여 나옴.",
     what:"00~07시 칸은 '영업시간 밖(정산 · 취소 등)' 한 줄로 묶어 맨 아래에 따로 표시하고, 피크 · 순위 · 비중 계산에서는 뺌(합계에는 그대로 포함해 총 매출은 안 바뀜). 마이너스면 '(취소 많음)' 표시.",
