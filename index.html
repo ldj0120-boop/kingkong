@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 472 · 2026-12-18</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 473 · 2026-12-18</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -20930,6 +20930,20 @@ function fiDispAssign(rows, entryOverride){
 }
 // 고정인수 외 일반 리퀴데이션(A/B/C/E 그룹 등): 해당 카테고리 매장재고(+미반영) · 센터 거리로 하차지 추천
 const FI_PREFIX_CAT = { A:0, B:1, C:2, E:3, G:4, GD:4, GH:4, GE:4, S:17, K:9, W:8 };   // build 148: K=대형가전(XLK) · W=대형가구(XLW)
+/* build 473 (사용자): 배차요청서에서 경산2 XLG · XLGH · XLGD 출고건은 무조건 김해점. 낙찰금액 파일 출고지보다 우선(fiHbApply 끝에서 다시 맞춤).
+   화면에서 도착지를 직접 고친 행(destManual)만 그대로. */
+const FI_GYS_XLG_DEST = "김해점";
+function fiIsGysXlg(r){
+  if(!r) return false;
+  const fc = String(r.fc||"").toUpperCase(), nm = String(fiCenterName(r.fc)||r.fc||"").trim();
+  if(!(fc==="GYS2" || nm==="경산2")) return false;
+  return /^XLG[HD]?$/i.test(String(r.typeSub||r.type||"").trim()) || (/^XLG$/i.test(String(r.type||"")) && !r.typeSub);
+}
+function fiGysXlgForce(rows){
+  (rows||[]).forEach(r=>{ if(!fiIsGysXlg(r) || r.destManual) return;
+    r.dest = FI_GYS_XLG_DEST; r.destNote = `${fiCatLabel(r)} 경산2 → ${FI_GYS_XLG_DEST} 고정 규칙${r.hbDest && r.hbDest!==FI_GYS_XLG_DEST ? ` (낙찰금액 출고지 ${r.hbDest} 대신)` : ""}`;
+    if(r.warn) r.warn = r.warn.filter(w=> !/^출고지 선택/.test(w)); });
+}
 const FI_XLG_GYS_WEEKEND = "김해점";        // build 191: XLG 경산2 — 평일(월~금) 진천센터 · 토·일 김해점 (출고일 요일 기준)
 const FI_SMS_RADIUS = [60, 100, Infinity];   // build 191: 문자 XLG — 센터에서 가까운 매장(60km → 100km → 전체) 안에서 재고 최소
 function fiDispSuggest(rows){
@@ -20953,10 +20967,9 @@ function fiDispSuggest(rows){
     if(r.dest) return;
     { const fx = r.type==="XLG" && (FI_XLG_FIXED[String(r.fc||"").toUpperCase()] || FI_XLG_FIXED[fiCenterName(r.fc)]);   // build 163: 여주2 XLG → 이천점 고정
       if(fx){ r.dest = fx; r.destNote = `XLG ${fiCenterName(r.fc)}센터 → ${fx} 직출 고정 · ${fiKmLabel(r.fc, fx)}`; add[fx] = (add[fx]||0) + (+r.pallets||0); return; } }
-    if(r.type==="XLG" && String(r.fc).toUpperCase()==="GYS2"){   // build 191: 평일 진천센터 · 주말 김해점
-      const wd = fiDispWeekday(r.outboundDate || r.bidDate), we = wd==="토" || wd==="일";
-      r.dest = we ? FI_XLG_GYS_WEEKEND : FI_JINCHEON; add[r.dest] = (add[r.dest]||0) + (+r.pallets||0);
-      r.destNote = `XLG 경산2 → ${we ? `주말(${wd}) ${FI_XLG_GYS_WEEKEND}` : `평일(${wd||"?"}) 진천센터`} 규칙`; return; }
+    if(fiIsGysXlg(r)){   // build 473 (사용자): 경산2 XLG · XLGH · XLGD → 무조건 김해점 (예전 build 191: 평일 진천센터 · 주말 김해점)
+      r.dest = FI_GYS_XLG_DEST; add[r.dest] = (add[r.dest]||0) + (+r.pallets||0);
+      r.destNote = `${fiCatLabel(r)} 경산2 → ${FI_GYS_XLG_DEST} 고정 규칙`; return; }
     if(r.type==="XLD"){ r.dest = FI_JINCHEON; r.destNote = "XLD 전 센터 → 진천센터 규칙"; return; }
     if(!snap) return;
     if(r.sms){   // build 191: 가까운 매장 중 XLG 재고 최소 (60km → 100km → 전체), 같으면 이력 → 거리 → 야적
@@ -28447,6 +28460,7 @@ function fiHbApply(rows, reapply){
     if(r.eos || r.dw){ r.warn = (r.warn||[]).filter(w=> !/^📒/.test(w)); r.warn.push(r.destNote); r.destNote = ""; }   // 임박 · 데드우드 · FC파손은 확인 줄이 warn에서 나옴
     n++;
   });
+  fiGysXlgForce(rows);   // build 473: 경산2 XLG · XLGH · XLGD → 김해점(낙찰금액보다 우선)
   return n;
 }
 function fiHbInfoText(rows){
