@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 473 · 2026-12-18</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 474 · 2026-12-18</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -6930,20 +6930,24 @@ function renderSalesTrend(){
     // 그대로 헤드라인으로 내보내지 않는다 — "숫자가 나왔으니 맞겠지"로 오인하기 쉬워서, 대비%까지
     // 같이 무의미해지므로 숫자 대신 경고 상태로 바꾸고 원래 합계는 참고용으로만 작게 보여준다(build 52).
     const covInfo = (salesViewMode==="daily") ? salesCoverageInfo(upto) : null;
+    const isCum = salesViewMode!=="daily";
     const card = (covInfo && covInfo.bad)
       ? statCard(`매출 종합 · ${salesModeLabel()} · 청구금액 기준`, `⚠ 데이터 이상`, [
           `<div class="delta-line"><span class="lbl">파일 내 합계(참고용)</span><span class="delta" style="color:var(--red);">${Math.round(cur).toLocaleString()}원 · 매장 ${covInfo.n}/${covInfo.typical}곳만 반영</span></div>`,
           `<div class="delta-line"><span class="lbl">전일/전주/전월 대비</span><span class="delta na">매장 데이터 누락으로 비교 불가</span></div>`
         ])
       : statCard(`매출 종합 · ${salesModeLabel()} · 청구금액 기준`, Math.round(cur).toLocaleString(), [
-          deltaLineMoney("전일 대비", cur, grand(storeSalesMapAt(shift(upto,1)))),
-          deltaLineMoney("전주 대비", cur, grand(storeSalesMapAt(shift(upto,7)))),
-          deltaLineMoney("전월 대비", cur, grand(storeSalesMapAt(prevMonthSameDay)))
+          // build 474: 월 누적에서 전일·전주 대비는 누적 일수가 달라(1~17일 vs 1~10일) 부풀려진 값 → 전월(같은 기간)만 표시
+          ...(isCum ? [] : [
+            deltaLineMoney("전일 대비", cur, grand(storeSalesMapAt(shift(upto,1)))),
+            deltaLineMoney("전주 대비", cur, grand(storeSalesMapAt(shift(upto,7))))
+          ]),
+          deltaLineMoney(isCum ? "전월 대비 (같은 기간)" : "전월 대비", cur, grand(storeSalesMapAt(prevMonthSameDay)))
         ], `전 매장 매출 합계(원)입니다.
 자료: 매장별 매출현황 파일의 '청구금액'(매장 POS 결제 금액)
 기준일: ${upto} · ${salesModeLabel()} · 매장 ${Object.keys(storeSalesMapAt(upto)||{}).length}곳
-전일: ${shift(upto,1)} ${Math.round(grand(storeSalesMapAt(shift(upto,1)))||0).toLocaleString()}원
-전주(같은 요일): ${shift(upto,7)} ${Math.round(grand(storeSalesMapAt(shift(upto,7)))||0).toLocaleString()}원
+${isCum ? `월 누적은 누적 일수가 같은 전월 같은 기간끼리만 비교합니다.` : `전일: ${shift(upto,1)} ${Math.round(grand(storeSalesMapAt(shift(upto,1)))||0).toLocaleString()}원
+전주(같은 요일): ${shift(upto,7)} ${Math.round(grand(storeSalesMapAt(shift(upto,7)))||0).toLocaleString()}원`}
 전월 같은 날: ${prevMonthSameDay} ${Math.round(grand(storeSalesMapAt(prevMonthSameDay))||0).toLocaleString()}원
 카테고리별 매출은 다른 파일(상품별 매출현황 '실매출액')이라 합계가 조금 다를 수 있습니다.`);
     const covWarn = (covInfo && covInfo.bad) ? salesCoverageWarningHtml(upto) : "";
@@ -6954,8 +6958,10 @@ function renderSalesTrend(){
   const mapOf = snap => !snap ? null : (salesViewMode==="daily" ? snap.byStoreCat : cumulativeSalesMap(snap.date));
   const latestTotal = salesGrandTotal(activeSalesMap());
   const card = statCard(`매출 종합 · ${salesModeLabel()} · 상품별 매출현황(실매출액) 기준`, Math.round(latestTotal).toLocaleString(), [
-    deltaLineMoney("전일 대비", latestTotal, snaps.yest ? salesGrandTotal(mapOf(snaps.yest)) : null),
-    deltaLineMoney("전주 대비", latestTotal, snaps.week ? salesGrandTotal(mapOf(snaps.week)) : null),
+    ...(salesViewMode!=="daily" ? [] : [   // build 474: 월 누적에선 전일·전주 대비 숨김(누적 일수 달라 부풀려짐)
+      deltaLineMoney("전일 대비", latestTotal, snaps.yest ? salesGrandTotal(mapOf(snaps.yest)) : null),
+      deltaLineMoney("전주 대비", latestTotal, snaps.week ? salesGrandTotal(mapOf(snaps.week)) : null)
+    ]),
     deltaLineMoney("전월 대비", latestTotal, snaps.month ? salesGrandTotal(mapOf(snaps.month)) : null),
     deltaLineMoney("작년 대비", latestTotal, snaps.year ? salesGrandTotal(mapOf(snaps.year)) : null)
   ], `전 매장 매출 합계(원)입니다.
