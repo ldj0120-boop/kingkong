@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 474 · 2026-12-18</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 475 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -6317,6 +6317,30 @@ function renderSalesDaily(){
     totEl.onmousemove = show; totEl.onfocus = show;
     totEl.onmouseleave = () => { tip.style.display = "none"; }; totEl.onblur = totEl.onmouseleave;
   }
+  // build 475: 사용자 요청 — 일자별 × 매장별 매출 표(고른 기간 또는 고른 달 · 카테고리 따름)
+  try{
+    const dd = days.filter(x=>x.val!=null);
+    if(dd.length && dd.length<=62){
+      const catMg = new Map();
+      const sv = (st, dstr) => { if(catOn){ if(!catMg.has(dstr)) catMg.set(dstr, mergeByStoreCat(catByDate.get(dstr))); const v = (catMg.get(dstr)[st]||{})[catNm]; return v && v.amount ? v.amount : 0; }
+        return storeDayBill(st, dstr)||0; };
+      const cell = {}; const stTot = {};
+      STORES.forEach(st=>{ cell[st] = dd.map(x=> sv(st, x.dstr)); stTot[st] = cell[st].reduce((a,v)=>a+v,0); });
+      const sts = STORES.filter(st=> stTot[st]>0).sort((a,b)=> stTot[b]-stTot[a]);
+      const dayTot = dd.map((x,i)=> sts.reduce((a,st)=>a+cell[st][i],0));
+      const grand = dayTot.reduce((a,v)=>a+v,0);
+      const n = v => v ? Math.round(v).toLocaleString('ko-KR') : '<span style="color:var(--muted2)">-</span>';
+      const hc = x => x.hol||x.dow===0 ? ' style="color:var(--red)"' : (x.dow===6 ? ' style="color:#3b6fe0"' : '');
+      let T = `<details class="sd-st" open style="margin-top:14px;"><summary style="cursor:pointer;font-size:13.5px;color:var(--muted2);">일자별 × 매장별 매출 · ${escHtml(rngLbl)}${catOn?" · "+escHtml(catNm):""} (${sts.length}개 매장 · 매장 이름 누르면 위 막대가 그 매장)</summary>`;
+      T += `<div class="agg-scroll" style="margin-top:8px;"><table><thead><tr><th>매장</th>${dd.map(x=>`<th${hc(x)}>${x.m}/${x.d}(${wd[x.dow]})</th>`).join("")}<th>합계</th></tr></thead><tbody>`;
+      sts.forEach(st=>{ T += `<tr${st===selectedDailyStore?' style="background:rgba(245,178,17,.12)"':''}><td class="sd-st-name" data-st="${escHtml(st)}" style="cursor:pointer"><u style="text-decoration-color:var(--line)">${escHtml(st)}</u></td>${cell[st].map(v=>`<td><span class="num">${n(v)}</span></td>`).join("")}<td><b class="num">${n(stTot[st])}</b></td></tr>`; });
+      T += `</tbody><tfoot><tr><td>합계</td>${dayTot.map(v=>`<td><b class="num">${n(v)}</b></td>`).join("")}<td><b class="num">${n(grand)}</b></td></tr></tfoot></table></div></details>`;
+      wrap.insertAdjacentHTML("beforeend", T);
+      wrap.querySelectorAll(".sd-st-name").forEach(td=> td.addEventListener("click", ()=>{ const v = td.getAttribute("data-st"); selectedDailyStore = selectedDailyStore===v ? "__all__" : v; renderSalesDaily(); }));
+    } else if(dd.length>62){
+      wrap.insertAdjacentHTML("beforeend", `<div style="margin-top:10px;font-size:12.5px;color:var(--muted2);">일자별 × 매장별 표는 62일 이하 기간에서만 보여요(지금 ${dd.length}일).</div>`);
+    }
+  }catch(e){ console.warn("build 475 일자×매장 표", e); }
 }
 /* ---- build 379: 일별 매출 '월'=전체 → 모든 달 월별 막대(일별 값을 달마다 더함 · 같은 계산) ---- */
 function sdRenderMonths(wrap, tip, place, delta, days, months, o){
