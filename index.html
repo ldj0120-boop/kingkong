@@ -22894,7 +22894,7 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
   const q = t=> String(t).replace(/"/g,'""').replace(/\n/g,'"&CHAR(10)&"');
   const fx = (formula, result)=> ({ formula, result: result==null ? "" : result });
   const H = ["차량","출고시간","상차지(FC)","입차CODE","도착지","Group Number","PLT","차량 합계","합적","카테.","비고 ※ Group No별 구분 하차"];   // build 380: 사용자 양식
-  H.forEach((tx,i)=>{ const c = ws.getCell(r, C0+i); c.value = tx; c.font = F(10,true); c.alignment = { horizontal:"center", vertical:"middle", wrapText:true }; c.border = border; c.fill = fill("FFF2F2F2"); });
+  H.forEach((tx,i)=>{ const c = ws.getCell(r, C0+i); c.value = tx; c.font = F(10,true); c.alignment = { horizontal:"center", vertical:"middle", wrapText:true }; c.border = border; c.fill = fill("FFD9D9D9"); });   // build 489: 배차요청서 제목줄만 회색
   ws.getRow(r).height = 30;   // build 404: 좁은 칸 머리글(Group Number) 두 줄
   ws.mergeCells(r, C0+10, r, C0+11); ws.getCell(r, C0+11).border = border; r++;
   T.forEach((t,ti)=>{
@@ -22934,7 +22934,7 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
             v[10] = fx(`IFERROR("${t.drops ? `${dIdx+1}차 ` : ""}"&${L("도착지")}&" 하차 (낙찰 "&${L("낙찰NO")}&") / "&${kG}${mixed ? `&" · "&${L("카테")}&" 구분"` : ""}${rest ? `&" · ${q(rest)}"` : ""},"${q(note)}")`, note); }
       }
       // build 404 (사용자): 색 정리 — 칠 없음(차마다 흰색/옅은 회색), 칸 안 줄바꿈, 비고 검정(※ 있으면 빨강), 출고시간 오전 파랑 · 오후 빨강 글자만
-      const band = ti % 2 ? fill("FFF7F7F7") : null;
+      const band = fill("FFFFFFFF");   // build 489: 차량 줄 줄무늬 없앰 → 흰색
       v.forEach((val,ci)=>{ const c = ws.getCell(r, C0+ci);
         const warnTxt = ci===10 && /※/.test(String((val && val.result!=null) ? val.result : (val||"")));
         c.font = F(11, ci===0||ci===7, ci===10 ? (warnTxt ? "FFC00000" : "FF262626") : null);
