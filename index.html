@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 486 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 488 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -4051,7 +4051,14 @@ function reparseSkippedNoticeHtml(){
     return `${lbl}: ${parts.join(" · ")} → 기존 값 유지`;
   }).join(" / ");
 }
-function buildStateObject(){
+/* build 487: 화면 선택값(매장 · 기준일 · 기준월 · 기간 비교 · 보기 방식)은 자료가 아니라 '보는 사람의 선택'.
+   예전엔 자료와 함께 로컬 · 클라우드에 저장돼, 다른 사람이 예전에 고른 날짜(10-31 등)로 사이트가 열렸다.
+   → 저장 · 공유하지 않는다. 사이트를 열면 항상 최신 자료 기준, 보는 중 고른 값은 그 창에서만 유지. */
+const UI_STATE_KEYS = ["selected","selectedSalesDate","periodA","periodB","periodMode","periodCmpMonth","periodBStart","periodBEnd","periodStore","goalsScope","selectedSalesMonth","selectedMonthlyStore","salesViewMode","shipScope","basedateIdx"];
+function uiStateNow(){ const o = {}; try{ o.selected = selected; o.selectedSalesDate = selectedSalesDate; o.periodA = periodA; o.periodB = periodB; o.periodMode = periodMode; o.periodCmpMonth = periodCmpMonth;
+  o.periodBStart = periodBStart; o.periodBEnd = periodBEnd; o.periodStore = periodStore; o.goalsScope = goalsScope; o.selectedSalesMonth = selectedSalesMonth; o.selectedMonthlyStore = selectedMonthlyStore; o.salesViewMode = salesViewMode; }catch(_){} return o; }
+function buildStateObject(){ const o = _buildStateObjectAll(); UI_STATE_KEYS.forEach(k=>{ delete o[k]; }); return o; }
+function _buildStateObjectAll(){
   try{ compactOldSalesHours(); }catch(_){}   // build 279: 1~7월 시간대 매출은 합계만 저장
   return {
       PARSE_LOGIC_VERSION, _parseVerBySrc, shipMergePolicy, _shipMergeDefaultVer: SHIP_MERGE_DEFAULT_VERSION,
@@ -4456,6 +4463,7 @@ function posSplitFix(){
   return out;
 }
 function applyStateObject(s){
+  if(s && typeof s==="object" && !s.__keepUi){ s = Object.assign({}, s); UI_STATE_KEYS.forEach(k=>{ delete s[k]; }); }   // build 487: 예전에 저장된 화면 선택값은 무시
   try{
     if(!s || !Array.isArray(s.STORES) || !s.STORES.length) return null;
     try{ unpackSalesCat(s); }catch(_){}   // build 291: 서버에서 받은 짧은 형식 [수량,금액] → {qty,amount}
@@ -4485,7 +4493,7 @@ function applyStateObject(s){
     STORE_SALES_HISTORY = Array.isArray(s.STORE_SALES_HISTORY) ? s.STORE_SALES_HISTORY : [];
     SALES = SALES_HISTORY.length ? SALES_HISTORY[SALES_HISTORY.length-1].byStoreCat : (s.SALES || {});
     unmatchedSalesStores = Array.isArray(s.unmatchedSalesStores) ? s.unmatchedSalesStores : [];
-    selectedSalesDate = null;   // build 486: 매출 기준일은 저장값(다른 사람 · 예전 선택 — 클라우드로 공유됨)을 복원하지 않고 항상 최신 자료일로 시작
+    selectedSalesDate = (s.selectedSalesDate && SALES_HISTORY.some(h=>h.date===s.selectedSalesDate)) ? s.selectedSalesDate : null;
     periodA = (s.periodA && SALES_HISTORY.some(h=>h.date===s.periodA)) ? s.periodA : null;
     periodB = (s.periodB && SALES_HISTORY.some(h=>h.date===s.periodB)) ? s.periodB : null;
     periodMode = (s.periodMode==="range") ? "range" : "two";
@@ -4505,7 +4513,7 @@ function applyStateObject(s){
     if(s.ASK_CL_CFG && typeof s.ASK_CL_CFG==="object" && typeof s.ASK_CL_CFG.url==="string"){ ASK_CL_CFG = s.ASK_CL_CFG; try{ localStorage.setItem("kk_askcl_cfg_v1", JSON.stringify(ASK_CL_CFG)); }catch(_){} try{ askHistRender(); }catch(_){} }   // build 307 Claude 연결 주소(뷰어 공유)
     if(s.ASK_LEARN && typeof s.ASK_LEARN==="object"){ try{ Object.keys(s.ASK_LEARN).forEach(w=>{ if(!ASK_LEARN[w] || (s.ASK_LEARN[w].at||"") > (ASK_LEARN[w].at||"")) ASK_LEARN[w] = s.ASK_LEARN[w]; }); }catch(_){} }   // build 283 배운 말
     SPECIAL_DAYS = (s.SPECIAL_DAYS && typeof s.SPECIAL_DAYS==="object") ? s.SPECIAL_DAYS : {};
-    if(s.goalsScope && typeof s.goalsScope==="object") goalsScope = Object.assign({mode:"month",month:null,from:null,to:null}, s.goalsScope, { mode:"month", month:null });   // build 486: 기준월도 항상 최신 달로 시작(예전 선택 복원 안 함)
+    if(s.goalsScope && typeof s.goalsScope==="object") goalsScope = Object.assign({mode:"month",month:null,from:null,to:null}, s.goalsScope);
     EVENTS_STORE = (s.EVENTS_STORE && typeof s.EVENTS_STORE==="object") ? s.EVENTS_STORE : {};
     PROCESSED_FILES = (s.PROCESSED_FILES && typeof s.PROCESSED_FILES==="object") ? s.PROCESSED_FILES : {};
     SHIP_CAT_MAP = (s.SHIP_CAT_MAP && typeof s.SHIP_CAT_MAP==="object") ? s.SHIP_CAT_MAP : {};
@@ -16901,11 +16909,19 @@ function svRender(){
       y._used = true; x.kind = x.kind==="dayOff" ? "dayOffCarry" : "carry"; x.note = `→ ${y.d.slice(5)} 출고로 이월`;
       if(["ceOnly","bonsaGuess","wait"].includes(y.kind)){ y.kind = "carryIn"; } y.note = `${x.d.slice(5)} 배차분 이월` + (y.note ? " · "+y.note : ""); break; }
   });
+  /* build 488: 3단 대조 — 매장 입고(승현 PLT 사이트, 매장이 '입고'로 적은 PLT). 출고 당일 ~ 2일 뒤까지 입고가 있으면 확인 */
+  const PD = (typeof PLT_DAILY!=="undefined" && PLT_DAILY && PLT_DAILY.d) ? PLT_DAILY.d : {};
+  const pdLast = Object.keys(PD).sort().pop() || "";
+  const inbOf = (d, st)=>{ const x = (PD[d]||{})[st]; if(!x) return 0; let t = 0; Object.keys(x).forEach(c=>{ const v = x[c]; if(Array.isArray(v)) t += +v[0]||0; }); return t; };
+  all.forEach(x=>{ if(!(x.c0 > 0)) return; let n = 0, at = "";
+    for(let i=0;i<=2;i++){ const dd = addD(x.d, i); const v = inbOf(dd, x.st); if(v > 0 && !at) at = dd; n += v; }
+    x.in3 = n; x.inAt = at; x.inState = !pdLast || x.d > pdLast ? "na" : (n > 0 ? "ok" : (addD(x.d, 2) > pdLast ? "wait" : "miss")); });
+  const inMiss = all.filter(x=> x.inState==="miss"), inMissP = inMiss.reduce((a,x)=> a+x.c0, 0);
   const KL = { bonsaGuess:["본사차량 추정 (출고내역서 표기 없음)","#ef6c00"], wait:["더한 운행 입력 대기","#757575"], carry:["이월 출고 (정리됨)","#546e7a"], carryIn:["이월분 출고 (정리됨)","#546e7a"], dayOffCarry:["센터 미출고일 → 이월 (정리됨)","#546e7a"], dayOff:["센터 미출고일 (우천 · 센터 이슈?)","#ef6c00"], bonsa:["본사차량만 (배차 불필요)","#546e7a"], ok:["배차 확인","#2e7d32"], diff:["수량 차이","#c62828"], dpOnly:["배차만 (출고내역서에 없음)","#c62828"], ceOnly:["출고만 (배차 없음)","#ef6c00"], noFile:["그날 출고내역서 미업로드","#757575"] };
   const cnt = k=> all.filter(x=> x.kind===k).length;
   const totC = all.reduce((a,x)=> a+x.c, 0), totP = all.reduce((a,x)=> a+x.p, 0), totB = all.reduce((a,x)=> a+x.b, 0), totC0 = all.reduce((a,x)=> a+x.c0, 0);
   const stores = Array.from(new Set(all.map(x=> x.st))).sort((a,b)=> a.localeCompare(b,"ko"));
-  let L = all.filter(x=> (SV_UI.only==="all" || !["ok","bonsa","carry","carryIn","dayOffCarry"].includes(x.kind)) && (!SV_UI.store || x.st===SV_UI.store))
+  let L = all.filter(x=> (SV_UI.only==="all" || !["ok","bonsa","carry","carryIn","dayOffCarry"].includes(x.kind) || x.inState==="miss") && (!SV_UI.store || x.st===SV_UI.store))
     .sort((a,b)=> b.d.localeCompare(a.d) || Math.abs(b.diff)-Math.abs(a.diff) || a.st.localeCompare(b.st,"ko"));
   const chip = (k)=>{ const [lb, col] = KL[k]; return `<span class="g-chip" style="border-color:${col};color:${col}">${lb} ${cnt(k)}</span>`; };
   const err = (ASK_DISP.err ? `<div class="g11-mute" style="padding:8px 0;color:var(--down)">${escHtml(ASK_DISP.err)}</div>` : "")
@@ -16926,13 +16942,14 @@ function svRender(){
     return `<tr><td>${x.d.slice(5)} (${ASK_WD_NAME[new Date(x.d+"T00:00:00").getDay()]})</td><td>${escHtml(x.st)}</td>
       <td class="num" title="${escHtml(catTip)}">${x.c0 ? f1(x.c0) : "-"}</td><td class="num g11-mute" title="${escHtml(BS[x.k] ? Object.keys(BS[x.k].cat).map(c=> c+" "+r1(BS[x.k].cat[c])).join(" · ") : "")}">${x.b ? f1(x.b) : "-"}</td><td class="num"><b>${x.c ? f1(x.c) : "-"}</b></td><td class="num">${dpN[x.k] ? f1(x.p) : "-"}${dpN[x.k] ? ` <span class="g11-mute">${dpN[x.k]}건</span>` : ""}${nq}</td>
       <td class="num g11-mute">${x.c && x.p ? (x.diff>=0?"+":"")+f1(x.diff) : "-"}</td>
-      <td style="color:${col};font-weight:600">${lb}${x.note ? `<div class="g11-mute" style="font-weight:400;font-size:12px">${escHtml(x.note)}</div>` : ""}</td><td class="g11-mute" style="font-size:12.5px">${escHtml(catTip)}</td></tr>`; }).join("");
-  const tbl = L.length ? `<div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>매장</th><th>센터 출고내역서 PLT</th><th>본사차량<br>(빼기)</th><th>비교 출고</th><th>배차 PLT<br><span style="font-weight:400">(차량 적재 기준)</span></th><th>차이<br><span style="font-weight:400">(참고)</span></th><th>판정</th><th>카테고리 (출고내역서)</th></tr></thead><tbody>${tr}</tbody></table></div>`
+      <td style="color:${col};font-weight:600">${lb}${x.note ? `<div class="g11-mute" style="font-weight:400;font-size:12px">${escHtml(x.note)}</div>` : ""}</td><td class="num">${x.inState==="ok" ? `${f1(x.in3)}${x.inAt && x.inAt!==x.d ? ` <span class="g11-mute">(${x.inAt.slice(5)})</span>` : ""}` : x.inState==="miss" ? `<b style="color:var(--down)">입고 없음</b>` : x.inState==="wait" ? `<span class="g11-mute">대기</span>` : "-"}</td><td class="g11-mute" style="font-size:12.5px">${escHtml(catTip)}</td></tr>`; }).join("");
+  const tbl = L.length ? `<div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>매장</th><th>센터 출고내역서 PLT</th><th>본사차량<br>(빼기)</th><th>비교 출고</th><th>배차 PLT<br><span style="font-weight:400">(차량 적재 기준)</span></th><th>차이<br><span style="font-weight:400">(참고)</span></th><th>판정</th><th>매장 입고<br><span style="font-weight:400">(승현 · 출고~2일)</span></th><th>카테고리 (출고내역서)</th></tr></thead><tbody>${tr}</tbody></table></div>`
     : `<div class="g11-mute" style="padding:12px 0">${all.length ? "안 맞는 날 · 매장이 없습니다 — 모두 일치" : "비교할 자료가 없습니다"}</div>`;
   const bg = all.filter(x=> x.kind==="bonsaGuess"), bgP = bg.reduce((a,x)=> a+x.c, 0);
   const labelRate = (totB + bgP) > 0 ? Math.round(totB / (totB + bgP) * 100) : null;
   const bgNote = bg.length ? `<div style="margin:10px 0 4px;padding:8px 10px;border:1px solid #ef6c00;border-radius:8px;font-size:13px">본사차량 표기율 <b>${labelRate}%</b> — 출고내역서에 본사차량으로 적힌 ${f1(totB)} PLT · 더한 운행이 없어 본사차량으로 보이는데 표기가 없는 ${f1(bgP)} PLT (${bg.length}칸)${fareLast ? ` · 더한 운행은 ${fareLast.slice(5)}까지 입력됨` : ""}</div>` : "";
-  const note = bgNote + `<div class="g11-mute" style="font-size:12.5px;margin-top:8px;line-height:1.6">· 비교 출고 = 센터 출고내역서(창고 경유, 직출 제외) − 본사차량 경로(본사차량은 더한물류 배차 안 함) · 배차 = 배차 앱에서 우리 센터(진천 · 이천 · 방도리 · 도척) 출발 — 기흥센터 출발은 출고내역서에 없어 뺌 → 매장 배차(종류 무관 · 취소 제외)${autoN ? ` — 출고내역서를 올려 자동 등록된 ${autoN}건은 배차 요청이 아니라 뺌` : ""}<br>· 정리됨(회색) = 우천 · 센터 이슈로 밀린 출고가 1~3일 안에 같은 매장으로 나간 것 · 센터 미출고일 = 배차는 있는데 그날 전 매장 출고 0<br>· 배차 확인 = 그날 그 매장에 출고와 배차가 둘 다 있음 — 배차 PLT는 차량 적재 기준이라 실은 수량과 달라 수량 차이는 참고만 · 배차만 = 배차는 있는데 그날 그 매장 출고내역서 기록 없음(미출고 · 이월 · 매장명 확인) · 출고만 = 출고는 있는데 배차 없음(배차 누락 · 다른 날 배차)</div>`;
+  const inNote = inMiss.length ? `<div style="margin:6px 0 4px;padding:8px 10px;border:1px solid var(--down);border-radius:8px;font-size:13px">매장 입고 미확인 <b>${inMiss.length}칸 · ${f1(inMissP)} PLT</b> — 센터에서 출고했는데 매장이 출고일 ~ 2일 뒤까지 승현 사이트에 입고를 안 적음 (매장 입고 입력 누락 · 미도착 확인)${pdLast ? ` · 매장 입고 자료 ${pdLast.slice(5)}까지` : ""}</div>` : (pdLast ? "" : `<div class="g11-mute" style="margin:6px 0">매장 입고(승현) 자료가 아직 없습니다 — 관리자 로그인 후 승현 자료를 받으면 3단 대조가 됩니다</div>`);
+  const note = bgNote + inNote + `<div class="g11-mute" style="font-size:12.5px;margin-top:8px;line-height:1.6">· 비교 출고 = 센터 출고내역서(창고 경유, 직출 제외) − 본사차량 경로(본사차량은 더한물류 배차 안 함) · 배차 = 배차 앱에서 우리 센터(진천 · 이천 · 방도리 · 도척) 출발 — 기흥센터 출발은 출고내역서에 없어 뺌 → 매장 배차(종류 무관 · 취소 제외)${autoN ? ` — 출고내역서를 올려 자동 등록된 ${autoN}건은 배차 요청이 아니라 뺌` : ""}<br>· 정리됨(회색) = 우천 · 센터 이슈로 밀린 출고가 1~3일 안에 같은 매장으로 나간 것 · 센터 미출고일 = 배차는 있는데 그날 전 매장 출고 0<br>· 배차 확인 = 그날 그 매장에 출고와 배차가 둘 다 있음 — 배차 PLT는 차량 적재 기준이라 실은 수량과 달라 수량 차이는 참고만 · 배차만 = 배차는 있는데 그날 그 매장 출고내역서 기록 없음(미출고 · 이월 · 매장명 확인) · 출고만 = 출고는 있는데 배차 없음(배차 누락 · 다른 날 배차)</div>`;
   const outTbl = svOut.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--down)">매장 외 배차 ${svOut.length}건 (거래처 · 센터 간 — 비교 대상 아님, 매장 이름이 섞여 있으면 알려 주세요)</summary>
     <div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>출발</th><th>하차</th><th>PLT</th><th>요청자</th><th>빠진 이유</th></tr></thead><tbody>${svOut.sort((a,b)=> b.x.run_date.localeCompare(a.x.run_date)).map(o=>`<tr><td>${o.x.run_date.slice(5)}</td><td>${escHtml(o.x.from_place||"")}</td><td>${escHtml(o.x.to_place||"")}</td><td class="num">${o.x.plt_qty==null?"-":f1(o.x.plt_qty)}</td><td>${escHtml(o.x.requested_by||"")}</td><td class="g11-mute">${escHtml(o.why)}</td></tr>`).join("")}</tbody></table></div></details>` : `<div class="g11-mute" style="margin-top:8px;font-size:12.5px">우리 센터 출발 배차는 모두 매장으로 맞췄습니다</div>`;
   box.innerHTML = err + noCe + ctl + tbl + outTbl + note;
@@ -18643,7 +18660,8 @@ var _cloudApply = function(val){
         try{ showNotice("☁ 실시간 공유: 이 브라우저 자료가 클라우드 최신과 같습니다(뷰어 모드). 관리자가 업로드하면 자동으로 갱신됩니다."); setTimeout(()=>{ try{ if(/실시간 공유/.test(noticeBar.textContent)) noticeBar.hidden = true; }catch(_){} }, 6000); }catch(_){}
         return; }
       try{
-        const st = (typeof val==="string") ? JSON.parse(val) : val;
+        let st = (typeof val==="string") ? JSON.parse(val) : val;
+        st = Object.assign({}, st, uiStateNow(), { __keepUi:true });   // build 487: 클라우드가 갱신돼도 지금 보고 있는 선택은 그대로
         const r = applyStateObject(st);
         if(!r) return;
         _cloudAppliedSig = sig;   // build 402
