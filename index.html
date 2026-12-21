@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 493 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 494 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -20161,9 +20161,9 @@ function pxMonthlyHtml(ctx, C, rows, curM){
       return `<td class="n"${m===curM?' style="background:#eef4ff"':""}${x.plan?` title="목표 ${n1(x.plan)} PLT"`:""}><b>${n1(x.ship)}</b>${x.plan?`<span class="fi-mut" style="font-size:11px"> /${n1(x.plan)}</span>`:""}</td>`; }).join("");
     return `<tr><td><b>${escHtml(r.label)}</b></td>${tds}<td class="n"><b>${n1(rs)}</b>${rp?`<span class="fi-mut" style="font-size:11px"> /${n1(rp)}</span>`:""}</td></tr>`; }).join("");
   const gs = tot.reduce((a,x)=> a+x.ship,0), gp = tot.reduce((a,x)=> a+x.plan,0);
-  return `<details style="margin-top:14px"${PX_UI.mOpen?" open":""} ontoggle="PX_UI.mOpen=this.open"><summary style="cursor:pointer;font-weight:700">월별 매장별 공급 PLT <span class="fi-mut" style="font-weight:400">(${escHtml(C.label)} · 센터 출고 PLT / 회색 = 월 목표 · 위 '센터 출고'와 같은 계산)</span></summary>
+  return `<div style="margin-top:22px"><div style="font-size:32px;font-weight:800;line-height:1.3">월별 매장별 공급 PLT</div><div style="font-size:20px;font-weight:700;color:var(--muted2,#666);margin:4px 0 6px">${escHtml(C.label)} · 센터 출고 PLT / 회색 = 월 목표 · 위 '센터 출고'와 같은 계산</div>
     <div style="overflow-x:auto"><table class="fi-tbl" style="font-size:12.5px;margin-top:6px"><thead><tr><th>매장</th>${ms.map(m=> `<th class="n"${m===curM?' style="background:#eef4ff"':""}>${+m.slice(5)}월</th>`).join("")}<th class="n">합계</th></tr></thead>
-    <tbody>${body}<tr style="font-weight:700"><td>합계</td>${tot.map((x,i)=> `<td class="n"${ms[i]===curM?' style="background:#eef4ff"':""}>${n1(x.ship)}${x.plan?`<span class="fi-mut" style="font-size:11px;font-weight:400"> /${n1(x.plan)}</span>`:""}</td>`).join("")}<td class="n">${n1(gs)}${gp?`<span class="fi-mut" style="font-size:11px;font-weight:400"> /${n1(gp)}</span>`:""}</td></tr></tbody></table></div></details>`;
+    <tbody>${body}<tr style="font-weight:700"><td>합계</td>${tot.map((x,i)=> `<td class="n"${ms[i]===curM?' style="background:#eef4ff"':""}>${n1(x.ship)}${x.plan?`<span class="fi-mut" style="font-size:11px;font-weight:400"> /${n1(x.plan)}</span>`:""}</td>`).join("")}<td class="n">${n1(gs)}${gp?`<span class="fi-mut" style="font-size:11px;font-weight:400"> /${n1(gp)}</span>`:""}</td></tr></tbody></table></div></div>`;
 }
 function wireSell(){
   const el = document.getElementById("sxBody"); if(!el || el._wired) return; el._wired = true;
