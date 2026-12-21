@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 484 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 485 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -16875,12 +16875,15 @@ function svRender(){
     const st = svStoreOf(x); if(!svIsShop(st)) svOut.push({ x, why: /센터|센타/.test(String(x.to_place||"")) ? "센터 간 이동" : "매장 외 거래처 — 매장 이름이면 별칭 추가 필요" }); });
   rows.forEach(x=>{ const st = svStoreOf(x); if(!svIsShop(st)) return; const k = x.run_date+"|"+st;
     dpN[k] = (dpN[k]||0) + 1; if(x.plt_qty==null || x.plt_qty==="") dpNoQty[k] = (dpNoQty[k]||0) + 1; dp[k] = (dp[k]||0) + (+x.plt_qty||0); });
+  /* build 485: 운송은 더한물류 · 본사차량 둘뿐(사용자 확인 2026-12-21) → 출고는 있는데 더한 배차가 없으면 본사차량 추정(출고내역서 표기 누락).
+     단 더한물류가 그날 운행을 아직 본사배차내역에 안 올렸으면(운임이 입력된 마지막 날 이후) '더한 입력 대기'. */
+  const fareLast = (ASK_DISP.rows||[]).filter(x=> (+x.base_fare||0) > 0).map(x=> x.run_date).sort().pop() || "";
   const keys = Array.from(new Set([...Object.keys(ce), ...Object.keys(dp)]));
   const all = keys.map(k=>{ const [d, st] = k.split("|"); const c0 = ce[k]||0, b = Math.min(c0, BS[k] ? BS[k].q : 0), c = Math.max(0, c0 - b), p = dp[k]||0, diff = c - p;
     let kind;
     if(!c && p) kind = ceDays.has(d) ? "dpOnly" : "noFile";
     else if(!c && b) kind = "bonsa";
-    else if(c && !dpN[k]) kind = "ceOnly";
+    else if(c && !dpN[k]) kind = (fareLast && d > fareLast) ? "wait" : "bonsaGuess";
     else kind = "ok";   // build 482: 배차 PLT는 차량 적재 기준 수량이라(사용자 확인 2026-12-21) 수량 차이는 판정에 안 씀 — 출고 + 배차 둘 다 있으면 확인됨
     return { k, d, st, c0, b, c, p, diff, kind, note:"" }; });
   /* build 479: 우천 · 센터 이슈로 못 나간 배차 정리(운영 규칙은 그대로, 사이트가 자동 판정 — 사용자 결정 2026-12-21)
@@ -16894,11 +16897,11 @@ function svRender(){
   const surplus = x=> x.c - x.p;
   all.filter(x=> !x.c && x.p > 0 && ["dpOnly","dayOff","noFile"].includes(x.kind)).sort((a,b)=> a.d.localeCompare(b.d)).forEach(x=>{
     for(let n=1; n<=3; n++){ const y = byKey[addD(x.d, n)+"|"+x.st]; if(!y || y._used || !(y.c > 0)) continue;
-      if(y.kind!=="ceOnly" && y.kind!=="ok") continue;
+      if(!["ceOnly","bonsaGuess","wait","ok"].includes(y.kind)) continue;
       y._used = true; x.kind = x.kind==="dayOff" ? "dayOffCarry" : "carry"; x.note = `→ ${y.d.slice(5)} 출고로 이월`;
-      if(y.kind==="ceOnly"){ y.kind = "carryIn"; } y.note = `${x.d.slice(5)} 배차분 이월` + (y.note ? " · "+y.note : ""); break; }
+      if(["ceOnly","bonsaGuess","wait"].includes(y.kind)){ y.kind = "carryIn"; } y.note = `${x.d.slice(5)} 배차분 이월` + (y.note ? " · "+y.note : ""); break; }
   });
-  const KL = { carry:["이월 출고 (정리됨)","#546e7a"], carryIn:["이월분 출고 (정리됨)","#546e7a"], dayOffCarry:["센터 미출고일 → 이월 (정리됨)","#546e7a"], dayOff:["센터 미출고일 (우천 · 센터 이슈?)","#ef6c00"], bonsa:["본사차량만 (배차 불필요)","#546e7a"], ok:["배차 확인","#2e7d32"], diff:["수량 차이","#c62828"], dpOnly:["배차만 (출고내역서에 없음)","#c62828"], ceOnly:["출고만 (배차 없음)","#ef6c00"], noFile:["그날 출고내역서 미업로드","#757575"] };
+  const KL = { bonsaGuess:["본사차량 추정 (출고내역서 표기 없음)","#ef6c00"], wait:["더한 운행 입력 대기","#757575"], carry:["이월 출고 (정리됨)","#546e7a"], carryIn:["이월분 출고 (정리됨)","#546e7a"], dayOffCarry:["센터 미출고일 → 이월 (정리됨)","#546e7a"], dayOff:["센터 미출고일 (우천 · 센터 이슈?)","#ef6c00"], bonsa:["본사차량만 (배차 불필요)","#546e7a"], ok:["배차 확인","#2e7d32"], diff:["수량 차이","#c62828"], dpOnly:["배차만 (출고내역서에 없음)","#c62828"], ceOnly:["출고만 (배차 없음)","#ef6c00"], noFile:["그날 출고내역서 미업로드","#757575"] };
   const cnt = k=> all.filter(x=> x.kind===k).length;
   const totC = all.reduce((a,x)=> a+x.c, 0), totP = all.reduce((a,x)=> a+x.p, 0), totB = all.reduce((a,x)=> a+x.b, 0), totC0 = all.reduce((a,x)=> a+x.c0, 0);
   const stores = Array.from(new Set(all.map(x=> x.st))).sort((a,b)=> a.localeCompare(b,"ko"));
@@ -16912,7 +16915,7 @@ function svRender(){
       <b>${+m.slice(0,4)}년 ${+m.slice(5)}월</b><span class="g11-mute">(맨 위 기준월)</span>
       <span style="margin-left:8px">센터 출고내역서 ${f1(totC0)} − 본사차량 ${f1(totB)} = <b>${f1(totC)}</b> PLT · 배차 <b>${f1(totP)}</b> PLT · 차이 <b style="color:${Math.abs(totC-totP)>0.5?"var(--down)":"inherit"}">${totC-totP>=0?"+":""}${f1(totC-totP)}</b></span>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px">${["ok","diff","dpOnly","ceOnly","dayOff","noFile","carry","carryIn","dayOffCarry","bonsa"].filter(k=> k==="ok" || cnt(k)).map(chip).join(" ")}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px">${["ok","dpOnly","bonsaGuess","wait","ceOnly","dayOff","noFile","carry","carryIn","dayOffCarry","bonsa"].filter(k=> k==="ok" || cnt(k)).map(chip).join(" ")}
       <span style="margin-left:auto"></span>
       <select id="svStore" class="fi-sel"><option value="">전체 매장</option>${stores.map(x=>`<option value="${escHtml(x)}"${x===SV_UI.store?" selected":""}>${escHtml(x)}</option>`).join("")}</select>
       <select id="svOnly" class="fi-sel"><option value="diff"${SV_UI.only!=="all"?" selected":""}>안 맞는 것만</option><option value="all"${SV_UI.only==="all"?" selected":""}>전체</option></select>
@@ -16926,7 +16929,10 @@ function svRender(){
       <td style="color:${col};font-weight:600">${lb}${x.note ? `<div class="g11-mute" style="font-weight:400;font-size:12px">${escHtml(x.note)}</div>` : ""}</td><td class="g11-mute" style="font-size:12.5px">${escHtml(catTip)}</td></tr>`; }).join("");
   const tbl = L.length ? `<div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>매장</th><th>센터 출고내역서 PLT</th><th>본사차량<br>(빼기)</th><th>비교 출고</th><th>배차 PLT<br><span style="font-weight:400">(차량 적재 기준)</span></th><th>차이<br><span style="font-weight:400">(참고)</span></th><th>판정</th><th>카테고리 (출고내역서)</th></tr></thead><tbody>${tr}</tbody></table></div>`
     : `<div class="g11-mute" style="padding:12px 0">${all.length ? "안 맞는 날 · 매장이 없습니다 — 모두 일치" : "비교할 자료가 없습니다"}</div>`;
-  const note = `<div class="g11-mute" style="font-size:12.5px;margin-top:8px;line-height:1.6">· 비교 출고 = 센터 출고내역서(창고 경유, 직출 제외) − 본사차량 경로(본사차량은 더한물류 배차 안 함) · 배차 = 배차 앱에서 우리 센터(진천 · 이천 · 방도리 · 도척) 출발 — 기흥센터 출발은 출고내역서에 없어 뺌 → 매장 배차(종류 무관 · 취소 제외)${autoN ? ` — 출고내역서를 올려 자동 등록된 ${autoN}건은 배차 요청이 아니라 뺌` : ""}<br>· 정리됨(회색) = 우천 · 센터 이슈로 밀린 출고가 1~3일 안에 같은 매장으로 나간 것 · 센터 미출고일 = 배차는 있는데 그날 전 매장 출고 0<br>· 배차 확인 = 그날 그 매장에 출고와 배차가 둘 다 있음 — 배차 PLT는 차량 적재 기준이라 실은 수량과 달라 수량 차이는 참고만 · 배차만 = 배차는 있는데 그날 그 매장 출고내역서 기록 없음(미출고 · 이월 · 매장명 확인) · 출고만 = 출고는 있는데 배차 없음(배차 누락 · 다른 날 배차)</div>`;
+  const bg = all.filter(x=> x.kind==="bonsaGuess"), bgP = bg.reduce((a,x)=> a+x.c, 0);
+  const labelRate = (totB + bgP) > 0 ? Math.round(totB / (totB + bgP) * 100) : null;
+  const bgNote = bg.length ? `<div style="margin:10px 0 4px;padding:8px 10px;border:1px solid #ef6c00;border-radius:8px;font-size:13px">본사차량 표기율 <b>${labelRate}%</b> — 출고내역서에 본사차량으로 적힌 ${f1(totB)} PLT · 더한 운행이 없어 본사차량으로 보이는데 표기가 없는 ${f1(bgP)} PLT (${bg.length}칸)${fareLast ? ` · 더한 운행은 ${fareLast.slice(5)}까지 입력됨` : ""}</div>` : "";
+  const note = bgNote + `<div class="g11-mute" style="font-size:12.5px;margin-top:8px;line-height:1.6">· 비교 출고 = 센터 출고내역서(창고 경유, 직출 제외) − 본사차량 경로(본사차량은 더한물류 배차 안 함) · 배차 = 배차 앱에서 우리 센터(진천 · 이천 · 방도리 · 도척) 출발 — 기흥센터 출발은 출고내역서에 없어 뺌 → 매장 배차(종류 무관 · 취소 제외)${autoN ? ` — 출고내역서를 올려 자동 등록된 ${autoN}건은 배차 요청이 아니라 뺌` : ""}<br>· 정리됨(회색) = 우천 · 센터 이슈로 밀린 출고가 1~3일 안에 같은 매장으로 나간 것 · 센터 미출고일 = 배차는 있는데 그날 전 매장 출고 0<br>· 배차 확인 = 그날 그 매장에 출고와 배차가 둘 다 있음 — 배차 PLT는 차량 적재 기준이라 실은 수량과 달라 수량 차이는 참고만 · 배차만 = 배차는 있는데 그날 그 매장 출고내역서 기록 없음(미출고 · 이월 · 매장명 확인) · 출고만 = 출고는 있는데 배차 없음(배차 누락 · 다른 날 배차)</div>`;
   const outTbl = svOut.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--down)">매장 외 배차 ${svOut.length}건 (거래처 · 센터 간 — 비교 대상 아님, 매장 이름이 섞여 있으면 알려 주세요)</summary>
     <div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>출발</th><th>하차</th><th>PLT</th><th>요청자</th><th>빠진 이유</th></tr></thead><tbody>${svOut.sort((a,b)=> b.x.run_date.localeCompare(a.x.run_date)).map(o=>`<tr><td>${o.x.run_date.slice(5)}</td><td>${escHtml(o.x.from_place||"")}</td><td>${escHtml(o.x.to_place||"")}</td><td class="num">${o.x.plt_qty==null?"-":f1(o.x.plt_qty)}</td><td>${escHtml(o.x.requested_by||"")}</td><td class="g11-mute">${escHtml(o.why)}</td></tr>`).join("")}</tbody></table></div></details>` : `<div class="g11-mute" style="margin-top:8px;font-size:12.5px">우리 센터 출발 배차는 모두 매장으로 맞췄습니다</div>`;
   box.innerHTML = err + noCe + ctl + tbl + outTbl + note;
