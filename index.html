@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 492 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 493 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -20143,7 +20143,27 @@ function sxRender(){
     </tbody></table></div>
     <div class="fi-mut" style="margin-top:6px;line-height:1.6">달성 색(진행 중인 달은 경과일 기준 속도): <span class="px-g">100%↑</span> · <span class="px-b">80~100%</span> · <span class="px-y">50~80%</span> · <span class="px-r">50% 미만</span>
       · 출고−입고 = 센터가 보낸 PLT − 매장이 적은 입고 PLT(5 이상 차이는 노랑) · 해체 = 매장이 풀어서 진열한 PLT · 소진 예상 <span class="sx-low">7일 이하</span> 곧 바닥 · <span class="sx-slow">45일 이상</span> 정체
-      · ★ 매출 = 상품명 ★ 리퀴 상품 실매출액 ÷ 같은 날 해체(전체 카테고리일 때만) · 매장 묶음(시그니처 등)은 목표매출 탭과 같은 묶음.</div>`;
+      · ★ 매출 = 상품명 ★ 리퀴 상품 실매출액 ÷ 같은 날 해체(전체 카테고리일 때만) · 매장 묶음(시그니처 등)은 목표매출 탭과 같은 묶음.</div>${pxMonthlyHtml(ctx, C, rows, PX_UI.month)}`;
+}
+/* build 493: 월별 매장별 공급 PLT — 매장 × 월 표. 칸 = 그 달 센터 출고 PLT(목표매출 04 · 위 '센터 출고'와 같은 계산) / 회색 = 그 달 월 목표.
+   카테고리는 위 선택을 따름. 데드우드는 공급계획·출고 구분이 없어 표시 안 함. */
+function pxMonthlyHtml(ctx, C, rows, curM){
+  if(!ctx || !ctx.months || !ctx.months.length) return "";
+  if(!C.plan.length && !C.outside) return `<div class="fi-mut" style="margin-top:14px">월별 공급 PLT: ${escHtml(C.label)}는 공급계획·센터 출고 구분이 없어 표시 안 합니다.</div>`;
+  const ms = ctx.months, n1 = v=> v==null||v===0 ? "·" : (Math.round(v*10)/10).toLocaleString();
+  const cell = (mem, m)=>{ let ship = null, plan = null;
+    try{ const p = goalsPlanCatPLT(mem, m); ship = C.outside ? p.outsideTotal : C.plan.reduce((a,pc)=> a+(+p.byCat[pc]||0), 0); }catch(_){}
+    try{ mem.forEach(s=>{ const P = planOf(s, m); if(P && P.plt) C.plan.forEach(pc=>{ if(P.plt[pc]!=null) plan = (plan||0) + (+P.plt[pc]||0); }); }); }catch(_){}
+    return { ship, plan }; };
+  const tot = ms.map(()=> ({ ship:0, plan:0 }));
+  const body = rows.map(r=>{ let rs = 0, rp = 0;
+    const tds = ms.map((m,i)=>{ const x = cell(r.members, m); rs += +x.ship||0; rp += +x.plan||0; tot[i].ship += +x.ship||0; tot[i].plan += +x.plan||0;
+      return `<td class="n"${m===curM?' style="background:#eef4ff"':""}${x.plan?` title="목표 ${n1(x.plan)} PLT"`:""}><b>${n1(x.ship)}</b>${x.plan?`<span class="fi-mut" style="font-size:11px"> /${n1(x.plan)}</span>`:""}</td>`; }).join("");
+    return `<tr><td><b>${escHtml(r.label)}</b></td>${tds}<td class="n"><b>${n1(rs)}</b>${rp?`<span class="fi-mut" style="font-size:11px"> /${n1(rp)}</span>`:""}</td></tr>`; }).join("");
+  const gs = tot.reduce((a,x)=> a+x.ship,0), gp = tot.reduce((a,x)=> a+x.plan,0);
+  return `<details style="margin-top:14px"${PX_UI.mOpen?" open":""} ontoggle="PX_UI.mOpen=this.open"><summary style="cursor:pointer;font-weight:700">월별 매장별 공급 PLT <span class="fi-mut" style="font-weight:400">(${escHtml(C.label)} · 센터 출고 PLT / 회색 = 월 목표 · 위 '센터 출고'와 같은 계산)</span></summary>
+    <div style="overflow-x:auto"><table class="fi-tbl" style="font-size:12.5px;margin-top:6px"><thead><tr><th>매장</th>${ms.map(m=> `<th class="n"${m===curM?' style="background:#eef4ff"':""}>${+m.slice(5)}월</th>`).join("")}<th class="n">합계</th></tr></thead>
+    <tbody>${body}<tr style="font-weight:700"><td>합계</td>${tot.map((x,i)=> `<td class="n"${ms[i]===curM?' style="background:#eef4ff"':""}>${n1(x.ship)}${x.plan?`<span class="fi-mut" style="font-size:11px;font-weight:400"> /${n1(x.plan)}</span>`:""}</td>`).join("")}<td class="n">${n1(gs)}${gp?`<span class="fi-mut" style="font-size:11px;font-weight:400"> /${n1(gp)}</span>`:""}</td></tr></tbody></table></div></details>`;
 }
 function wireSell(){
   const el = document.getElementById("sxBody"); if(!el || el._wired) return; el._wired = true;
