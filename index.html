@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 479 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 480 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -16863,6 +16863,11 @@ function svRender(){
   const isAuto = x=> /^출고내역서/.test(String(x.cargo_note||"")) || /출고내역서/.test(String(x.requested_by||""));   // build 478: 배차 앱 b147 — 출고내역서를 올리면 자동 등록된 요청(배차 요청 아님)
   const rows0 = (ASK_DISP.rows||[]).filter(x=> x.type==="center" && x.status!=="canceled" && x.run_date >= from && x.run_date <= to && /센터|센타/.test(String(x.from_place||"")));
   const rows = rows0.filter(x=> !isAuto(x)), autoN = rows0.length - rows.length;
+  // build 480: 비교에서 빠진 배차(하차지 이름이 매장과 안 맞음 · 출발지에 '센터' 없음 · 센터→매장 외 종류)도 보여 줌 — 걸러내기 탓인지 가리려고
+  const svOut = [];
+  (ASK_DISP.rows||[]).forEach(x=>{ if(x.status==="canceled" || x.run_date < from || x.run_date > to || isAuto(x) || x.type==="delivery") return;
+    const st = askDispStore(x), why = !(STORES||[]).includes(st) ? "하차지가 매장 목록과 안 맞음" : x.type!=="center" ? `종류 '${ASK_DTYPE[x.type]||x.type}'` : !/센터|센타/.test(String(x.from_place||"")) ? "출발지에 '센터' 없음" : "";
+    if(why && (x.type==="center" || (STORES||[]).includes(st))) svOut.push({ x, why }); });
   rows.forEach(x=>{ const st = askDispStore(x); if(!(STORES||[]).includes(st)) return; const k = x.run_date+"|"+st;
     dpN[k] = (dpN[k]||0) + 1; if(x.plt_qty==null || x.plt_qty==="") dpNoQty[k] = (dpNoQty[k]||0) + 1; dp[k] = (dp[k]||0) + (+x.plt_qty||0); });
   const keys = Array.from(new Set([...Object.keys(ce), ...Object.keys(dp)]));
@@ -16921,7 +16926,9 @@ function svRender(){
   const tbl = L.length ? `<div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>매장</th><th>센터 출고내역서 PLT</th><th>본사차량<br>(빼기)</th><th>비교 출고</th><th>배차 PLT</th><th>차이<br>(출고−배차)</th><th>판정</th><th>카테고리 (출고내역서)</th></tr></thead><tbody>${tr}</tbody></table></div>`
     : `<div class="g11-mute" style="padding:12px 0">${all.length ? "안 맞는 날 · 매장이 없습니다 — 모두 일치" : "비교할 자료가 없습니다"}</div>`;
   const note = `<div class="g11-mute" style="font-size:12.5px;margin-top:8px;line-height:1.6">· 비교 출고 = 센터 출고내역서(창고 경유, 직출 제외) − 본사차량 경로(본사차량은 더한물류 배차 안 함) · 배차 = 배차 앱 '센터 → 매장' 배차 요청(취소 제외, 센터 출발만)${autoN ? ` — 출고내역서를 올려 자동 등록된 ${autoN}건은 배차 요청이 아니라 뺌` : ""}<br>· 정리됨(회색) = 우천 · 센터 이슈로 밀린 출고가 1~3일 안에 같은 매장으로 나간 것 · 센터 미출고일 = 배차는 있는데 그날 전 매장 출고 0<br>· 일치 = 차이 0.5 PLT 이하 · 배차만 = 배차는 있는데 그날 그 매장 출고내역서 기록 없음(미출고 · 이월 · 매장명 확인) · 출고만 = 출고는 있는데 배차 없음(배차 누락 · 다른 날 배차)</div>`;
-  box.innerHTML = err + noCe + ctl + tbl + note;
+  const outTbl = svOut.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--down)">비교에서 빠진 배차 ${svOut.length}건 — 이름 · 출발지가 달라 못 맞춘 것일 수 있음</summary>
+    <div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>출발</th><th>하차</th><th>PLT</th><th>요청자</th><th>빠진 이유</th></tr></thead><tbody>${svOut.sort((a,b)=> b.x.run_date.localeCompare(a.x.run_date)).map(o=>`<tr><td>${o.x.run_date.slice(5)}</td><td>${escHtml(o.x.from_place||"")}</td><td>${escHtml(o.x.to_place||"")}</td><td class="num">${o.x.plt_qty==null?"-":f1(o.x.plt_qty)}</td><td>${escHtml(o.x.requested_by||"")}</td><td class="g11-mute">${escHtml(o.why)}</td></tr>`).join("")}</tbody></table></div></details>` : `<div class="g11-mute" style="margin-top:8px;font-size:12.5px">비교에서 빠진 배차 없음 — 센터→매장 배차는 모두 매장 이름으로 맞췄습니다</div>`;
+  box.innerHTML = err + noCe + ctl + tbl + outTbl + note;
   const meta = document.getElementById("svMeta"); if(meta) meta.textContent = `센터 출고내역서 ↔ 배차 앱 센터→매장 · ${+m.slice(5)}월 · 출고내역서 ${ceDays.size}일치`;
   const sSel = document.getElementById("svStore"), oSel = document.getElementById("svOnly");
   const save = ()=>{ try{ sessionStorage.setItem("kk_sv_v1", JSON.stringify(SV_UI)); }catch(_){} svRender(); };
