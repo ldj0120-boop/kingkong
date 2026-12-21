@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 488 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 489 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -16885,7 +16885,8 @@ function svRender(){
     dpN[k] = (dpN[k]||0) + 1; if(x.plt_qty==null || x.plt_qty==="") dpNoQty[k] = (dpNoQty[k]||0) + 1; dp[k] = (dp[k]||0) + (+x.plt_qty||0); });
   /* build 485: 운송은 더한물류 · 본사차량 둘뿐(사용자 확인 2026-12-21) → 출고는 있는데 더한 배차가 없으면 본사차량 추정(출고내역서 표기 누락).
      단 더한물류가 그날 운행을 아직 본사배차내역에 안 올렸으면(운임이 입력된 마지막 날 이후) '더한 입력 대기'. */
-  const fareLast = (ASK_DISP.rows||[]).filter(x=> (+x.base_fare||0) > 0).map(x=> x.run_date).sort().pop() || "";
+  const _today = fmtDate(new Date());   // build 489: 미리 운임이 적힌 앞날짜 줄(12-30 등) 때문에 '입력된 마지막 날'이 미래로 잡히던 것 — 오늘 이전 날만
+  const fareLast = (ASK_DISP.rows||[]).filter(x=> (+x.base_fare||0) > 0 && x.run_date < _today && OUR_CENTER.test(String(x.from_place||"").trim())).map(x=> x.run_date).sort().pop() || "";
   const keys = Array.from(new Set([...Object.keys(ce), ...Object.keys(dp)]));
   const all = keys.map(k=>{ const [d, st] = k.split("|"); const c0 = ce[k]||0, b = Math.min(c0, BS[k] ? BS[k].q : 0), c = Math.max(0, c0 - b), p = dp[k]||0, diff = c - p;
     let kind;
