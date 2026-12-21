@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 489 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 492 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -16868,7 +16868,8 @@ function svRender(){
     if(any) ceDays.add(d); });
   // 배차 앱 (센터 → 매장)
   const dp = {}, dpN = {}, dpNoQty = {};
-  const isAuto = x=> /^출고내역서/.test(String(x.cargo_note||"")) || /출고내역서/.test(String(x.requested_by||""));   // build 478: 배차 앱 b147 — 출고내역서를 올리면 자동 등록된 요청(배차 요청 아님)
+  // build 490: 자동 등록 요청이라도 본사배차내역 시트 줄과 합쳐져 운임이 붙었으면 실제 더한 운행 → 뺄 대상 아님(스크립트가 이제 같은 'center'로 보내 짝이 맞음)
+  const isAuto = x=> (/^출고내역서/.test(String(x.cargo_note||"")) || /출고내역서/.test(String(x.requested_by||""))) && !((+x.base_fare||0) > 0);   // build 478: 배차 앱 b147 — 출고내역서를 올리면 자동 등록된 요청(배차 요청 아님)
   // build 481: 우리 창고(진천 · 이천 · 방도리 · 도척 · 기흥) 출발이면 배차 종류와 상관없이 센터 출고로 봄 — 배차 앱에 '쿠팡 출고'로 잘못 고른 건(예: 12/16 이천센터 → 매장)이 많았음
   //   하차지는 출고내역서와 같은 매장명 규칙(resolveShipmentStoreName: 서귀포점 → 제주서귀포점, 시그니처용인점 → 용인점, 충주 → 충주점)
   const OUR_CENTER = /^(진천|이천|방도리|도척)\s*센[터타]/;   // build 484: 기흥센터 출발(소량 1톤 등)은 진천 센터 출고내역서에 없음 → 비교에서 뺌(본사배차내역 12/11 확인)
@@ -16918,7 +16919,7 @@ function svRender(){
     for(let i=0;i<=2;i++){ const dd = addD(x.d, i); const v = inbOf(dd, x.st); if(v > 0 && !at) at = dd; n += v; }
     x.in3 = n; x.inAt = at; x.inState = !pdLast || x.d > pdLast ? "na" : (n > 0 ? "ok" : (addD(x.d, 2) > pdLast ? "wait" : "miss")); });
   const inMiss = all.filter(x=> x.inState==="miss"), inMissP = inMiss.reduce((a,x)=> a+x.c0, 0);
-  const KL = { bonsaGuess:["본사차량 추정 (출고내역서 표기 없음)","#ef6c00"], wait:["더한 운행 입력 대기","#757575"], carry:["이월 출고 (정리됨)","#546e7a"], carryIn:["이월분 출고 (정리됨)","#546e7a"], dayOffCarry:["센터 미출고일 → 이월 (정리됨)","#546e7a"], dayOff:["센터 미출고일 (우천 · 센터 이슈?)","#ef6c00"], bonsa:["본사차량만 (배차 불필요)","#546e7a"], ok:["배차 확인","#2e7d32"], diff:["수량 차이","#c62828"], dpOnly:["배차만 (출고내역서에 없음)","#c62828"], ceOnly:["출고만 (배차 없음)","#ef6c00"], noFile:["그날 출고내역서 미업로드","#757575"] };
+  const KL = { bonsaGuess:["운송 기록 없음 (본사차량 · 더한 모두 없음)","#c62828"], wait:["더한 운행 입력 대기","#757575"], carry:["이월 출고 (정리됨)","#546e7a"], carryIn:["이월분 출고 (정리됨)","#546e7a"], dayOffCarry:["센터 미출고일 → 이월 (정리됨)","#546e7a"], dayOff:["센터 미출고일 (우천 · 센터 이슈?)","#ef6c00"], bonsa:["본사차량만 (배차 불필요)","#546e7a"], ok:["배차 확인","#2e7d32"], diff:["수량 차이","#c62828"], dpOnly:["배차만 (출고내역서에 없음)","#c62828"], ceOnly:["출고만 (배차 없음)","#ef6c00"], noFile:["그날 출고내역서 미업로드","#757575"] };
   const cnt = k=> all.filter(x=> x.kind===k).length;
   const totC = all.reduce((a,x)=> a+x.c, 0), totP = all.reduce((a,x)=> a+x.p, 0), totB = all.reduce((a,x)=> a+x.b, 0), totC0 = all.reduce((a,x)=> a+x.c0, 0);
   const stores = Array.from(new Set(all.map(x=> x.st))).sort((a,b)=> a.localeCompare(b,"ko"));
@@ -16948,7 +16949,8 @@ function svRender(){
     : `<div class="g11-mute" style="padding:12px 0">${all.length ? "안 맞는 날 · 매장이 없습니다 — 모두 일치" : "비교할 자료가 없습니다"}</div>`;
   const bg = all.filter(x=> x.kind==="bonsaGuess"), bgP = bg.reduce((a,x)=> a+x.c, 0);
   const labelRate = (totB + bgP) > 0 ? Math.round(totB / (totB + bgP) * 100) : null;
-  const bgNote = bg.length ? `<div style="margin:10px 0 4px;padding:8px 10px;border:1px solid #ef6c00;border-radius:8px;font-size:13px">본사차량 표기율 <b>${labelRate}%</b> — 출고내역서에 본사차량으로 적힌 ${f1(totB)} PLT · 더한 운행이 없어 본사차량으로 보이는데 표기가 없는 ${f1(bgP)} PLT (${bg.length}칸)${fareLast ? ` · 더한 운행은 ${fareLast.slice(5)}까지 입력됨` : ""}</div>` : "";
+  // build 491: 진천센터 회신(2026-12-21) — 본사차량은 출고내역서에 표기하고 있고, 위 칸들은 본사차량 운행기록에도 더한 배차 요청에도 없음 → '본사차량 추정'이 아니라 '운송 기록 없음'
+  const bgNote = bg.length ? `<div style="margin:10px 0 4px;padding:8px 10px;border:1px solid #c62828;border-radius:8px;font-size:13px">운송 기록 없는 출고 <b>${bg.length}칸 · ${f1(bgP)} PLT</b> — 출고내역서에 출고는 있는데 본사차량 표기도 더한물류 배차도 없음 (기재 없이 본사차량으로 갔는지 · 배차 요청 누락인지 진천센터 확인 필요) · 본사차량 표기 ${f1(totB)} PLT${fareLast ? ` · 더한 운행은 ${fareLast.slice(5)}까지 입력됨` : ""}</div>` : "";
   const inNote = inMiss.length ? `<div style="margin:6px 0 4px;padding:8px 10px;border:1px solid var(--down);border-radius:8px;font-size:13px">매장 입고 미확인 <b>${inMiss.length}칸 · ${f1(inMissP)} PLT</b> — 센터에서 출고했는데 매장이 출고일 ~ 2일 뒤까지 승현 사이트에 입고를 안 적음 (매장 입고 입력 누락 · 미도착 확인)${pdLast ? ` · 매장 입고 자료 ${pdLast.slice(5)}까지` : ""}</div>` : (pdLast ? "" : `<div class="g11-mute" style="margin:6px 0">매장 입고(승현) 자료가 아직 없습니다 — 관리자 로그인 후 승현 자료를 받으면 3단 대조가 됩니다</div>`);
   const note = bgNote + inNote + `<div class="g11-mute" style="font-size:12.5px;margin-top:8px;line-height:1.6">· 비교 출고 = 센터 출고내역서(창고 경유, 직출 제외) − 본사차량 경로(본사차량은 더한물류 배차 안 함) · 배차 = 배차 앱에서 우리 센터(진천 · 이천 · 방도리 · 도척) 출발 — 기흥센터 출발은 출고내역서에 없어 뺌 → 매장 배차(종류 무관 · 취소 제외)${autoN ? ` — 출고내역서를 올려 자동 등록된 ${autoN}건은 배차 요청이 아니라 뺌` : ""}<br>· 정리됨(회색) = 우천 · 센터 이슈로 밀린 출고가 1~3일 안에 같은 매장으로 나간 것 · 센터 미출고일 = 배차는 있는데 그날 전 매장 출고 0<br>· 배차 확인 = 그날 그 매장에 출고와 배차가 둘 다 있음 — 배차 PLT는 차량 적재 기준이라 실은 수량과 달라 수량 차이는 참고만 · 배차만 = 배차는 있는데 그날 그 매장 출고내역서 기록 없음(미출고 · 이월 · 매장명 확인) · 출고만 = 출고는 있는데 배차 없음(배차 누락 · 다른 날 배차)</div>`;
   const outTbl = svOut.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--down)">매장 외 배차 ${svOut.length}건 (거래처 · 센터 간 — 비교 대상 아님, 매장 이름이 섞여 있으면 알려 주세요)</summary>
@@ -20098,7 +20100,7 @@ function sxRender(){
       o.gap = (o.sent || gi) ? o.sent - gi : null; o.gapInb = gi;
     }
     return o;
-  }).filter(o=> o.plan || o.ship || o.inb || o.out || o.now);
+  });   // build 492: 재고·입출고 없는 매장도 모든 카테고리에서 전부 표시(0 / - 로)
   const k = PX_UI.sort, dir = PX_UI.dir, val = r=> k==="label" ? r.label : r[k]==null ? (dir>0 ? Infinity : -Infinity) : r[k];
   rows.sort((a,b)=>{ const x = val(a), y = val(b); return (typeof x==="string" ? x.localeCompare(y) : x - y) * dir; });
   const S = key=> rows.reduce((a,r)=> a + (+r[key]||0), 0);
