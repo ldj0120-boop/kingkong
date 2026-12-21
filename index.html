@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 475 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 476 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -4369,6 +4369,9 @@ function posCatSeedFix(){
 //   8월 이후 시간대 · 매장별/카테고리 매출은 그대로. 줄인 날: byStoreHour = { [HOUR_ALL]: {시:{count,amount}} }, hourCompact:1.
 //   불러올 때(applyStateObject) · 저장할 때(buildStateObject) 부름 → 옛 날짜 원본을 다시 올려도 저장 전에 다시 줄어듦.
 const HOUR_KEEP_FROM = "2026-08-01", HOUR_ALL = "__전체합계__";
+// build 476 (P261216-03): 00~07시 기록 = 마감 후 정산 · 취소(환불) 등 → 영업시간 밖 한 줄로 따로, 피크 · 순위 · 비중에서 뺌(합계에는 포함)
+const HOUR_OPEN_FROM = 7, HOUR_OFF_KEY = "영업시간 밖(00~07시)";
+function hourIsOff(h){ return +h < HOUR_OPEN_FROM; }
 function compactOldSalesHours(){
   let n = 0;
   (SALES_HISTORY||[]).forEach(h=>{
@@ -7343,7 +7346,7 @@ function buildClockSVG(hourly, size=200){
   const hours = Array.from({length:24},(_,i)=>i);
   const maxC = Math.max(1, ...hours.map(h=>(hourly[h]&&hourly[h].count)||0));
   const cx=size/2, cy=size/2, rMax=size/2-22, rMin=24;
-  let peak=-1, peakC=0; hours.forEach(h=>{const c=(hourly[h]&&hourly[h].count)||0; if(c>peakC){peakC=c;peak=h;}});
+  let peak=-1, peakC=0; hours.forEach(h=>{const c=(hourly[h]&&hourly[h].count)||0; if(c>peakC && !hourIsOff(h)){peakC=c;peak=h;}});   // build 476 (P261216-03)
   let segs="";
   hours.forEach(h=>{
     const c=(hourly[h]&&hourly[h].count)||0;
@@ -7365,15 +7368,17 @@ function buildClockSVG(hourly, size=200){
     <text x="${cx}" y="${cy+15}" font-size="16" fill="var(--amber)" text-anchor="middle" font-weight="700" font-family="Gothic A1">${peakTxt}</text></svg>`;
 }
 function hourlyTopText(hourly){
-  const arr = Object.keys(hourly).map(h=>({h:+h, c:hourly[h].count})).sort((a,b)=>b.c-a.c).slice(0,3);
+  const arr = Object.keys(hourly).map(h=>({h:+h, c:hourly[h].count})).filter(x=> !hourIsOff(x.h)).sort((a,b)=>b.c-a.c).slice(0,3);   // build 476 (P261216-03)
   if(!arr.length) return "";
   return "결제 많은 시간: " + arr.map(x=>`${x.h}시(${x.c}건)`).join(", ");
 }
 function hourlyShareTable(hourly){
-  const rows = Object.keys(hourly).map(h=>({h:+h, c:hourly[h].count, a:hourly[h].amount})).sort((a,b)=>a.h-b.h);
-  if(!rows.length) return "";
-  const totC = rows.reduce((x,r)=>x+r.c,0), totA = rows.reduce((x,r)=>x+r.a,0);
-  const maxC = Math.max(...rows.map(r=>r.c));
+  const all = Object.keys(hourly).map(h=>({h:+h, c:hourly[h].count, a:hourly[h].amount})).sort((a,b)=>a.h-b.h);
+  if(!all.length) return "";
+  const totC = all.reduce((x,r)=>x+r.c,0), totA = all.reduce((x,r)=>x+r.a,0);
+  const rows = all.filter(r=> !hourIsOff(r.h)), offR = all.filter(r=> hourIsOff(r.h)), offC = offR.reduce((x,r)=>x+r.c,0), offA = offR.reduce((x,r)=>x+r.a,0);   // build 476 (P261216-03)
+  const inC = totC - offC, inA = totA - offA;
+  const maxC = Math.max(0, ...rows.map(r=>r.c));
   let html = `<table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:10px;">
     <thead><tr>
       <th style="text-align:left;color:var(--muted2);padding:3px 4px;">시간대</th>
@@ -7382,7 +7387,7 @@ function hourlyShareTable(hourly){
       <th style="text-align:right;color:var(--muted2);padding:3px 4px;">점유%</th>
     </tr></thead><tbody>`;
   rows.forEach(r=>{
-    const pct = totA>0 ? (r.a/totA*100) : (totC>0 ? r.c/totC*100 : 0);
+    const pct = inA>0 ? (r.a/inA*100) : (inC>0 ? r.c/inC*100 : 0);
     const bar = maxC>0 ? Math.round(r.c/maxC*100) : 0;
     html += `<tr>
       <td style="padding:2px 4px;">${r.h}~${r.h+1}시</td>
@@ -7391,6 +7396,7 @@ function hourlyShareTable(hourly){
       <td style="padding:2px 4px;text-align:right;color:var(--amber);font-family:'Gothic A1';">${pct.toFixed(1)}%<span style="display:inline-block;height:6px;width:${Math.round(bar*0.5)}px;background:var(--info);opacity:.5;margin-left:5px;border-radius:2px;vertical-align:middle;"></span></td>
     </tr>`;
   });
+  if(offR.length) html += `<tr class="hr-off" title="00~07시 기록 — 마감 후 정산 · 취소(환불) 등으로 보고 점유%에서 뺌(합계에는 포함)"><td style="padding:2px 4px;color:var(--muted2);">${HOUR_OFF_KEY}<div style="font-size:11px;">정산 · 취소 등${offA<0?" (취소 많음)":""}</div></td><td style="padding:2px 4px;text-align:right;color:var(--muted2);font-family:'Gothic A1';">${offC}</td><td style="padding:2px 4px;text-align:right;color:var(--muted2);font-family:'Gothic A1';">${Math.round(offA).toLocaleString()}</td><td style="padding:2px 4px;text-align:right;color:var(--muted2);">제외</td></tr>`;   // build 476 (P261216-03)
   html += `<tr style="border-top:1px solid var(--line);"><td style="padding:3px 4px;color:var(--muted2);">합계</td><td style="padding:3px 4px;text-align:right;font-family:'Gothic A1';">${totC}</td><td style="padding:3px 4px;text-align:right;font-family:'Gothic A1';">${Math.round(totA).toLocaleString()}</td><td style="padding:3px 4px;text-align:right;color:var(--muted2);">100%</td></tr>`;
   html += `</tbody></table>`;
   return html;
@@ -10854,7 +10860,7 @@ function goalsPeakHoursHtml(store, months){
   SALES_HISTORY.forEach(h=>{ if(!h || !h.date || !ms.has(h.date.slice(0,7)) || !h.byStoreHour) return;
     members.forEach(st=>{ const sh = h.byStoreHour[st]; if(!sh) return;
       Object.keys(sh).forEach(k=>{ const o = hr[k] || (hr[k] = {amount:0, count:0}); o.amount += +sh[k].amount||0; o.count += +sh[k].count||0; }); }); });
-  const arr = Object.keys(hr).map(k=>({h:+k, a:hr[k].amount, c:hr[k].count})).filter(x=>x.a>0);
+  const arr = Object.keys(hr).map(k=>({h:+k, a:hr[k].amount, c:hr[k].count})).filter(x=>x.a>0 && !hourIsOff(x.h));   // build 476 (P261216-03)
   if(!arr.length) return `<div class="g-peakhr"><div class="g-peakhr-t">매출 많은 시간대</div><div class="g-peakhr-e">시간대 데이터 없음</div></div>`;
   const tot = arr.reduce((x,v)=>x+v.a,0);
   const top = arr.sort((a,b)=>b.a-a.a).slice(0,3);
@@ -12045,11 +12051,11 @@ function askSales(q, wantCount){
   const out = {}, add = (k, v, c)=>{ const o = out[k] || (out[k] = {v:0, c:0}); o.v += v||0; o.c += c||0; };
   const basis = []; let days = 0;
   if(q.hours || q.by==="hour"){
-    const idx = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])); let compact = 0;
+    const idx = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])); let compact = 0; const offSplit = q.by==="hour" && !(q.hours && q.hours[0] < HOUR_OPEN_FROM);   // build 476 (P261216-03)
     askDates(q).forEach(d=>{ const h = idx.get(d); if(!h || !h.byStoreHour) return; days++;
       const all = h.byStoreHour[HOUR_ALL]; if(all) compact++;
       Object.keys(h.byStoreHour).forEach(s=>{ const isAll = s===HOUR_ALL; if(isAll && (q.stores || q.by==="store")) return; if(!isAll && !askInStores(q, s)) return;
-        const sh = h.byStoreHour[s]; Object.keys(sh).forEach(hh=>{ const H = +hh; if(q.hours && (H < q.hours[0] || H >= q.hours[1])) return; add(keyOf(isAll?"(매장 구분 없음)":s, null, d, H), +sh[hh].amount||0, +sh[hh].count||0); }); }); });
+        const sh = h.byStoreHour[s]; Object.keys(sh).forEach(hh=>{ const H = +hh; if(q.hours && (H < q.hours[0] || H >= q.hours[1])) return; add(offSplit && hourIsOff(H) ? HOUR_OFF_KEY : keyOf(isAll?"(매장 구분 없음)":s, null, d, H), +sh[hh].amount||0, +sh[hh].count||0); }); }); });
     basis.push(`시간대 매출 = 카테고리별 매출 파일의 시간대 집계(청구 기준)`); if(compact) basis.push(`${HOUR_KEEP_FROM} 전 ${compact}일은 매장 구분 없이 합계만 남아 있음`);
     if(q.cat) q.notes.push(`시간대 매출은 카테고리로 못 나눕니다 — 카테고리 조건은 뺐습니다`);
     return { out, basis, days, src:"시간대(청구)" };
@@ -12239,7 +12245,7 @@ function askRun(q){
   const per = q.nth ? `${askNthLabel(q.nth)} ${(q.dates||[]).length}일(${(q.dates||[]).map(d=>d.slice(5)).join("·")})` : q.dates ? q.dates.map(d=>d.slice(5)).join("·") : q.from ? (q.from===q.to ? q.from : `${q.from}~${q.to}`) : "";   // build 472
   const cond = [q.stores ? q.stores.join("·") : (q.allStores||q.by==="store" ? "전 매장" : "전 매장"), q.cat, q.wd && !q.nth ? q.wd.map(x=>ASK_WD_NAME[x]).join("·")+"요일" : null, q.hours ? `${q.hours[0]}~${q.hours[1]}시` : null].filter(Boolean).join(" · ");
   const toRows = (o, f)=> Object.keys(o).map(k=> Object.assign({ k }, f(o[k], k)));
-  const sortRows = ()=>{ if(["day","month","hour"].includes(q.by)) res.rows.sort((a,b)=> a.k.localeCompare(b.k)); else if(q.by==="wd") res.rows.sort((a,b)=> "월화수목금토일".indexOf(a.k[0]) - "월화수목금토일".indexOf(b.k[0])); else res.rows.sort((a,b)=> (b.v||0)-(a.v||0)); };
+  const sortRows = ()=>{ if(["day","month","hour"].includes(q.by)) res.rows.sort((a,b)=> ((a.k===HOUR_OFF_KEY)-(b.k===HOUR_OFF_KEY)) || a.k.localeCompare(b.k)); else if(q.by==="wd") res.rows.sort((a,b)=> "월화수목금토일".indexOf(a.k[0]) - "월화수목금토일".indexOf(b.k[0])); else res.rows.sort((a,b)=> (b.v||0)-(a.v||0)); };
   const share = ()=>{ const t = res.rows.reduce((a,r)=>a+(r.v||0),0); res.rows.forEach(r=> r.share = t>0 ? r.v/t*100 : null); res.total = t; };
   if(q.by==="storePeak" && q.metric==="sales") return askStorePeakRun(q, res, cond, per);   // build 472 (P261216-01)
   switch(q.metric){
@@ -12249,6 +12255,10 @@ function askRun(q){
       else if(q.metric==="count"){ res.unit = "건"; res.rows = toRows(S.out, x=>({ v:x.c })); share(); }
       else { res.rows = toRows(S.out, x=>({ v: x.c>0 ? x.v/x.c : null, sub: x.c ? `${won(x.v)}원 ÷ ${won(x.c)}건` : "건수 없음" })); const tv = Object.values(S.out).reduce((a,x)=>a+x.v,0), tc = Object.values(S.out).reduce((a,x)=>a+x.c,0); res.total = tc>0 ? tv/tc : null; }
       res.title = `${cond} · ${per} · ${q.hours?"시간대 ":""}${q.metric==="sales"?"매출":q.metric==="count"?"매출 건수":"객단가"}`;
+      { const off = q.by==="hour" && res.rows.find(r=> r.k===HOUR_OFF_KEY);   // build 476 (P261216-03)
+        if(off){ off.off = 1; if(q.metric!=="avgTicket"){ const t = res.rows.reduce((a,r)=> a + (r===off ? 0 : (r.v||0)), 0); res.rows.forEach(r=> r.share = r===off ? null : (t>0 && r.v!=null ? r.v/t*100 : null)); }
+          off.sub = `정산 · 취소 등 — 피크 · 비중에서 뺌${(q.metric==="avgTicket" ? (S.out[HOUR_OFF_KEY]||{}).v : off.v) < 0 ? " (취소 많음)" : ""}` + (off.sub ? ` · ${off.sub}` : "");
+          res.basis.push(`00~07시 기록은 '${HOUR_OFF_KEY}' 한 줄로 맨 아래 — 마감 후 정산 · 취소(환불)로 보고 비중에서 뺌(합계에는 포함)`); } }
       if(S.months) res.basis.push(`${S.months.length}개월`); else if(S.days) res.basis.push(`자료 있는 날 ${S.days}일`);
       res.jump = q.hours ? "sales" : "sales:salesMonTotCard"; break; }
     case "supplyAmt": {
@@ -12458,17 +12468,18 @@ function kgCatOf(info){   // → [대분류, 근거 "name"|"rule"|"none"]
 // build 472 (P261216-01): '점별 피크시간' — 매장마다 시간대 매출 1위 · 그 시간 매출 · 매장 안 비중 · 2위 시간
 function askStorePeakRun(q, res, cond, per){
   const won = v => Math.round(v||0).toLocaleString(), hl = H => `${String(H).padStart(2,"0")}~${String(H+1).padStart(2,"0")}시`;
-  const idx = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])), M = {}; let days = 0, compact = 0;
+  const idx = new Map((SALES_HISTORY||[]).map(h=>[h.date, h])), M = {}; let days = 0, compact = 0, offAll = 0; const offSplit = !(q.hours && q.hours[0] < HOUR_OPEN_FROM), isOff = H=> offSplit && hourIsOff(H);   // build 476 (P261216-03)
   askDates(q).forEach(d=>{ const h = idx.get(d); if(!h || !h.byStoreHour) return; days++; if(h.byStoreHour[HOUR_ALL]) compact++;
     Object.keys(h.byStoreHour).forEach(s=>{ if(s===HOUR_ALL || !askInStores(q, s)) return; const sh = h.byStoreHour[s], o = M[s] || (M[s] = {});
       Object.keys(sh).forEach(hh=>{ const H = +hh; if(q.hours && (H < q.hours[0] || H >= q.hours[1])) return; o[H] = (o[H]||0) + (+sh[hh].amount||0); }); }); });
-  res.rows = Object.keys(M).map(s=>{ const o = M[s], tot = Object.values(o).reduce((a,v)=>a+v,0), hs = Object.keys(o).map(Number).filter(H=> o[H] > 0).sort((a,b)=> o[b]-o[a] || a-b), h1 = hs[0], h2 = hs[1];
-    return { k:s, v: h1!=null ? o[h1] : null, share: tot>0 && h1!=null ? o[h1]/tot*100 : null, h1: h1!=null ? hl(h1) : "-", h2: h2!=null ? `${hl(h2)} (${won(o[h2])}원)` : "-", sub:`매장 시간대 합계 ${won(tot)}원` }; }).filter(r=> r.v!=null);
+  res.rows = Object.keys(M).map(s=>{ const o = M[s], Hs = Object.keys(o).map(Number), totAll = Hs.reduce((a,H)=>a+o[H],0), off = Hs.filter(isOff).reduce((a,H)=>a+o[H],0), tot = totAll - off, hs = Hs.filter(H=> o[H] > 0 && !isOff(H)).sort((a,b)=> o[b]-o[a] || a-b), h1 = hs[0], h2 = hs[1]; offAll += off;
+    return { k:s, v: h1!=null ? o[h1] : null, share: tot>0 && h1!=null ? o[h1]/tot*100 : null, h1: h1!=null ? hl(h1) : "-", h2: h2!=null ? `${hl(h2)} (${won(o[h2])}원)` : "-", sub:`매장 시간대 합계 ${won(totAll)}원` + (off ? ` · 영업시간 밖 ${won(off)}원${off<0?" (취소 많음)":""}` : "") }; }).filter(r=> r.v!=null);
   res.total = res.rows.reduce((a,r)=>a+(r.v||0),0); res.totalSub = "합계 = 매장별 1위 시간 매출의 합"; res.totalShare = "";
   res.xcols = [{ h:"1위 시간", k:"h1" }, { h:"2위 시간", k:"h2" }]; res.vHead = "1위 시간 매출"; res.shareHead = "매장 안 비중";
   res.title = `${cond} · ${per} · 매장별 피크시간(매출 1위 시간)`;
   res.basis = ["시간대 매출 = 카테고리별 매출 파일의 시간대 집계(청구 기준)", "매장 안 비중 = 그 매장 시간대 매출 합계에서 1위 시간이 차지하는 %"];
   if(compact) res.basis.push(`${HOUR_KEEP_FROM} 전 ${compact}일은 매장 구분 없이 합계만 있어 빠짐`); if(days) res.basis.push(`자료 있는 날 ${days}일`);
+  if(offSplit) res.basis.push(`00~07시 기록(영업시간 밖 · 정산 · 취소 등${offAll ? ` ${won(offAll)}원` : ""})은 1위 · 2위 시간과 비중에서 뺌`);   // build 476 (P261216-03)
   if(q.cat) q.notes.push("시간대 매출은 카테고리로 못 나눕니다 — 카테고리 조건은 뺐습니다");
   res.jump = "sales"; res.rows.sort((a,b)=> (b.v||0)-(a.v||0)); return res;
 }
@@ -13320,7 +13331,7 @@ function askShow(slots, notes, asks, text){
   const diffCls = (a, b)=> a==null || b==null ? "" : a>b ? "up" : a<b ? "down" : "";
   // 상위/하위
   let rows = res.rows.filter(r=> r.v!=null || r.sub); const allN = rows.length;
-  if(q.top){ rows = rows.slice().sort((a,b)=> q.order==="asc" ? (a.v||0)-(b.v||0) : (b.v||0)-(a.v||0)).slice(0, q.top); }
+  if(q.top){ rows = rows.filter(r=> !r.off).sort((a,b)=> q.order==="asc" ? (a.v||0)-(b.v||0) : (b.v||0)-(a.v||0)).slice(0, q.top); }
   const head = q.by==="place" ? "센터" : q.by==="chan" ? "채널" : q.by==="item" ? "항목" : q.by==="store" ? (["logi","dcount"].includes(q.metric) ? "매장 · 도착지" : "매장") : q.by==="storeDay" ? "날짜 · 매장" : q.by==="cat" ? "카테고리" : q.by==="day" ? "날짜" : q.by==="month" ? "월" : q.by==="hour" ? "시간대" : q.by==="wd" ? "요일" : "구분";
   const showTbl = rows.length > 1 || (rows.length===1 && rows[0].k!=="합계");
   const tbl = showTbl ? `<div class="tblbox"><table class="g-tbl ask-tbl kk-keep"><thead><tr><th>#</th><th>${head}</th>${(res.xcols||[]).map(c=>`<th>${escHtml(c.h)}</th>`).join("")}<th>${res.vHead ? escHtml(res.vHead) : u==="%"?"비율":q.metric==="avgTicket"?"객단가":"값"}</th>${C?`<th>비교 (${escHtml(q.cmp.from.slice(5))}~${escHtml(q.cmp.to.slice(5))})</th><th>증감</th>`:""}${isRate?"":`<th>${escHtml(res.shareHead||"비중")}</th>`}<th>근거</th></tr></thead><tbody>${
@@ -15982,13 +15993,14 @@ function goalsRender11Body(ctx){
   const hr = {}; const dSet = new Set([D]);
   SALES_HISTORY.forEach(x=>{ if(!x || !x.date || !dSet.has(x.date.slice(0,7)) || !x.byStoreHour) return;
     (hourIsCompact(x) ? (hourCompactCoversAll(x, sel) ? [HOUR_ALL] : []) : sel).forEach(s=>{ const sh = x.byStoreHour[s]; if(!sh) return; Object.keys(sh).forEach(k=>{ const o = hr[k] || (hr[k]={a:0,c:0}); o.a += +sh[k].amount||0; o.c += +sh[k].count||0; }); }); });   // build 279
-  const hrArr = Object.keys(hr).map(k=>({h:+k, a:hr[k].a, c:hr[k].c})).filter(x=>x.a>0).sort((a,b)=>a.h-b.h);
+  const hrArr = Object.keys(hr).map(k=>({h:+k, a:hr[k].a, c:hr[k].c})).filter(x=>x.a>0 && !hourIsOff(x.h)).sort((a,b)=>a.h-b.h);
+  const hrOff = Object.keys(hr).filter(hourIsOff).reduce((a,k)=> a + hr[k].a, 0);   // build 476 (P261216-03)
   const hrTot = hrArr.reduce((a,x)=>a+x.a,0);
   const hrTop = hrArr.slice().sort((a,b)=>b.a-a.a).slice(0,3).map(x=>x.h);
   const hourBlock = `<div class="g11-panel">
       <div class="g11-pt">시간대별 매출 — ${h(mL(D))} <span class="g11-mute">진한 막대 = 상위 3</span></div>
       ${hrArr.length ? `${g11Bars(hrArr.map(x=>({l:String(x.h), v:x.a, hl:hrTop.includes(x.h), tip:`${x.h}~${x.h+1}시 ${won(x.a)}원 · ${x.c.toLocaleString()}건 · ${(x.a/hrTot*100).toFixed(1)}%`})), {w:320, h:170, color:"var(--amber)", hlAny:true, label:"시간대별 매출", fill:true})}
-        <div class="g11-facts">${hrTop.map(hh=>{ const x = hrArr.find(y=>y.h===hh); return `<span><b>${hh}~${hh+1}시</b> ${eok(x.a)}원 (${(x.a/hrTot*100).toFixed(0)}%)</span>`; }).join("")}</div>`
+        <div class="g11-facts">${hrTop.map(hh=>{ const x = hrArr.find(y=>y.h===hh); return `<span><b>${hh}~${hh+1}시</b> ${eok(x.a)}원 (${(x.a/hrTot*100).toFixed(0)}%)</span>`; }).join("")}${hrOff ? `<span class="g11-mute" title="00~07시 기록 — 마감 후 정산 · 취소 등, 막대 · 비중에서 뺌">영업시간 밖(00~07시) ${won(hrOff)}원${hrOff<0?" (취소 많음)":""}</span>` : ""}</div>`
         : `<div class="g11-mute">시간대 데이터 없음(카테고리별 매출 파일에 시간대가 있어야 합니다)</div>`}
     </div>`;
 
@@ -30027,7 +30039,7 @@ const IMPROVE_PROPOSALS = [
   { id:"P261216-03", date:"2026-12-16", area:"매출", title:"시간대 매출 — '00~01시' 칸은 영업시간 밖 기록으로 따로 표시(피크 계산에서 빼기)",
     why:"12/1~12/15 시간대 자료에 00~01시 매출이 10곳 합계 285만(인천점 105만 · 이천점 58만 · 김해점 44만 · 용인점 40만, 제주서귀포점은 −24만 마이너스). 다른 매장은 09~10시부터 시작이라 자정 판매보다는 마감 후 정산 · 취소(환불)로 보임. 지금 시간대 표 맨 위에 '00~01시'로 섞여 나옴.",
     what:"00~07시 칸은 '영업시간 밖(정산 · 취소 등)' 한 줄로 묶어 맨 아래에 따로 표시하고, 피크 · 순위 · 비중 계산에서는 뺌(합계에는 그대로 포함해 총 매출은 안 바뀜). 마이너스면 '(취소 많음)' 표시.",
-    risk:"낮음 — 표시와 피크 계산만 바뀜. 실제로 자정에 파는 매장이 생기면 그 매장 시간대가 따로 보이게 되므로 확인 필요(원본 POS 시간 기준이 무엇인지 사용자 확인 권장)." },
+    risk:"낮음 — 표시와 피크 계산만 바뀜. 실제로 자정에 파는 매장이 생기면 그 매장 시간대가 따로 보이게 되므로 확인 필요(원본 POS 시간 기준이 무엇인지 사용자 확인 권장)." , done:"build 476"},
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
