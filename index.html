@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 476 · 2026-12-21</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 477 · 2026-12-21</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2368,6 +2368,7 @@
         <button type="button" class="act" data-sg="g10Box" title="카테고리별 공급계획 대비 · 부족 매장 · 월별 추이 · 기대매출">카테고리 공급계획</button>
         <button type="button" class="act" data-sg="csBox" title="센터 × 카테고리 PLT (LOT재고현황)">센터 재고</button>
         <button type="button" class="act" data-sg="pxSrcBox" title="매장별 재고 현황 · 매장별 카테고리별 공급 PLT 원본 (출처별 · 본사/센터 비교)">원본 표</button>
+        <button type="button" class="act" data-sg="svBox" title="센터 출고내역서 ↔ 배차 앱(진천센터 → 매장) PLT — 날짜 · 매장별 확정 출고 검증">출고 검증</button>
       </div>
     </div>
 
@@ -2376,6 +2377,12 @@
     <div class="agg-card" id="csBox">
       <div class="p-hd"><span class="store-name">센터 재고 (PLT)</span><span class="meta" id="csMeta">센터 × 카테고리 · LOT재고현황 요약 시트 기준</span></div>
       <div class="fi-body" id="csBody"></div>
+    </div>
+
+    <!-- build 477: 출고 검증 — 센터 출고내역서 ↔ 배차 앱(센터 → 매장) 날짜 · 매장별 PLT -->
+    <div class="agg-card" id="svBox">
+      <div class="p-hd"><span class="store-name">출고 검증 (PLT)</span><span class="meta" id="svMeta">센터 출고내역서 ↔ 배차 앱 센터→매장 배차 · 날짜 · 매장별</span></div>
+      <div class="fi-body" id="svBody"></div>
     </div>
 
     <!-- build 182: 매장 소진율 (승현 사이트 PLT 해체 기준) -->
@@ -4471,7 +4478,7 @@ function applyStateObject(s){
     if(s.FI_SETTINGS_SAVED && typeof s.FI_SETTINGS_SAVED==="object") FI_SETTINGS_SAVED = s.FI_SETTINGS_SAVED;
     if(Array.isArray(s.STOCK_HISTORY) && s.STOCK_HISTORY.length){
       const _dated = s.STOCK_HISTORY.filter(sn=> sn && sn.date && !/전추불|천추불/.test(sn.label||""));
-      if(_dated.length) STOCK_HISTORY = _dated;
+      if(_dated.length) STOCK_HISTORY = _dated.sort((a,b)=> (a.date||"9999").localeCompare(b.date||"9999"));   // build 477: 날짜순 → 맨 끝 = 최신
     }
     unmatchedActualStores = Array.isArray(s.unmatchedActualStores) ? s.unmatchedActualStores : [];
     SALES_HISTORY = Array.isArray(s.SALES_HISTORY) ? s.SALES_HISTORY : [];
@@ -10624,7 +10631,7 @@ function wireGoalsScope(){
   _goalsScopeWired = true;
   const on = (id, fn)=>{ const e=document.getElementById(id); if(e) e.onchange = ()=>{ fn(e.value); saveState(); renderGoals(); }; };
   on("goalsScopeMode", v=>{ goalsScope.mode = (v==="range"?"range":"month"); });
-  on("goalsMonthSel",  v=>{ goalsScope.month = v; });
+  on("goalsMonthSel",  v=>{ goalsScope.month = v; try{ GOALS11_MONTH = null; }catch(_){} });   // build 477: 기준월 바꾸면 매장 분석 조회 달도 따라감
   on("goalsFromSel",   v=>{ goalsScope.from = v; if(goalsScope.to && goalsScope.to < v) goalsScope.to = v; });
   on("goalsToSel",     v=>{ goalsScope.to = v; if(goalsScope.from && goalsScope.from > v) goalsScope.from = v; });
 }
@@ -15722,7 +15729,8 @@ function goalsRender11Body(ctx){
   const M = allM.slice(-12);
   const curM = salesMonths.length ? salesMonths[salesMonths.length-1] : M[M.length-1];
   const elapsed = curM ? goalsElapsedDays(curM) : null;
-  const D = (GOALS11_MONTH && M.includes(GOALS11_MONTH)) ? GOALS11_MONTH : (M.includes(curM) ? curM : M[M.length-1]);
+  // build 477: 조회 달 기본 = 맨 위 기준월(없으면 최신 달). 조회 달 버튼을 누르면 그 달.
+  const D = (GOALS11_MONTH && M.includes(GOALS11_MONTH)) ? GOALS11_MONTH : (ctx && M.includes(ctx.curMonth) ? ctx.curMonth : (M.includes(curM) ? curM : M[M.length-1]));
   const isCur = m => m===curM;
   const title = sel.length===1 ? sel[0] : `${sel.length}개 매장 합계 (${sel.join(" · ")})`;
   // ---------- 월별 수치 ----------
@@ -15762,7 +15770,7 @@ function goalsRender11Body(ctx){
   const trustLimit = g11TrustLimitHtml(trustKeys, trustWho);
 
   // ================= 1) 헤더 + KPI =================
-  const monthBtns = M.map(m=>`<button class="gsub-tab${m===D?' active':''}" data-g11-month="${m}" style="padding:3px 10px;font-size:13.5px;">${mLY(m)}${isCur(m)?' (진행중)':''}</button>`).join("");
+  const monthBtns = M.map(m=>`<button class="gsub-tab${m===D?' active':''}" data-g11-month="${m}" style="padding:3px 10px;font-size:13.5px;"${isCur(m)?' title="이번 달 · 진행 중"':''}>${mLY(m)}</button>`).join("");
   // build 287: 제목(굵고 크게) → 금액 → 보조 설명 순서. tipKey가 있으면 마우스를 올릴 때 동기간 대비 전월 · 전주 · 전일 말풍선
   const kpi = (v, l, cls, tip, sub, tipKey) => `<div class="g-kpi${tipKey?" has-cmp":""}"${tip&&!tipKey?` title="${h(tip)}"`:""}${tipKey?` data-g11tip="${tipKey}" tabindex="0"`:""}><div class="l">${l}</div><div class="v"${cls?` style="color:${cls}"`:""}>${v}</div>${sub?`<div class="s">${sub}</div>`:""}${tipKey?`<div class="cmp-hint">마우스를 올리면 전월 · 전주 · 전일 비교</div>`:""}</div>`;
   const dLbl = mL(D) + (isCur(D)?` (${goalsDaysInMonth(D)}일 중 ${elapsed}일 경과)`:"");
@@ -16798,18 +16806,93 @@ function goalsSyncMonth(){
       renderShipScopeSelect(); try{ renderShipAgg(); renderStockAgg(); renderTrend(); renderShipSourceDiff(); }catch(_){} try{ saveState(); }catch(_){} pxCh = false; } }catch(_){}
   if(pxCh) try{ sxRender(); }catch(_){}
 }
-const SG_IDS = ["sxBox","g10Box","csBox","pxSrcBox"];
+/* ================= build 477: 출고 검증 — 센터 출고내역서(CENTER_D, 창고 경유 · 직출 제외) ↔ 배차 앱 dispatches(type center, 센터 출발 → 매장) =================
+   날짜 · 매장마다 PLT 비교. 배차 = 출고 계획(요청 · 확정), 센터 출고내역서 = 실제 출고 기록. 취소 배차는 뺌. 기준월 = 맨 위 기준월. */
+let SV_UI = { only:"diff", store:"" };
+try{ const o = JSON.parse(sessionStorage.getItem("kk_sv_v1")||"null"); if(o) SV_UI = Object.assign(SV_UI, o); }catch(_){}
+let _svWant = "";
+function svMonth(){
+  let m = null; try{ m = goalsScope && (goalsScope.mode==="range" ? goalsScope.to : goalsScope.month); }catch(_){}
+  if(!m || !/^\d{4}-\d{2}$/.test(m)){ const ds = Object.keys(CENTER_D||{}).sort(); m = ds.length ? ds[ds.length-1].slice(0,7) : fmtDate(new Date()).slice(0,7); }
+  return m;
+}
+function svRender(){
+  const box = document.getElementById("svBody"); if(!box) return;
+  const vis = document.getElementById("svBox"); if(vis && vis.style.display==="none") return;
+  const m = svMonth(), from = m+"-01", to = fmtDate(new Date(+m.slice(0,4), +m.slice(5), 0));
+  const r1 = v=> Math.round((v||0)*10)/10, f1 = v=> r1(v).toLocaleString();
+  // 배차 자료가 이 달을 못 덮으면 받아 온 뒤 다시 그림
+  const D = ASK_DISP, cover = D.lo && D.lo <= from && D.hi >= to && !D.err;
+  if(!cover && _svWant !== m){ _svWant = m; box.innerHTML = `<div class="g11-mute" style="padding:14px">배차 앱 자료 받는 중…</div>`;
+    askDispEnsure(from, to).then(()=>{ svRender(); }); return; }
+  _svWant = "";
+  // 센터 출고내역서
+  const ce = {}, ceCat = {}, ceDays = new Set();
+  Object.keys(CENTER_D||{}).forEach(d=>{ if(d < from || d > to) return; const day = CENTER_D[d]||{}; let any = false;
+    Object.keys(day).forEach(st=>{ let t = 0; const cm = day[st]||{}; Object.keys(cm).forEach(c=>{ const v = num(cm[c]); if(v){ t += v; (ceCat[d+"|"+st] = ceCat[d+"|"+st]||{})[c] = r1(v); } });
+      if(t){ ce[d+"|"+st] = (ce[d+"|"+st]||0) + t; any = true; } });
+    if(any) ceDays.add(d); });
+  // 배차 앱 (센터 → 매장)
+  const dp = {}, dpN = {}, dpNoQty = {};
+  const rows = (ASK_DISP.rows||[]).filter(x=> x.type==="center" && x.status!=="canceled" && x.run_date >= from && x.run_date <= to && /센터|센타/.test(String(x.from_place||"")));
+  rows.forEach(x=>{ const st = askDispStore(x); if(!(STORES||[]).includes(st)) return; const k = x.run_date+"|"+st;
+    dpN[k] = (dpN[k]||0) + 1; if(x.plt_qty==null || x.plt_qty==="") dpNoQty[k] = (dpNoQty[k]||0) + 1; dp[k] = (dp[k]||0) + (+x.plt_qty||0); });
+  const keys = Array.from(new Set([...Object.keys(ce), ...Object.keys(dp)]));
+  const all = keys.map(k=>{ const [d, st] = k.split("|"); const c = ce[k]||0, p = dp[k]||0, diff = c - p;
+    let kind;
+    if(!c && p) kind = ceDays.has(d) ? "dpOnly" : "noFile";
+    else if(c && !dpN[k]) kind = "ceOnly";
+    else kind = Math.abs(diff) <= 0.5 ? "ok" : "diff";
+    return { k, d, st, c, p, diff, kind }; });
+  const KL = { ok:["일치","#2e7d32"], diff:["수량 차이","#c62828"], dpOnly:["배차만 (출고내역서에 없음)","#c62828"], ceOnly:["출고만 (배차 없음)","#ef6c00"], noFile:["그날 출고내역서 미업로드","#757575"] };
+  const cnt = k=> all.filter(x=> x.kind===k).length;
+  const totC = all.reduce((a,x)=> a+x.c, 0), totP = all.reduce((a,x)=> a+x.p, 0);
+  const stores = Array.from(new Set(all.map(x=> x.st))).sort((a,b)=> a.localeCompare(b,"ko"));
+  let L = all.filter(x=> (SV_UI.only==="all" || x.kind!=="ok") && (!SV_UI.store || x.st===SV_UI.store))
+    .sort((a,b)=> b.d.localeCompare(a.d) || Math.abs(b.diff)-Math.abs(a.diff) || a.st.localeCompare(b.st,"ko"));
+  const chip = (k)=>{ const [lb, col] = KL[k]; return `<span class="g-chip" style="border-color:${col};color:${col}">${lb} ${cnt(k)}</span>`; };
+  const err = ASK_DISP.err ? `<div class="g11-mute" style="padding:8px 0;color:var(--down)">${escHtml(ASK_DISP.err)}</div>` : "";
+  const noCe = !Object.keys(ce).length ? `<div class="g11-mute" style="padding:4px 0">${+m.slice(5)}월 센터 출고내역서가 아직 없습니다 — 자료 › 센터 출고내역서를 올리면 비교됩니다</div>` : "";
+  const ctl = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px">
+      <b>${+m.slice(0,4)}년 ${+m.slice(5)}월</b><span class="g11-mute">(맨 위 기준월)</span>
+      <span style="margin-left:8px">센터 출고내역서 <b>${f1(totC)}</b> PLT · 배차 <b>${f1(totP)}</b> PLT · 차이 <b style="color:${Math.abs(totC-totP)>0.5?"var(--down)":"inherit"}">${totC-totP>=0?"+":""}${f1(totC-totP)}</b></span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px">${["ok","diff","dpOnly","ceOnly","noFile"].map(chip).join(" ")}
+      <span style="margin-left:auto"></span>
+      <select id="svStore" class="fi-sel"><option value="">전체 매장</option>${stores.map(x=>`<option value="${escHtml(x)}"${x===SV_UI.store?" selected":""}>${escHtml(x)}</option>`).join("")}</select>
+      <select id="svOnly" class="fi-sel"><option value="diff"${SV_UI.only!=="all"?" selected":""}>안 맞는 것만</option><option value="all"${SV_UI.only==="all"?" selected":""}>전체</option></select>
+    </div>`;
+  const tr = L.map(x=>{ const [lb, col] = KL[x.kind]; const cc = ceCat[x.k] || {};
+    const catTip = Object.keys(cc).map(c=> `${c} ${cc[c]}`).join(" · ");
+    const nq = dpNoQty[x.k] ? ` <span class="g11-mute" title="PLT 수량을 안 적은 배차">(수량 미입력 ${dpNoQty[x.k]})</span>` : "";
+    return `<tr><td>${x.d.slice(5)} (${ASK_WD_NAME[new Date(x.d+"T00:00:00").getDay()]})</td><td>${escHtml(x.st)}</td>
+      <td class="num" title="${escHtml(catTip)}">${x.c ? f1(x.c) : "-"}</td><td class="num">${dpN[x.k] ? f1(x.p) : "-"}${dpN[x.k] ? ` <span class="g11-mute">${dpN[x.k]}건</span>` : ""}${nq}</td>
+      <td class="num" style="color:${Math.abs(x.diff)>0.5?"var(--down)":"inherit"}">${x.diff>=0?"+":""}${f1(x.diff)}</td>
+      <td style="color:${col};font-weight:600">${lb}</td><td class="g11-mute" style="font-size:12.5px">${escHtml(catTip)}</td></tr>`; }).join("");
+  const tbl = L.length ? `<div class="agg-scroll"><table class="fi-tbl"><thead><tr><th>날짜</th><th>매장</th><th>센터 출고내역서 PLT</th><th>배차 PLT</th><th>차이<br>(출고−배차)</th><th>판정</th><th>카테고리 (출고내역서)</th></tr></thead><tbody>${tr}</tbody></table></div>`
+    : `<div class="g11-mute" style="padding:12px 0">${all.length ? "안 맞는 날 · 매장이 없습니다 — 모두 일치" : "비교할 자료가 없습니다"}</div>`;
+  const note = `<div class="g11-mute" style="font-size:12.5px;margin-top:8px;line-height:1.6">· 센터 출고내역서 = 창고 경유 출고(진천 · 이천 · 본사차량 등 경로 합계, 직출 제외) · 배차 = 배차 앱 '센터 → 매장' 배차(취소 제외, 센터 출발만)<br>· 일치 = 차이 0.5 PLT 이하 · 배차만 = 배차는 있는데 그날 그 매장 출고내역서 기록 없음(미출고 · 이월 · 매장명 확인) · 출고만 = 출고는 있는데 배차 없음(배차 누락 · 다른 날 배차)</div>`;
+  box.innerHTML = err + noCe + ctl + tbl + note;
+  const meta = document.getElementById("svMeta"); if(meta) meta.textContent = `센터 출고내역서 ↔ 배차 앱 센터→매장 · ${+m.slice(5)}월 · 출고내역서 ${ceDays.size}일치`;
+  const sSel = document.getElementById("svStore"), oSel = document.getElementById("svOnly");
+  const save = ()=>{ try{ sessionStorage.setItem("kk_sv_v1", JSON.stringify(SV_UI)); }catch(_){} svRender(); };
+  if(sSel) sSel.onchange = ()=>{ SV_UI.store = sSel.value; save(); };
+  if(oSel) oSel.onchange = ()=>{ SV_UI.only = oSel.value; save(); };
+}
+const SG_IDS = ["sxBox","g10Box","csBox","pxSrcBox","svBox"];
 function sgShow(id){
   if(!SG_IDS.includes(id)) id = "sxBox";
   try{ localStorage.setItem("kk_sg_v1", id); }catch(_){}
   SG_IDS.forEach(k=>{ const e = document.getElementById(k); if(e) e.style.display = k===id ? "" : "none"; });
   document.querySelectorAll("#sgBar [data-sg]").forEach(b=>{ const on = b.dataset.sg===id; b.classList.toggle("primary", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  if(id==="svBox") try{ svRender(); }catch(e){ console.warn("svRender", e); }   // build 477
 }
 (function(){ const bar = document.getElementById("sgBar"); if(!bar) return;
   bar.addEventListener("click", e=>{ const b = e.target.closest("[data-sg]"); if(b) sgShow(b.dataset.sg); });
   let k = "sxBox"; try{ k = localStorage.getItem("kk_sg_v1") || k; }catch(_){} sgShow(k); })();
 function renderGoals(){
   try{ goalsSyncMonth(); }catch(e){ console.warn("goalsSyncMonth", e); }
+  try{ svRender(); }catch(e){ console.warn("svRender", e); }   // build 477: 출고 검증(보일 때만 그림)
   const panels = {
     "01": document.getElementById("goalsSummaryWrap"),
     "04": document.getElementById("goals04Wrap"),
@@ -18192,7 +18275,7 @@ try{
 // 별칭이 새로 추가돼 이제는 인식되는 이름이 경고 목록에 남아 있으면 지운다(숫자는 안 건드림).
 try{ if(pruneUnmatchedStores() > 0) saveState(); }catch(_){}
 wireWidthMode();   // 화면 폭 모드 복원(이 브라우저에 저장된 선택)
-renderBasedateOptions(restoredState && restoredState.basedateIdx!=null ? restoredState.basedateIdx : STOCK_HISTORY.length-1);
+renderBasedateOptions(STOCK_HISTORY.length-1);   // build 477: 기준일은 항상 최신 자료일(저장된 번호 복원 안 함)
 renderStoreList();
 renderPanel();
 document.getElementById("totalCount").textContent = grandTotal();
@@ -18219,7 +18302,7 @@ idbGet("state").then(async st=>{
       hideProgress();
     }
   }catch(_){ try{ hideProgress(); }catch(__){} }
-  renderBasedateOptions(r.basedateIdx!=null ? r.basedateIdx : STOCK_HISTORY.length-1);
+  renderBasedateOptions(STOCK_HISTORY.length-1);   // build 477
   renderStoreList(); renderPanel(); refreshSlotStates(); renderDataQuality();
   document.getElementById("totalCount").textContent = grandTotal();
   try{ renderStockAgg(); renderShipAgg(); renderTrend(); renderShipMergeSelect(); renderShipSourceDiff(); }catch(_){}
@@ -18501,7 +18584,7 @@ var _cloudApply = function(val){
         const r = applyStateObject(st);
         if(!r) return;
         _cloudAppliedSig = sig;   // build 402
-        renderBasedateOptions(r.basedateIdx!=null ? r.basedateIdx : STOCK_HISTORY.length-1);
+        renderBasedateOptions(STOCK_HISTORY.length-1);   // build 477
         renderStoreList(); renderPanel(); refreshSlotStates(); renderDataQuality();
         document.getElementById("totalCount").textContent = grandTotal();
         try{ renderStockAgg(); renderShipAgg(); renderTrend(); }catch(_){}
