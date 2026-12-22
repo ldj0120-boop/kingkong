@@ -1971,6 +1971,15 @@
   .ask-learn-tbl td{padding:4px 8px;} .ask-teach{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;}
   .ask-teach input,.ask-teach select{font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;}
   .ask-basis{font-size:12px;color:var(--muted2);margin-top:6px;}
+  /* build 497: 메뉴 한 줄 고정 · 관리자 배지는 아래로(메뉴를 안 가리게) */
+  html{scroll-padding-top:70px;}
+  .tabs{position:sticky;top:0;z-index:70;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:6px 0;background:var(--ink);}
+  .tab{padding:8px 14px;gap:10px;border-radius:16px;justify-content:center;box-shadow:0 2px 8px rgba(20,22,40,.10);}
+  .tab-ic{width:32px;height:32px;font-size:19px;border-radius:10px;} .tab-tx b{font-size:18px;white-space:nowrap;}
+  #view-fixed .kk-nav{top:62px;padding-right:12px;} .g11-side,.cv-side{top:66px;max-height:calc(100vh - 82px);}
+  .g-store-nav.pinned{top:62px;padding-right:12px;}
+  #cloudBadge{top:auto;bottom:26px;}
+  @media (max-width:820px){ .tabs{gap:5px;} .tab{padding:8px 4px;gap:5px;} .tab-ic{display:none;} .tab-tx b{font-size:14.5px;letter-spacing:-.04em;} }
 </style>
 </head>
 <body>
@@ -1978,7 +1987,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 496 · 2026-12-22</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 497 · 2026-12-22</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -1997,6 +2006,13 @@
     <button type="button" id="impBtn" class="act" title="개선 제안 — Claude가 점검해서 올린 개선안, 승인한 것만 반영">💡<span id="impBadge" style="display:none">0</span></button>
     <button type="button" id="setOpenBtn" class="act set-open admin-only" title="설정 — 엑셀 내보내기 · 카테고리 지정 · 승현 PLT 로그인 · 초기화">⚙</button>
   </header>
+
+  <!-- build 497: 큰 메뉴를 맨 위로 · 스크롤해도 붙어 있음 -->
+  <div class="tabs" role="tablist">
+    <button title="매장별 매출 — 매장마다 얼마 팔았나" class="tab" role="tab" id="tab-sales" aria-selected="false" aria-controls="view-sales"><span class="tab-ic">📊</span><span class="tab-tx"><b>매장별 매출</b></span></button>
+    <button title="목표매출 달성 방안 — 목표까지 얼마 남았나 · 재고 · 공급" class="tab" role="tab" id="tab-goals" aria-selected="false" aria-controls="view-goals"><span class="tab-ic">🎯</span><span class="tab-tx"><b>목표매출 달성</b></span></button>
+    <button title="비딩 · 낙찰 · 출고 — 요약본 → 낙찰파일 → 분배 → 배차" class="tab" role="tab" id="tab-fixed" aria-selected="false" aria-controls="view-fixed"><span class="tab-ic">🚚</span><span class="tab-tx"><b>비딩 · 낙찰 · 출고</b></span></button>
+  </div>
 
   <!-- build 281: 🔍 물어보기 — 사이트 안 규칙 검색(지표 · 기간 · 요일 · 시간 · 매장 · 카테고리) -->
   <section class="ask-panel" id="askPanel">
@@ -2093,11 +2109,6 @@
        planQty()·storeShipTotal() 등 데이터 계층은 그대로 남겨둔다(다른 집계 함수들이 "출고예정+
        출고완료" 합산에 여전히 참조하며, 앞으로 실적 0으로만 남아 있어도 무해함) — UI만 제거. 기본
        활성 탭은 '매장별 재고/공급 현황'으로 변경(JS 초기화 블록의 selectTab("agg") 참고). -->
-  <div class="tabs" role="tablist">
-    <button title="매장별 매출 — 매장마다 얼마 팔았나" class="tab" role="tab" id="tab-sales" aria-selected="false" aria-controls="view-sales"><span class="tab-ic">📊</span><span class="tab-tx"><b>매장별 매출</b></span></button>
-    <button title="목표매출 달성 방안 — 목표까지 얼마 남았나 · 재고 · 공급" class="tab" role="tab" id="tab-goals" aria-selected="false" aria-controls="view-goals"><span class="tab-ic">🎯</span><span class="tab-tx"><b>목표매출 달성</b></span></button>
-    <button title="비딩 · 낙찰 · 출고 — 요약본 → 낙찰파일 → 분배 → 배차" class="tab" role="tab" id="tab-fixed" aria-selected="false" aria-controls="view-fixed"><span class="tab-ic">🚚</span><span class="tab-tx"><b>비딩 · 낙찰 · 출고</b></span></button>
-  </div>
 
   <!-- build 185: '매장별 재고/공급 현황' 탭 내용은 목표매출 달성 방안 › 05 재고·공급(PLT)으로 옮김. build 245(P229-07): 빈 탭 · 숨긴 버튼 삭제(selectTab("agg")는 05로 연결) -->
 
@@ -5146,9 +5157,9 @@ function renderAuditBar(){
   const order = { err:0, warn:1, chg:2, ok:3 };
   show.sort((a,b)=> order[a.lv]-order[b.lv]);
   const LV = { err:["ab-err","오류"], warn:["ab-warn","확인"], chg:["ab-chg","변동"], ok:["ab-ok","정상"] };
-  let wasOpen = false; try{ wasOpen = localStorage.getItem("kk_audit_open")==="1"; }catch(_){}   // build 253: 처음엔 접힘 · 펼친 상태 기억
+  let wasOpen = false; try{ wasOpen = localStorage.getItem("kk_audit_open2")==="1"; }catch(_){}   // build 253: 처음엔 접힘 · 펼친 상태 기억
   bar.className = "audit-bar" + (n("err") ? " err" : (!n("warn") ? " ok" : ""));
-  const pills = [["err","오류"],["warn","확인 필요"],["chg","새 변동"],["ok","정상"]].filter(([k])=> n(k)).map(([k,l])=>`<span class="ab-pill ${LV[k][0]}" title="${l} ${n(k)}건">● ${n(k)}</span>`).join("");
+  const pills = [["err","오류"],["warn","확인 필요"],["chg","새 변동"],["ok","정상"]].filter(([k])=> n(k)).map(([k,l])=>`<span class="ab-pill ${LV[k][0]}" title="${l} ${n(k)}건">${LV[k][1]} ${n(k)}</span>`).join("");
   bar.innerHTML = `<details${wasOpen ? " open" : ""}><summary><b title="숫자 검수 · 변동 알림">🔔 검수</b>${pills || `<span class="ab-pill ab-ok">새 알림 없음</span>`}<span class="fi-mut" style="margin-left:auto" title="매출 · 재고 · 출고 자동 대조 — 카테고리별 매출 · 센터 재고 · 출고 · 매장 재고를 매번 대조합니다. 항목에 마우스를 올리면 근거가 나옵니다.">ⓘ</span></summary>
     <ul class="audit-list">${show.map(x=>`<li data-tip="${escHtml(x.tip||x.msg)}"><span class="ab-pill ${LV[x.lv][0]}">${LV[x.lv][1]}</span><span class="ab-area">${escHtml(x.area)}</span><span>${escHtml(x.msg)}</span>${x.acts && x.acts.length && typeof IS_ADMIN!=="undefined" && IS_ADMIN ? `<span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${x.acts.map(a=>`<button class="act fi-mini" data-star-ack="${escHtml(a.key)}" data-v="${a.v}" title="${a.v ? "이 날짜 · 매장 · 금액은 확인했음 → '확인됨'(초록)으로" : "확인 취소 → 다시 오류로"}">${escHtml(a.label)}</button>`).join("")}</span>` : x.lv==="chg" ? `<button class="act fi-mini" data-audit-seen="${escHtml(x.id)}">확인</button>` : "<span></span>"}</li>`).join("")}</ul></details>`;
   bar.hidden = false;
@@ -5157,7 +5168,7 @@ function renderAuditBar(){
     const b = e.target.closest("[data-audit-seen]"); if(!b) return; e.preventDefault(); const s = auditSeen(); s[b.dataset.auditSeen] = Date.now();
     const ks = Object.keys(s); if(ks.length>300) ks.sort((a,b)=> s[a]-s[b]).slice(0, ks.length-300).forEach(k=> delete s[k]);
     try{ localStorage.setItem(AUDIT_SEEN_LS, JSON.stringify(s)); }catch(_){} renderAuditBar(); };
-  const dt = bar.querySelector("details"); if(dt) dt.addEventListener("toggle", ()=>{ try{ localStorage.setItem("kk_audit_open", dt.open ? "1" : "0"); }catch(_){} });
+  const dt = bar.querySelector("details"); if(dt) dt.addEventListener("toggle", ()=>{ try{ localStorage.setItem("kk_audit_open2", dt.open ? "1" : "0"); }catch(_){} });
 }
 
 /* ================= build 150: 자료 기준일 줄 =================
@@ -10957,7 +10968,7 @@ try{
     const nav = b.closest(".g-store-nav"); const wrapEl = nav ? nav.closest(".g-store-nav-wrap") : null; const scope = wrapEl ? wrapEl.parentElement : document;
     const card = [...scope.querySelectorAll(".g-store-card[data-store-anchor]")].find(c=> c.dataset.storeAnchor===b.dataset.gotoStore && c.offsetParent!==null);
     if(!card) return;
-    const navH = (nav && !nav.classList.contains("side")) ? nav.offsetHeight + 14 : 12;
+    const navH = (nav && !nav.classList.contains("side")) ? nav.offsetHeight + 76 : 74;
     window.scrollTo({ top: window.scrollY + card.getBoundingClientRect().top - navH, behavior:"smooth" });
     card.classList.remove("g-flash"); void card.offsetWidth; card.classList.add("g-flash");
     if(nav) nav.querySelectorAll(".g-store-nav-b").forEach(x=> x.classList.toggle("on", x===b));
@@ -14949,12 +14960,30 @@ function freshAmtIn(m, d1, d2){ if(FRESH_BY_SALES) return {};   // build 496
   Object.keys(F).forEach(s=>{ const plt = +((F[s]||{})["신선식품"]) || 0; if(plt) out[s] = plt*price*frac; });
   return out;
 }
+/* build 497: 승현 CATE2 매출은 동김해점(김해점 POS3)이 김해점에 합쳐져 있다 → 카테고리별 매출 파일의 두 매장 비율로 나눔.
+   신선 / 신선 아닌 것 비율을 따로 씀(동김해점은 신선 비중이 커서). 합계는 그대로. 원본 SALES_C2는 안 건드림. */
+function c2PosSplit(C2){
+  if(!C2 || !C2.m) return C2;
+  const out = Object.assign({}, C2, { m:Object.assign({}, C2.m), d:Object.assign({}, C2.d||{}) });
+  SALES_POS_SPLIT.forEach(R=>{
+    const acc = {}, put = (k, s, f, v)=>{ const o = acc[k] || (acc[k] = { a:[0,0], b:[0,0] }); o[s][f] += v; };
+    (SALES_HISTORY||[]).forEach(h=>{ if(!h || !h.date || !h.byStoreCat || h.date < R.since.slice(0,7)) return;
+      [["a",R.from],["b",R.to]].forEach(([s,st])=>{ const sc = h.byStoreCat[st]; if(!sc) return;
+        Object.keys(sc).forEach(c=>{ if(c==="킹고프리") return; const v = +((sc[c]||{}).amount)||0, f = salesCatGroup(c)==="신선식품" ? 1 : 0; put(h.date, s, f, v); put(h.date.slice(0,7), s, f, v); }); }); });
+    [["m",7],["d",10]].forEach(([w])=> Object.keys(out[w]).forEach(k=>{ const day = out[w][k], src = day && day[R.from], x = acc[k]; if(!src || !x || day[R.to]) return;
+      const rt = [0,1].map(f=>{ const t = x.a[f] + x.b[f]; return t>0 ? Math.max(0, Math.min(1, x.b[f]/t)) : 0; }); if(!(rt[0]+rt[1] > 0)) return;
+      const A = {}, B = {}; Object.keys(src).forEach(g=>{ const q = rt[g==="신선식품" ? 1 : 0]; A[g] = src[g]*(1-q); if(q>0) B[g] = src[g]*q; });
+      out[w][k] = Object.assign({}, day, { [R.from]:A, [R.to]:B }); }));
+  });
+  return out;
+}
 function convData(){
   const S = (typeof SUPPLY_AMT!=="undefined" && SUPPLY_AMT && SUPPLY_AMT.d) ? SUPPLY_AMT : null;
   const H = SALES_HISTORY || [];
-  const C2 = (typeof SALES_C2!=="undefined" && SALES_C2 && SALES_C2.m) ? SALES_C2 : null;   // build 442: 있으면 승현과 같은 CATE2 축
+  let C2 = (typeof SALES_C2!=="undefined" && SALES_C2 && SALES_C2.m) ? SALES_C2 : null;   // build 442: 있으면 승현과 같은 CATE2 축
   const key = [C2 ? "c2|"+C2.at : "xl", S ? S.at+"|"+S.last : "-", H.length, H.length ? H[H.length-1].date : "", Object.keys(FRESH_M||{}).join(","), Object.keys(FRESH_LIVE_D||{}).length, OPS_PLAN && OPS_PLAN.at || ""].join("|");
   if(_convCache.key === key) return _convCache.data;
+  C2 = c2PosSplit(C2);
   const A = {}, AF = {}, SL = {}, lastSup = {}, lastSal = {};
   const put = (o, m, s, g, v)=>{ const M = o[m] || (o[m] = {}); const X = M[s] || (M[s] = {}); X[g] = (X[g]||0) + v; };
   if(S) Object.keys(S.d).forEach(d=>{ const m = d.slice(0,7); if(!lastSup[m] || d > lastSup[m]) lastSup[m] = d;
@@ -15135,7 +15164,7 @@ function convHtml(){
       ${!FRESH_BY_SALES && old.some(m=> m < "2026-06") ? "· 신선식품 공급(입고 PLT)은 6월부터 있음 → 그 전 달 신선은 전환율 계산 안 됨<br>" : ""}
       · 전산작업이 2026-01-02부터라 1~2월 매출에는 작년에 받은 재고 판매가 섞임</div>`; })();
   return `<div class="cv-box">${head}${warn}${body}
-    <div class="cv-foot">전환율 = 매출 ÷ 공급액 · 공급액 = 승현 1번 전산작업 입고금액(매장판매가)${FRESH_BY_SALES?" · 신선식품은 공급 자료가 끝나 공급 · 매출 모두 뺌(매출 대비 표로 봄)":CONV_UI.fresh!==false?" · 신선식품은 입고 PLT × 그 달 계획 단가(승현과 같은 추정)":""} · 매출 = 이 사이트 카테고리별 매출 실매출액(대형가전 · XLB = 가전) · 같은 기간의 공급과 매출이라 이월 재고가 섞이는 참고값입니다(100%가 넘으면 이전에 받은 재고가 팔린 것) · 공급 없이 팔린 카테고리는 분자에서 뺍니다${upto?` · 진행 중인 달은 공급 · 매출 모두 1~${upto}일, 전월도 같은 1~${upto}일로 비교`:""}</div></div>`;
+    <div class="cv-foot">전환율 = 매출 ÷ 공급액 · 공급액 = 승현 1번 전산작업 입고금액(매장판매가)${FRESH_BY_SALES?" · 신선식품은 공급 자료가 끝나 공급 · 매출 모두 뺌(매출 대비 표로 봄)":CONV_UI.fresh!==false?" · 신선식품은 입고 PLT × 그 달 계획 단가(승현과 같은 추정)":""} · 매출 = 이 사이트 카테고리별 매출 실매출액(대형가전 · XLB = 가전) · 같은 기간의 공급과 매출이라 이월 재고가 섞이는 참고값입니다(100%가 넘으면 이전에 받은 재고가 팔린 것) · 공급 없이 팔린 카테고리는 분자에서 뺍니다${D.C2?" · 동김해점 매출은 김해점과 합쳐 들어와 카테고리별 매출 비율로 나눈 값":""}${upto?` · 진행 중인 달은 공급 · 매출 모두 1~${upto}일, 전월도 같은 1~${upto}일로 비교`:""}</div></div>`;
 }
 /* build 496: 신선식품 — 매출 대비(신선 매출 ÷ 전체 매출). 매출은 카테고리별 매출 파일(실매출액), 매장끼리 · 전사와 비교 */
 function convFreshHtml(ms, store, perTxt){
@@ -30433,7 +30462,7 @@ function kkNavWire(){
   const nav = document.getElementById("kkNav"); if(!nav || nav._w) return; nav._w = 1;
   nav.addEventListener("click", e=>{ const a = e.target.closest && e.target.closest("[data-go]"); if(!a) return; e.preventDefault();
     const t = document.getElementById(a.dataset.go); if(!t) return;
-    const y = window.scrollY + t.getBoundingClientRect().top - nav.offsetHeight - 10;   // 고정 줄에 가리지 않게
+    const y = window.scrollY + t.getBoundingClientRect().top - nav.offsetHeight - 72;   // build 497: 위 메뉴 줄 포함 · 고정 줄에 가리지 않게
     window.scrollTo({ top: Math.max(0, y), behavior:"smooth" }); });
   document.querySelectorAll("#view-fixed .fi-drop-s:not([id]), #view-fixed .agg-card > .p-hd > .meta:not([id])").forEach(e=>{ if(!e.title) e.title = e.textContent.trim(); });
 }
