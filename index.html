@@ -2014,6 +2014,18 @@
   #view-fixed > .kf > .p-hd:hover::after{border-color:var(--amber);}
   #view-fixed > #fiLedgerBox .fl-fold-hint{display:none !important;}   /* 화살표로 대신 */
   @media (max-width:900px){ #view-fixed > .agg-card{flex:0 0 100% !important;} #view-fixed > .agg-card > .p-hd > .store-name,#view-fixed > .agg-card > details > summary > .store-name{font-size:19px !important;} }
+  /* build 505: 다음 할 일 · 아무 파일이나 넣기 · 오늘 만든 파일 · 출고 임박 알림 · 되돌리기 */
+  #kkHelp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:0 4px;}
+  #kkHelp .act{font-family:inherit;text-transform:none;letter-spacing:0;border-radius:99px;font-weight:700;font-size:15px;padding:8px 16px;}
+  #kkHelp #kkNext{font-size:17px;font-weight:800;padding:10px 22px;}
+  #kkRecent{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;} #kkRecent .kk-rl{font-size:14px;color:var(--muted);margin-left:6px;}
+  #kkRecent .act{font-size:14px;padding:7px 13px;max-width:300px;display:inline-flex;align-items:center;gap:6px;} #kkRecent .act span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--muted);} #kkRecent .act b{white-space:nowrap;}
+  #kkAsk{flex:0 0 100%;padding:12px 16px;border-radius:16px;background:var(--panel);border:2px solid var(--amber);font-size:15px;line-height:2.4;box-sizing:border-box;} #kkAsk[hidden]{display:none;}
+  #kkDue{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;} #kkDue[hidden],#kkHelp [hidden],#kkUndo[hidden],#kkDropHint[hidden]{display:none !important;}
+  #kkDue button{font:700 16px/1.4 inherit;font-family:inherit;border:0;border-radius:16px;padding:12px 18px;cursor:pointer;text-align:left;} #kkDue .d0{flex:1 1 320px;background:#B3141E;color:#fff;} #kkDue .d1{flex:0 1 auto;background:#FFF1CC;color:#5C4300;} #kkDue u{margin-left:8px;}
+  #kkUndo{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9990;display:flex;align-items:center;gap:10px;max-width:94vw;box-sizing:border-box;padding:12px 14px 12px 20px;border-radius:18px;background:#1E2330;color:#fff;font-size:16px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  #kkUndo .act{font-family:inherit;text-transform:none;border-radius:99px;font-size:15px;font-weight:700;white-space:nowrap;} #kkUndo .primary{background:#fff;color:#1E2330;border:0;} #kkUndo i{font-style:normal;opacity:.85;} #kkUndo [data-undo-x]{background:transparent;color:#fff;border:0;}
+  #kkDropHint{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9991;pointer-events:none;padding:16px 28px;border-radius:20px;background:var(--amber);color:var(--amber-ink);font-size:19px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3);white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -2021,7 +2033,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 504 · 2026-12-22</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 505 · 2026-12-22</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -14613,7 +14625,7 @@ var kkFoldOpenFor = function(){};
   // 비딩 탭: 파일을 넣은 뒤 2분 안에 결과가 생긴 칸 · 파일을 끌고 온 칸은 저절로 편다
   let fileAt = 0; const mark = ()=>{ fileAt = Date.now(); };
   document.addEventListener("change", e=>{ if(e.target && e.target.type==="file") mark(); }, true); document.addEventListener("drop", mark, true); document.addEventListener("paste", mark, true);
-  document.addEventListener("dragenter", e=>{ const h = e.target && e.target.closest && e.target.closest("#view-fixed .kf-off"); if(h) set(h, false); }, true);
+  // build 505: 파일을 끌고 지나가기만 해도 접힌 칸이 펴지던 것은 뺌 — 어디에 놓아도 맞는 칸으로 가고, 그 칸이 펴짐
   const start = ()=>{ scan(); new MutationObserver(ms=>{ scan();
       if(Date.now() - fileAt < 120000) ms.forEach(m=>{ if(!m.addedNodes.length || m.target.nodeType!==1) return; const h = m.target.closest("#view-fixed .kf-off"); if(h && !(h._kfUser > fileAt)) set(h, false); }); }).observe(document.body, {childList:true, subtree:true}); };
   if(document.body) start(); else document.addEventListener("DOMContentLoaded", start);
@@ -19978,8 +19990,9 @@ function fiXlsxCheck(bytes){   // build 143: 엑셀 파일 검수(시트 있음 
     return "";
   }catch(e){ return "엑셀 파일을 다시 읽지 못했습니다: " + (e && e.message || e); }
 }
-function fiDownloadBytes(name, bytes){
+function fiDownloadBytes(name, bytes, noKeep){
   if(/\.xlsx$/i.test(name)){ const bad = fiXlsxCheck(bytes); if(bad){ showNotice(`⚠ "${name}" 검수 실패 — ${bad}. 파일을 받지 않았습니다.`); return false; } }
+  if(!noKeep && /출고요청서/.test(name)) try{ kkRecentAdd(name, bytes); }catch(_){}   // build 505: 오늘 만든 파일(나머지는 만들 때 이미 담김)
   const blob = new Blob([bytes], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -29669,10 +29682,10 @@ async function fiDispFromFile(f){
 // build 421: 낙찰파일 기록(일반 리퀴 · 임박식품 · FC파손/데드우드 · 이벤트) · 분배 히스토리 · 배차 요청 기록 전부 삭제 — 각 목록의 '전체 삭제'와 같은 처리
 function fiWipeAllHistory(){
   const ids = a=> (a||[]).map(h=> h.id);
-  try{ (LIQ_HISTORY||[]).forEach(h=>{ try{ idbSet("liq_file_"+h.id, null).catch(()=>{}); }catch(_){} }); LIQ_HISTORY = []; liqPersist(); liqRender(); }catch(e){ console.error(e); }
-  try{ (EOS_HISTORY||[]).forEach(h=> (h.files||[]).forEach(f=>{ try{ idbSet(`eos_file_${h.id}_${f.lot}`, null).catch(()=>{}); }catch(_){} })); EOS_HISTORY = []; eosPersist(); eosRender(); }catch(e){ console.error(e); }
-  try{ (FD_HISTORY||[]).forEach(h=>{ try{ idbSet(`fd_file_${h.id}`, null).catch(()=>{}); }catch(_){} }); FD_HISTORY = []; fdPersist(); fdRender(); }catch(e){ console.error(e); }
-  try{ (EVB_HISTORY||[]).forEach(h=>{ try{ idbSet(`evb_file_${h.id}`, null).catch(()=>{}); }catch(_){} }); EVB_HISTORY = []; evbPersist(); evbRender(); }catch(e){ console.error(e); }
+  try{ (LIQ_HISTORY||[]).forEach(h=>{ try{ kkUndoDrop("liq_file_"+h.id); }catch(_){} }); LIQ_HISTORY = []; liqPersist(); liqRender(); }catch(e){ console.error(e); }
+  try{ (EOS_HISTORY||[]).forEach(h=> (h.files||[]).forEach(f=>{ try{ kkUndoDrop(`eos_file_${h.id}_${f.lot}`); }catch(_){} })); EOS_HISTORY = []; eosPersist(); eosRender(); }catch(e){ console.error(e); }
+  try{ (FD_HISTORY||[]).forEach(h=>{ try{ kkUndoDrop(`fd_file_${h.id}`); }catch(_){} }); FD_HISTORY = []; fdPersist(); fdRender(); }catch(e){ console.error(e); }
+  try{ (EVB_HISTORY||[]).forEach(h=>{ try{ kkUndoDrop(`evb_file_${h.id}`); }catch(_){} }); EVB_HISTORY = []; evbPersist(); evbRender(); }catch(e){ console.error(e); }
   try{ const a = ids(FIXED_INTAKE_HISTORY); if(a.length) fiHistDeleteIds(a); }catch(e){ console.error(e); }
   try{ const a = ids(FI_DISPATCH_HISTORY); if(a.length) fiDispDeleteIds(a); }catch(e){ console.error(e); }
 }
@@ -29720,7 +29733,8 @@ document.addEventListener("click", e=>{
   if(k==="all"){
     // build 421: 전체 초기화 = 기록(낙찰파일 · 분배 히스토리 · 배차 요청)까지 모두 삭제
     const nH = (LIQ_HISTORY||[]).length + (EOS_HISTORY||[]).length + (FD_HISTORY||[]).length + (EVB_HISTORY||[]).length, nF = (FIXED_INTAKE_HISTORY||[]).length, nD = (FI_DISPATCH_HISTORY||[]).length;
-    if(!confirm(`①~④ 전체 초기화할까요?\n올린 원본 파일 · 입력한 LOT · 화면 결과와 함께\n낙찰파일 기록 ${nH}개 · 분배 히스토리 ${nF}개 · 배차 요청 기록 ${nD}개를 모두 삭제합니다.\n되돌릴 수 없습니다.`)) return;
+    if(!confirm(`①~④ 전체 초기화할까요?\n올린 원본 파일 · 입력한 LOT · 화면 결과와 함께\n낙찰파일 기록 ${nH}개 · 분배 히스토리 ${nF}개 · 배차 요청 기록 ${nD}개를 모두 삭제합니다.\n10분 안에는 되돌릴 수 있습니다.`)) return;
+    try{ kkUndoTake(["ls","liq","es","eos","fds","fd","evs","evb","frs","kd","fi","disp"], "전체", true); }catch(e){ console.error(e); }   // build 505
     ["ls","liq","es","eos","fds","fd","evs","evb","frs","kd","fi","disp"].forEach(k=>{ try{ fiResetCard(k); }catch(e){ console.error(e); } });
     try{ fiWipeAllHistory(); }catch(e){ console.error(e); }
     try{ showNotice("전체 초기화 완료 ✓ (기록 포함)"); }catch(_){} return;   // build 446: 없는 flash() 대신 알림줄
@@ -29730,16 +29744,19 @@ document.addEventListener("click", e=>{
     const keys = { ls:["ls","liq"], es:["es","eos"], fd:["fds","fd"], dw:["fds","fd"], ev:["evs","evb"], fr:["frs"] }[G] || ["ls","liq"];
     const nm = ((document.querySelector(`[data-gen="${G}"]`)||{}).textContent || G).trim();
     if(!confirm(`${nm} ①요약본 · ②낙찰파일의 올린 원본 · 입력칸 · 화면 결과를 지울까요? (기록은 그대로)`)) return;
+    try{ kkUndoTake(keys, nm); }catch(e){ console.error(e); }   // build 505
     keys.forEach(x=>{ try{ fiResetCard(x); }catch(err){ console.error(err); } });
     try{ showNotice(`${nm} 초기화 완료 ✓ (기록은 그대로)`); }catch(_){} return;
   }
   if(k==="dispAll"){
     const n = (FI_DISPATCH_HISTORY||[]).length;
     if(!confirm(`④ 배차요청 & 직출 분배표의 배차 요청서를 전체 초기화할까요?\n인식 결과 · 붙여넣은 글과 함께 배차 요청 기록 ${n}개(합본 대상)를 모두 삭제합니다.`)) return;
+    try{ kkUndoTake(["disp"], "배차 요청 기록", ["disp"]); }catch(e){ console.error(e); }   // build 505
     fiResetCard("dispAll"); return;
   }
   if(!confirm(k==="disp" ? `④ 배차요청 & 직출 분배표를 전체 초기화할까요?\n직출 분배표 · 올린 낙찰파일 · 붙여넣은 글 · 인식 결과 · 합본 화면을 모두 지웁니다.\n(분배 히스토리 · 배차 요청 기록은 그대로 — ④ 화면의 이번 낙찰파일 결과도 같이 닫힙니다)`
     : `${name}의 올린 원본 · 입력칸 · 화면 결과를 지울까요? (기록은 그대로)`)) return;
+  try{ kkUndoTake([k], name || "이 칸"); }catch(e){ console.error(e); }   // build 505
   fiResetCard(k);
 }, true);
 // build 221: 여러 파일 — 고정인수 낙찰파일(XLG·XLS·XLD)은 한 번에 묶어 분배표 하나로, 나머지(데드우드·FC파손 낙찰파일 → 메일)는 엑셀 먼저 차례로
@@ -31045,6 +31062,253 @@ window.addEventListener("load", kkMarkClosedSoon); setTimeout(kkMarkClosed, 1200
   const t = r.classList.contains("kk-open") ? "접기" : "+"+(kids.length-2); if(b.textContent!==t) b.textContent=t; if(r.lastElementChild!==b) r.appendChild(b); };
   const go=()=>{ fix(); const r=document.getElementById("askEx"); if(r) new MutationObserver(fix).observe(r,{childList:true}); };
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",go); else go(); })();
+</script>
+<script>
+/* ================= build 505: 비딩 탭 편하게 — ① 되돌리기(10분) ② 아무 데나 놓기 ③ 다음 할 일 ④ 출고 임박 알림 ⑤ 오늘 만든 파일 =================
+   기존 기능은 그대로 두고 덧붙임. 다른 PC와 공유하는 새 자료 없음(되돌리기 · 최근 파일은 이 브라우저 IndexedDB에만). */
+(function(){
+  const $ = id=> document.getElementById(id), num = v=> (Math.round(v*10)/10).toLocaleString();
+  const view = $("view-fixed"), nav = $("kkNav"); if(!view || !nav) return;
+  const shown = ()=> !view.hidden;
+  const go = id=>{ const a = nav.querySelector(`a[data-go="${id}"]`); if(a) a.click(); else { const e = $(id); if(e) e.scrollIntoView({ behavior:"smooth", block:"start" }); } };
+
+  let nx = null;
+  // ---------- 화면 자리
+  const due = document.createElement("div"); due.id = "kkDue"; due.hidden = true; view.insertBefore(due, view.firstChild);
+  const bar = document.createElement("div"); bar.id = "kkHelp"; nav.after(bar);
+  bar.innerHTML = '<button type="button" class="act primary" id="kkNext" hidden></button><button type="button" class="act" id="kkAny" title="종류를 안 골라도 됩니다 — 원본 · 낙찰파일 · 메일 · 캡처를 고르면 알아서 맞는 칸에 넣습니다. 화면 아무 데나 끌어다 놓아도 같습니다">📥 아무 파일이나 넣기</button><input type="file" id="kkAnyInput" multiple hidden><span id="kkRecent"></span><div id="kkAsk" hidden></div>';
+  const hint = document.createElement("div"); hint.id = "kkDropHint"; hint.hidden = true; hint.textContent = "📥 아무 데나 놓으세요 — 알아서 맞는 칸에 넣습니다"; document.body.appendChild(hint);
+  const toast = document.createElement("div"); toast.id = "kkUndo"; toast.hidden = true; document.body.appendChild(toast);
+
+  // ================= ① 되돌리기 =================
+  const UNDO_MS = 10*60000, UNDO_KEY = "kk_undo_v1";
+  let stack = [], hideToast = false;   // [{ at, label, cards:{k:복원함수}, rec, drop:[파일키], state, map }]
+  const VAL = ids=> ids.map(id=>{ const e = $(id); return e && [id, e.value, e.dataset.auto]; }).filter(Boolean);
+  const TXT = ids=> ids.map(id=>{ const e = $(id); return e && [id, e.innerHTML]; }).filter(Boolean);
+  const putBack = (v, t)=>{ v.forEach(([id, x, a])=>{ const e = $(id); if(e){ e.value = x; if(a!=null) e.dataset.auto = a; } }); t.forEach(([id, h])=>{ const e = $(id); if(e) e.innerHTML = h; }); };
+  // 칸마다: has = 지금 뭔가 들어 있나, save = 지금 값을 담아 두고 되살리는 함수를 돌려줌
+  const CARD = {
+    ls:  { has:()=> !!_lsCur, save:()=>{ const a = _lsCur; return ()=>{ _lsCur = a; lsRender(); }; }, v:[], t:["lsStatus"] },
+    liq: { has:()=> !!(_liqFile || _liqCur || ($("liqLots")||{}).value), save:()=>{ const a = [_liqFile,_liqCur,_liqMore,_liqFromSum]; return ()=>{ [_liqFile,_liqCur,_liqMore,_liqFromSum] = a; }; }, after:()=>{ liqRender(); bidPickRender("liq"); }, v:["liqLots","liqDate"], t:["liqStatus"] },
+    es:  { has:()=> !!(_esFile || _esCur), save:()=>{ const a = [_esFile,_esCur]; return ()=>{ [_esFile,_esCur] = a; esRender(); }; }, v:[], t:["esStatus"] },
+    eos: { has:()=> !!(_eosFile || _eosCur || ($("eosLots")||{}).value), save:()=>{ const a = [_eosFile,_eosData,_eosCur,_eosFromSum]; return ()=>{ [_eosFile,_eosData,_eosCur,_eosFromSum] = a; }; }, after:()=>{ eosRender(); bidPickRender("eos"); }, v:["eosLots","eosDate"], t:["eosStatus"] },
+    fds: { has:()=> !!(_fdsFile || _fdsCur || _dwsFile || _dwSum), save:()=>{ const a = [_fdsFile,_fdsCur,_dwsFile,_dwSum]; return ()=>{ [_fdsFile,_fdsCur,_dwsFile,_dwSum] = a; fdsRender(); dwRender(); }; }, v:[], t:["fdsStatus","dwsStatus"] },
+    fd:  { has:()=> !!(_fdFile || _fdCur || _dwFile || _dwCur || ($("fdLots")||{}).value || ($("dwLots")||{}).value), save:()=>{ const a = [_fdFile,_fdData,_fdCur,_dwFile,_dwData,_dwCur]; return ()=>{ [_fdFile,_fdData,_fdCur,_dwFile,_dwData,_dwCur] = a; }; }, after:()=>{ fdRender(); dwRender(); }, v:["fdLots","fdDate","dwLots","dwDate"], t:["fdStatus","dwStatus"] },
+    evs: { has:()=> !!(_evsFile || _evsCur), save:()=>{ const a = [_evsFile,_evsData,_evsCur]; return ()=>{ [_evsFile,_evsData,_evsCur] = a; }; }, after:()=> evsRender(), v:["evTitle"], t:["evsStatus","evTitleSrc"] },
+    evb: { has:()=> !!(_evbFile || _evbCur || ($("evbLots")||{}).value), save:()=>{ const a = [_evbFile,_evbData,_evbCur]; return ()=>{ [_evbFile,_evbData,_evbCur] = a; }; }, after:()=> evbRender(), v:["evbLots","evbDate"], t:["evbStatus"] },
+    frs: { has:()=> !!(_frFiles.length || _frCur), save:()=>{ const a = [_frFiles,_frCur]; return ()=>{ [_frFiles,_frCur] = a; frRender(); }; }, v:[], t:["frsStatus"] },
+    kd:  { has:()=> !!(_kdFile || _kdCur), save:()=>{ const a = [_kdFile,_kdCur]; return ()=>{ [_kdFile,_kdCur] = a; kdRender(); }; }, v:[], t:["kdStatus"] },
+    fi:  { has:()=> !!_fiCur, save:()=>{ const a = _fiCur; return m=>{ _fiCur = a; if(a && m.fi && m.fi[a.id]) a.id = m.fi[a.id]; fiRender(); }; }, v:[], t:["fiStatus","fiPlanStatus"] },
+    disp:{ has:()=> !!(_fiDisp || ($("fiDispPaste")||{}).value || (_fiCombo.ids||[]).length), save:()=>{ const a = [_fiDisp,_dwBidMap,_dwLastText,JSON.parse(JSON.stringify(_fiCombo)),_fiCur]; return m=>{
+        const d = m.disp || {}; [_fiDisp,_dwBidMap,_dwLastText] = a; if(_fiDisp && d[_fiDisp.id]) _fiDisp.id = d[_fiDisp.id];
+        const c = a[3], re = o=>{ const r = {}; Object.keys(o||{}).forEach(k=> r[d[k]||k] = o[k]); return r; }; _fiCombo = { date:c.date, off:re(c.off), hide:re(c.hide), ids:(c.ids||[]).map(x=> d[x]||x) }; fiComboSave();
+        if(a[4] && !_fiCur){ _fiCur = a[4]; if(m.fi && m.fi[_fiCur.id]) _fiCur.id = m.fi[_fiCur.id]; fiRender(); } }; }, after:()=> fiDispRender(), v:["fiDispPaste"], t:["fiDispStatus","fiPlanStatus"] }
+  };
+  CARD.dispAll = CARD.disp;
+  // 기록: 지운 번호는 다른 PC에서도 '지운 기록'으로 남으므로, 되살릴 때는 새 번호를 준다
+  const REC = {
+    liq: { get:()=> LIQ_HISTORY, set:v=>{ LIQ_HISTORY = v; }, done:()=>{ liqPersist(); liqRender(); }, del:id=> !!(_histDel.liq && _histDel.liq.has(String(id))) },
+    eos: { get:()=> EOS_HISTORY, set:v=>{ EOS_HISTORY = v; }, done:()=>{ eosPersist(); eosRender(); }, del:id=> !!(_histDel.eos && _histDel.eos.has(String(id))) },
+    fd:  { get:()=> FD_HISTORY,  set:v=>{ FD_HISTORY = v; },  done:()=>{ fdPersist(); fdRender(); dwRender(); }, del:id=> !!(_histDel.fd && _histDel.fd.has(String(id))) },
+    evb: { get:()=> EVB_HISTORY, set:v=>{ EVB_HISTORY = v; }, done:()=>{ evbPersist(); evbRender(); }, del:()=> false },
+    fi:  { get:()=> FIXED_INTAKE_HISTORY, set:v=>{ FIXED_INTAKE_HISTORY = v; }, done:()=>{ fiPersist(); fiRender(); fiRenderHistory(); }, del:id=> fiHistIsDeleted(id) },
+    disp:{ get:()=> FI_DISPATCH_HISTORY, set:v=>{ FI_DISPATCH_HISTORY = v; }, done:()=>{ fiDispPersist(); fiDispRender(); }, del:id=> fiDispIsDeleted(id) }
+  };
+  const alive = b=> Date.now() - b.at < UNDO_MS;
+  const persist = ()=> _idbSetRaw(UNDO_KEY, JSON.parse(JSON.stringify(stack.filter(b=> b.rec || b.drop.length).map(b=> ({ at:b.at, label:b.label, rec:b.rec, drop:b.drop, state:b.state||"", map:b.map||null }))))).catch(()=>{});
+  window.kkUndoTake = function(keys, label, withRec){
+    const cards = {};
+    keys.forEach(k=>{ const c = CARD[k]; if(!c) return; try{ if(!c.has()) return; const put = c.save(), v = VAL(c.v), t = TXT(c.t);
+      cards[k] = m=>{ put(m); putBack(v, []); if(c.after) c.after(); putBack(v, t); }; }catch(e){ console.warn("undo", k, e); } });
+    let rec = null;
+    if(withRec){ rec = {}; (Array.isArray(withRec) ? withRec : Object.keys(REC)).forEach(n=>{ const a = (REC[n].get()||[]).filter(h=> h && h.id && !REC[n].del(h.id)); if(a.length) rec[n] = JSON.parse(JSON.stringify(a)); }); if(!Object.keys(rec).length) rec = null; }
+    if(!rec && !Object.keys(cards).length) return null;
+    const b = { at:Date.now(), label, cards, rec, drop:[] }; stack.push(b); while(stack.length>5) purge(stack.shift());
+    hideToast = false; persist(); drawUndo(); return b;
+  };
+  // 기록을 지울 때 같이 지우던 낙찰파일 보관본: 되돌릴 수 있는 동안은 남겨 두고 10분 뒤에 지움
+  window.kkUndoDrop = function(key){ const b = stack[stack.length-1]; if(b && b.rec && alive(b)){ b.drop.push(key); clearTimeout(persist._t); persist._t = setTimeout(persist, 200); } else idbSet(key, null).catch(()=>{}); };
+  function purge(b){ if(b.state==="copy") return; b.drop.forEach(k=>{ idbSet(k, null).catch(()=>{}); }); b.drop = []; }
+  async function copyFiles(b){   // 새 번호로 파일 보관본 옮기기(중간에 창을 닫아도 다음에 이어서)
+    const M = b.map || {};
+    for(const n of Object.keys(M)) for(const h of (b.rec[n]||[])){
+      const nid = M[n][h.id]; if(!nid) continue;
+      const keys = n==="eos" ? (h.files||[]).map(f=> [`eos_file_${h.id}_${f.lot}`, `eos_file_${nid}_${f.lot}`]) : n==="fi" ? (h.files||[]).map(f=> [`fi_file_${h.id}_${f.idx}`, `fi_file_${nid}_${f.idx}`]) : n==="disp" ? [] : [[`${n}_file_${h.id}`, `${n}_file_${nid}`]];
+      for(const [o, w] of keys){ try{ const v = await idbGet(o); if(v){ await idbSet(w, v); await idbSet(o, null); } }catch(e){ console.warn("undo file", o, e); } }
+    }
+    b.drop = []; b.state = "done"; stack = stack.filter(x=> x!==b); persist();
+  }
+  window.kkUndoRun = async function(){
+    const b = stack.filter(x=> !x.state).pop(); if(!b) return false;
+    if(!alive(b)){ tick(); showNotice("되돌릴 수 있는 10분이 지났습니다."); return false; }
+    const map = {}; let nRec = 0, skip = 0;
+    if(b.rec) Object.keys(b.rec).forEach(n=>{ const R = REC[n], cur = (R.get()||[]).slice(), used = new Set(cur.map(h=> +h.id)), old = new Set(b.rec[n].map(h=> +h.id)); map[n] = {};
+      const back = b.rec[n].map(h=>{ let id = +h.id + 1; while(used.has(id) || old.has(id) || R.del(id)) id++; used.add(id); map[n][h.id] = id; nRec++; return Object.assign({}, h, { id }); });
+      R.set(cur.concat(back).sort((x,y)=> y.id - x.id)); });
+    b.map = map; b.state = "copy"; if(!b.rec) stack = stack.filter(x=> x!==b); persist();
+    if(b.rec) Object.keys(b.rec).forEach(n=>{ try{ REC[n].done(); }catch(e){ console.warn(e); } });
+    Object.keys(b.cards||{}).forEach(k=>{ try{ if(CARD[k].has()){ skip++; return; } b.cards[k](map); }catch(e){ console.warn("undo", k, e); } });   // 그 사이 새로 넣은 칸은 안 건드림
+    try{ tdRender(); }catch(_){}
+    drawUndo(); showNotice(`되돌렸습니다 ✓ ${b.label}${nRec ? ` · 기록 ${nRec}개` : ""}${skip ? ` · 새 자료가 들어 있는 칸 ${skip}개는 그대로 둠` : ""}`);
+    if(b.rec) await copyFiles(b);
+    return true;
+  };
+  function drawUndo(){
+    const b = stack.filter(x=> !x.state && alive(x)).pop();
+    toast.hidden = !b || hideToast; if(!b){ toast.innerHTML = ""; return; }
+    const s = Math.max(0, Math.ceil((UNDO_MS - (Date.now()-b.at))/1000)), left = `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+    if(toast.dataset.at===String(b.at)){ const e = toast.querySelector("i"); if(e) e.textContent = left; return; }
+    toast.dataset.at = b.at; toast.innerHTML = `<span>${escHtml(b.label)} 초기화했습니다</span><button type="button" class="act primary" data-undo="1">↶ 되돌리기 <i>${left}</i></button><button type="button" class="act" data-undo-x="1" aria-label="닫기" title="이 알림 닫기 — 되돌리기는 시간이 끝날 때까지 아래 줄에 남습니다">✕</button>`;
+  }
+  function tick(){ const old = stack.filter(b=> !b.state && !alive(b)); if(old.length){ old.forEach(purge); stack = stack.filter(b=> !old.includes(b)); persist(); } drawUndo(); drawChip(); if(shown() && !document.hidden){ scan(); drawNext(); } }
+  function drawChip(){ const on = hideToast && stack.some(b=> !b.state && alive(b)); let c = $("kkUndoChip"); if(on && !c){ c = document.createElement("button"); c.id = "kkUndoChip"; c.type = "button"; c.className = "act"; c.dataset.undo = "1"; c.textContent = "↶ 되돌리기"; $("kkAny").after(c); } else if(!on && c) c.remove(); }
+  document.addEventListener("click", e=>{ const t = e.target.closest && e.target.closest("[data-undo],[data-undo-x]"); if(!t) return; if(t.dataset.undo){ t.disabled = true; kkUndoRun().finally(()=>{ t.disabled = false; tick(); }); } else { hideToast = true; tick(); } });
+  _idbGetRaw(UNDO_KEY).then(a=>{ (Array.isArray(a) ? a : []).forEach(b=>{ b.cards = {}; b.drop = b.drop||[]; if(b.state==="copy"){ stack.push(b); copyFiles(b); } else if(alive(b) && b.rec) stack.push(b); else purge(b); }); stack.sort((x,y)=> x.at-y.at); persist(); tick(); }).catch(()=>{});
+  setInterval(tick, 1000);
+
+  // ================= ② 아무 데나 놓기 =================
+  const KIND = { ls:"정기비딩 원본", es:"임박식품 원본", fds:"FC파손 원본", dws:"데드우드 원본", evs:"이벤트 경매 원본", frs:"신선 원본", fix:"고정인수 리스트", kd:"낙찰파일", disp:"배차 자료" };
+  const T = v=> String(v==null ? "" : v).replace(/\s+/g," ").trim();
+  // 파일 → { k:칸, why } / { msg:안내 } / {} = 모름
+  window.kkSniff = async function(f){
+    const n = String(f && f.name || "");
+    if(/^image\//.test(f.type||"") || /\.(png|jpe?g|webp|gif|bmp|heic|heif|mhtml|mht|html?|eml)$/i.test(n)) return { k:"disp" };
+    if(/\.csv$/i.test(n)) return { k: /EOS|임박/i.test(n) ? "es" : "" };
+    if(!/\.xls[xmb]?$/i.test(n)) return { msg:"읽을 수 없는 파일입니다(엑셀 · 메일 · 캡처만)" };
+    if(/출고\s*내역서|출고계획/.test(n)) return { msg:"출고내역서는 위 '자료' 칸에 넣어 주세요" };
+    if(/^(더한|kpp)[\s._-]*20\d\d/i.test(n)) return { msg:"거래처 출고요청서 원본은 '거래처 출고요청서' 칸에 직접 넣어 주세요(원본이 바뀝니다)" };
+    if(frLooksFresh(f)) return { k:"frs" };
+    if(/낙찰금액/.test(n) && await fiHbIsFile(f)) return { k:"disp" };
+    const byName = ()=> /EOS|임박/i.test(n) ? "es" : /dead\s*wood|데드\s*우드/i.test(n) ? "dws" : /orphan|이벤트|경매/i.test(n) ? "evs" : /파손|무적|damage|FC[_ ]*Liquidation/i.test(n) ? "fds" : /AR[_ ]*Bidding|아리바|비딩|바이\s*나우/i.test(n) ? "ls" : "";
+    if(/\.xlsb$/i.test(n)) return { k: byName() };
+    let S = [];
+    try{ const wb = XLSX.read(await f.arrayBuffer(), { type:"array", sheetRows:12 }); S = wb.SheetNames.map(s=> ({ n:T(s), A: XLSX.utils.sheet_to_json(wb.Sheets[s], { header:1, defval:null, raw:true }) })); }catch(e){ return { msg:"엑셀을 열지 못했습니다" }; }
+    if(S.some(s=> /\d\d-\d\d\(.\)\s*출고/.test(s.n)) || /매장분배표|출고요청서|배차요청/.test(n)) return { msg:"이미 만든 결과 파일입니다 — 넣을 칸이 없습니다" };
+    const head = s=>{ for(let i=0;i<s.A.length;i++){ const r = (s.A[i]||[]).map(T); if(r.includes("FC") && r.some(x=> /^(로케이션|Location|LOT_FULL_NAME)$/i.test(x))) return { i, r }; } return null; };
+    const H = S.map(s=> Object.assign({ s }, head(s))).filter(x=> x.r);
+    const isBid = H.some(h=> h.r.includes("매장판매가") && h.r.includes("도매가"));
+    if(H.some(h=> h.r.includes("LOT_FULL_NAME")) && await fiIsFixedXlsx(f)) return { k: isBid ? "disp" : "fix" };
+    if(isBid){
+      if(/dead\s*wood|데드\s*우드/i.test(n) || S.filter(s=> /^[A-Z]{1,2}$/.test(s.n)).length) return { k:"disp" };
+      const h = H.find(x=> x.s.A[x.i] && x.r.some(c=> /^grouping$/i.test(c)));
+      if(h){ const g = h.r.findIndex(c=> /^grouping$/i.test(c)), v = h.s.A.slice(h.i+1).map(r=> T(r && r[g])).filter(Boolean); if(v.length && v.every(x=> /^XL[A-Z]{1,2}$/i.test(x)) && !/임박|EOS|파손/i.test(n)) return { msg:"정기비딩 낙찰파일입니다 — ③에서 나누지 않습니다. 출고 메일을 넣어 주세요" }; }
+      if(H.some(x=> x.r.some(c=> /^NO\.?$/i.test(c)) && x.s.A.slice(x.i+1).some(r=> (r||[]).some(c=> /^\d{5}[A-Z]{1,3}$/.test(T(c)))))) return { msg:"정기비딩 낙찰파일입니다 — ③에서 나누지 않습니다. 출고 메일을 넣어 주세요" };
+      return { k:"kd" };
+    }
+    if(/요약/.test(n) && !/원본/.test(n)) return {};
+    if(byName()) return { k: byName() };
+    if(S.some(s=> s.n.toUpperCase()==="EOS") || H.some(h=> h.r.includes("로케이션") && h.r.some(x=> /외부\s*SKU/i.test(x)))) return { k:"es" };
+    if(S.some(s=> s.n.toUpperCase()==="RAW" && s.A.slice(0,12).some(r=> (r||[]).some(c=> /^\d{5}[A-Z]{1,3}$/.test(T(c)))))) return { k:"ls" };
+    if(S.some(s=> s.A.some(r=>{ const x = (r||[]).map(T); return x.includes("매장") && x.includes("청구금액"); }))) return { msg:"매출 자료 같습니다 — 위 '자료' 칸에 넣어 주세요" };
+    return {};
+  };
+  async function put(k, fs){   // 칸에 넣기 — 각 칸의 원래 처리 그대로
+    const tab = { ls:"ls", es:"es", fds:"fd", dws:"dw", evs:"ev", frs:"fr" }[k]; if(tab) genTab(tab);
+    go(tab ? "genSumBox" : k==="fix" ? "genBidBox" : k==="kd" ? "kdBox" : "fiDispBox");
+    if(k==="disp") return fiDispDropFiles(fs);
+    if(k==="fix") return genFixRoute(fs);
+    if(k==="frs") return frHandleFiles(fs);
+    const fn = { ls:lsHandleFile, es:esHandleFile, fds:fdsHandleFile, dws:dwHandleFile, evs:evsHandleFile, kd:kdHandleFile }[k];
+    for(const f of fs){ await fn(f); scan(); }   // 여러 개면 하나씩 — 만든 파일은 '오늘 만든 파일'에 다 남음
+  }
+  let busy = false, askQ = [];
+  const TXTK = { ls:"①", es:"①", fds:"①", dws:"①", evs:"①", frs:"①", fix:"②", kd:"③", disp:"④" };
+  window.kkRoute = async function(list){
+    const fs = Array.from(list||[]); if(!fs.length) return;
+    if(busy){ showNotice("앞 파일을 처리하는 중입니다 — 끝나면 다시 넣어 주세요."); return; } busy = true;
+    const G = {}, msg = [], ok = [];
+    try{
+      showNotice(`파일 ${fs.length}개 확인 중…`);
+      for(const f of fs){ const r = await kkSniff(f).catch(()=> ({})); if(r.msg) msg.push(`${f.name}: ${r.msg}`); else if(r.k) (G[r.k] = G[r.k]||[]).push(f); else askQ.push(f); }
+      const order = ["ls","es","fds","dws","evs","frs","fix","kd","disp"].filter(k=> G[k]);
+      order.forEach(k=> G[k].forEach(f=> ok.push(`${f.name} → ${TXTK[k]} ${KIND[k]}`)));
+      const all = ok.concat(msg.map(m=> "⚠ "+m)); if(all.length) showNotice((all.length>1 ? `파일 ${fs.length}개 — ${ok.length}개 넣음${msg.length ? `, ${msg.length}개 못 넣음` : ""}\n` : "") + all.join("\n")); else $("noticeBar").hidden = true;
+      drawAsk();
+      for(const k of order){ try{ await put(k, G[k]); }catch(e){ console.error(e); showNotice(`⚠ ${G[k][0].name} 처리 실패 — ${e && e.message || e}`); } }
+    } finally { busy = false; draw(); }
+  };
+  function drawAsk(){ const e = $("kkAsk"), f = askQ[0]; e.hidden = !f; if(!f){ e.innerHTML = ""; return; }
+    e.innerHTML = `<b>${escHtml(f.name)}</b> — 어떤 파일인가요? ` + ["ls","es","fds","dws","evs","frs","kd","disp"].map(k=> `<button type="button" class="act fi-mini" data-kk-kind="${k}">${TXTK[k]} ${KIND[k]}</button>`).join(" ") + ' <button type="button" class="act fi-mini" data-kk-kind="">넣지 않기</button>';
+    e.scrollIntoView({ block:"center" }); }
+  $("kkAny").addEventListener("click", ()=> $("kkAnyInput").click());
+  $("kkAnyInput").addEventListener("change", e=>{ const fs = Array.from(e.target.files||[]); kkRoute(fs).finally(()=>{ e.target.value = ""; }); });
+  bar.addEventListener("click", async e=>{ const b = e.target.closest("[data-kk-kind]"); if(!b) return; if(busy) return; const f = askQ.shift(); drawAsk(); if(f && b.dataset.kkKind){ busy = true; try{ await put(b.dataset.kkKind, [f]); }catch(x){ console.error(x); showNotice(`⚠ ${f.name} 처리 실패 — ${x && x.message || x}`); } finally{ busy = false; draw(); } } });
+  const isFiles = e=> shown() && e.dataTransfer && Array.from(e.dataTransfer.types||[]).includes("Files");
+  let hintT = 0; const hintOff = ()=>{ clearTimeout(hintT); hint.hidden = true; };
+  document.addEventListener("dragover", e=>{ if(!isFiles(e)) return; const own = e.target.closest && e.target.closest(".fi-drop,.up-card,.modal-overlay"); hint.hidden = !!own; clearTimeout(hintT); hintT = setTimeout(hintOff, 400); }, true);
+  document.addEventListener("dragover", e=>{ if(isFiles(e)) e.preventDefault(); });
+  const drop = e=>{ e.preventDefault(); e.stopPropagation(); document.querySelectorAll(".dragover,.fi-card-drag").forEach(x=> x.classList.remove("dragover","fi-card-drag")); kkRoute(Array.from(e.dataTransfer.files||[])); };
+  document.addEventListener("drop", e=>{ hintOff(); if(isFiles(e) && e.target.closest && e.target.closest("#view-fixed .kf-off")) drop(e); }, true);   // 접힌 칸 위에 놓으면 종류부터 보고
+  document.addEventListener("drop", e=>{ if(isFiles(e) && !e.defaultPrevented) drop(e); });   // 어느 칸도 안 받은 곳
+
+  // ================= ⑤ 오늘 만든 파일 =================
+  const RK = "kk_recent_v1", DAY = ()=> tdDay(); let recent = [], more = false; const seen = new WeakSet();
+  const wait = _idbGetRaw(RK).then(a=>{ const all = Array.isArray(a) ? a : []; recent = all.filter(x=> x.day===DAY()); all.filter(x=> x.day!==DAY()).forEach(x=> _idbSetRaw("kk_recent_"+x.id, null).catch(()=>{})); if(all.length!==recent.length) _idbSetRaw(RK, recent).catch(()=>{}); drawRecent(); }).catch(()=>{});
+  window.kkRecentAdd = function(name, bytes){
+    if(!name || !bytes) return Promise.resolve(); const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer || bytes); if(!u8.length) return Promise.resolve();
+    return wait.then(async ()=>{ const id = Date.now()+"_"+Math.random().toString(36).slice(2,7);
+      await _idbSetRaw("kk_recent_"+id, u8);
+      const drop = recent.filter(x=> x.name===name || x.day!==DAY()); recent = [{ id, name, size:u8.length, at:Date.now(), day:DAY() }].concat(recent.filter(x=> !drop.includes(x)));
+      while(recent.length>30) drop.push(recent.pop());
+      drop.forEach(x=> _idbSetRaw("kk_recent_"+x.id, null).catch(()=>{})); await _idbSetRaw(RK, recent); drawRecent(); }).catch(e=> console.warn("recent", e));
+  };
+  function scan(){   // 새로 만든 결과를 자동으로 담음(받기를 안 눌렀어도)
+    const add = (o, n, b)=>{ if(o && typeof o==="object" && b && !seen.has(o)){ seen.add(o); kkRecentAdd(n, b); } };
+    try{ [_lsCur,_esCur,_fdsCur,_dwSum,_evsCur,_frCur].forEach(o=> o && add(o, o.name, o.bytes)); [_liqCur,_fdCur,_dwCur,_evbCur].forEach(o=> o && o.b && add(o, o.b.outName, o.bytes));
+      if(_eosCur) (_eosCur.files||[]).forEach(x=> add(x, x.b.outName, x.bytes)); if(_kdCur) add(_kdCur, _kdCur.outName, _kdCur.bytes); if(_fiCur) (_fiCur.builds||[]).forEach(b=> add(b, b.outName, b._bytes)); }catch(e){ console.warn(e); }
+  }
+  const tag = n=> /매장분배표/.test(n) ? "분배표" : /출고요청서/.test(n) ? "출고요청서" : /요약/.test(n) ? "요약본" : /신선/.test(n) ? "신선" : "낙찰파일";
+  function drawRecent(){
+    const el = $("kkRecent"); if(!el) return; const L = recent.filter(x=> x.day===DAY()), N = more ? L : L.slice(0,3);
+    const h = !L.length ? "" : `<span class="kk-rl">오늘 만든 파일</span>` + N.map(x=> `<button type="button" class="act fi-mini" data-kk-re="${x.id}" title="${escHtml(x.name)} · ${new Date(x.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} · 다시 받기 (이 PC에 오늘만 보관)">⬇ <b>${tag(x.name)}</b> <span>${escHtml(x.name.replace(/\.xlsx$/i,""))}</span></button>`).join("") + (L.length>3 ? `<button type="button" class="act fi-mini" data-kk-more="1">${more ? "접기" : "+"+(L.length-3)}</button>` : "");
+    if(el._h!==h){ el._h = h; el.innerHTML = h; }
+  }
+  $("kkRecent").addEventListener("click", async e=>{ const b = e.target.closest("button"); if(!b) return; if(b.dataset.kkMore){ more = !more; drawRecent(); return; }
+    const x = recent.find(r=> r.id===b.dataset.kkRe); if(!x) return; const v = await _idbGetRaw("kk_recent_"+x.id).catch(()=> null); if(v) fiDownloadBytes(x.name, v, true); else showNotice("이 PC에 보관된 파일이 없습니다 — 다시 만들어 주세요."); });
+
+  // ================= ③ 다음 할 일 =================
+  function nextStep(){
+    const g = _genTab, today = a=> tdToday(a||[]).length>0;
+    if(_fiDisp || (_fiCombo.ids||[]).length){
+      const E = fiComboEntries(), st = E.map(h=> fiComboState(h)), q = st.reduce((s,x)=> s+x.pending+x.destMiss, 0);
+      if(q) return { t:`④ 확인할 곳 ${q}개`, go:"fiDispBox" };
+      if(E.length) return { t:"출고요청서 받기", dl:1 };
+    }
+    const S = { ls:[_lsCur,_liqCur,LIQ_HISTORY,"liqLots"], es:[_esCur,_eosCur,EOS_HISTORY,"eosLots"], fd:[_fdsCur,_fdCur,FD_HISTORY.filter(h=> h.kind!=="dw"),"fdLots"], dw:[_dwSum,_dwCur,FD_HISTORY.filter(h=> h.kind==="dw"),"dwLots"], ev:[_evsCur,_evbCur,EVB_HISTORY,"evbLots"], fr:[_frCur,null,[],""] }[g];
+    if(!S) return null;
+    if(g==="fr") return _frCur ? { t:"① 신선 리스트 받기", go:"genSumBox" } : { t:"① 신선 원본 넣기", go:"genSumBox" };
+    if(S[1] || (!S[0] && today(S[2]))){
+      if((g==="es" || g==="fd") && !_kdCur) return { t:"③ 매장 분배 (낙찰파일 넣기)", go:"kdBox" };
+      return today(FI_DISPATCH_HISTORY) ? null : { t:"④ 출고 메일 넣기", go:"fiDispBox" };
+    }
+    if(S[0]) return { t:"② 낙찰 LOT 입력", go:"genBidBox", f:S[3] };
+    return { t:"① 원본 넣기", go:"genSumBox" };
+  }
+  function drawNext(){ let n = null; try{ n = nextStep(); }catch(e){ console.warn(e); } nx = n; const b = $("kkNext"), t = n ? `다음 → ${n.t}` : ""; b.hidden = !n; if(b.textContent!==t) b.textContent = t; }
+  $("kkNext").addEventListener("click", ()=>{ drawNext(); if(!nx) return; if(nx.dl){ const b = nav.querySelector("[data-all-dl]"); if(b) b.click(); return; } go(nx.go); if(nx.f) setTimeout(()=>{ const e = $(nx.f); if(e && e.offsetParent) e.focus({ preventScroll:true }); }, 500); });
+
+  // ================= ④ 출고 임박 알림: 오늘 · 내일 출고인데 도착지 · 확인이 안 끝난 건 =================
+  window.kkDueList = function(){
+    const D = [tdDay(), tdDay(new Date(Date.now()+864e5))], out = D.map(()=> ({ n:0, bad:0, plt:0, id:null })), seenK = new Set();
+    (FI_DISPATCH_HISTORY||[]).filter(h=> !fiDispIsDeleted(h.id)).sort((a,b)=> (b.updatedAt||b.id)-(a.updatedAt||a.id)).forEach(h=>{
+      const R = (h.rows||[]).filter(r=> !r.skip && D.includes(rlDateKey(r.outboundDate||""))); if(!R.length) return;
+      const eosQ = h.matchInfo && h.matchInfo.eos ? fiComboState(h).pending>0 : false;
+      R.forEach(r=>{ const d = rlDateKey(r.outboundDate), k = d+"|"+(r.bidcode ? fiLedgerKey(r.bidcode, r.number, r.fc) : JSON.stringify([r.number,r.fc,r.type,r.pallets])); if(seenK.has(k)) return; seenK.add(k);   // 같은 건은 가장 최근 기록으로
+        const o = out[D.indexOf(d)]; o.n++; if(eosQ || !T(r.dest) || fiDispPltOdd(r)){ o.bad++; o.plt += +r.pallets||0; if(!o.id) o.id = h.id; } }); });
+    return out;
+  };
+  function drawDue(){
+    let L = null; try{ L = kkDueList(); }catch(e){ console.warn(e); return; }
+    const p = L.map((o,i)=> o.bad ? `<button type="button" class="${i ? "d1" : "d0"}" data-due="${o.id}">${i ? "내일" : "🚨 오늘"} 출고 ${o.n}건 중 <b>${o.bad}건</b> 도착지 · 확인 안 끝남${o.plt ? ` (${num(o.plt)}PLT)` : ""} <u>열기</u></button>` : "").join("");
+    due.hidden = !p; if(due._h!==p){ due._h = p; due.innerHTML = p; }
+  }
+  due.addEventListener("click", e=>{ const b = e.target.closest("[data-due]"); if(!b) return; const h = FI_DISPATCH_HISTORY.find(x=> x.id===+b.dataset.due); if(h){ _fiDisp = JSON.parse(JSON.stringify(h)); fiComboAdd(h.id); fiDispRender(); } go("fiDispBox"); setTimeout(()=>{ const r = $("fiDispResult"); if(r && r.innerHTML.trim()) r.scrollIntoView({ behavior:"smooth", block:"start" }); }, 600); });
+
+  function draw(){ scan(); drawNext(); drawDue(); drawRecent(); }
+  const _td = tdRender; tdRender = function(){ const r = _td.apply(this, arguments); clearTimeout(draw._t); draw._t = setTimeout(draw, 60); return r; };   // 4초마다 · 종류 바꿀 때 · 기록 바뀔 때 같이
+  document.addEventListener("click", ()=>{ if(shown()){ clearTimeout(draw._c); draw._c = setTimeout(draw, 400); } });
+  draw();
+})();
 </script>
 </body>
 </html>
