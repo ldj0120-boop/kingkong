@@ -1980,6 +1980,14 @@
   .g-store-nav.pinned{top:62px;padding-right:12px;}
   #cloudBadge{top:auto;bottom:26px;}
   @media (max-width:820px){ .tabs{gap:5px;} .tab{padding:8px 4px;gap:5px;} .tab-ic{display:none;} .tab-tx b{font-size:14.5px;letter-spacing:-.04em;} }
+  /* build 498: 긴 화면 접기 — 제목은 항상 보이고 누르면 펴짐 */
+  .kf>.kf-h,.kf-nx{cursor:pointer;} .kf>.kf-h::after,.kf-nx::after{content:"접기 ▴";margin-left:auto;flex:none;font-size:13px;font-weight:700;color:var(--muted2);padding-left:12px;white-space:nowrap;letter-spacing:0;}
+  .kf.kf-off>.kf-h::after,.kf-nx.kf-off::after{content:"펼치기 ▾";color:var(--amber);}
+  .kf.kf-off>:not(.kf-h){display:none !important;} .kf-nx.kf-off+table{display:none !important;}
+  .kf>.kf-h:hover::after,.kf-nx:hover::after{text-decoration:underline;} .kf.kf-off>.mix-sec-h{margin-bottom:0;}
+  .kf-nx::after,#goals04Wrap>.kf-h::after{float:right;}
+  .kf>.p-hd.kf-h{position:relative;padding-right:104px !important;} .kf>.p-hd.kf-h::after{position:absolute;right:18px;top:20px;}
+  #kfAll{font-size:14px;font-weight:700;white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -1987,7 +1995,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 497 · 2026-12-22</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 498 · 2026-12-22</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2002,6 +2010,7 @@
         <button data-w="wide"   title="화면 전체 — 열이 많은 표를 한 번에 볼 때">넓게</button>
       </div>
     </div>
+    <button type="button" id="kfAll" class="act" title="접힌 칸을 모두 펴거나 다시 접습니다 — 이 PC가 기억합니다">모두 펴기</button>
     <div class="count-pill"><span class="dot"></span><span class="n" id="totalCount">0</span><span class="lab">출고</span></div>
     <button type="button" id="impBtn" class="act" title="개선 제안 — Claude가 점검해서 올린 개선안, 승인한 것만 반영">💡<span id="impBadge" style="display:none">0</span></button>
     <button type="button" id="setOpenBtn" class="act set-open admin-only" title="설정 — 엑셀 내보내기 · 카테고리 지정 · 승현 PLT 로그인 · 초기화">⚙</button>
@@ -14524,12 +14533,55 @@ function kkLazyDet(attrs, summary, body){
 document.addEventListener("toggle", e=>{ const d = e.target; if(!d || d.tagName!=="DETAILS" || !d.open || !d.dataset.lazy) return;
   const h = _kkLazy[d.dataset.lazy]; delete _kkLazy[d.dataset.lazy]; d.removeAttribute("data-lazy");
   const ph = d.querySelector(":scope > .kk-lazy-ph"); if(ph && h!=null) ph.outerHTML = h; }, true);
-/* build 449/450: 접혀 있던 카드(펼치기)를 페이지 열 때마다 펼쳐서 보여 줌. 접은 것은 기억하지 않음. */
+/* build 449/450: 접혀 있던 카드(펼치기)를 페이지 열 때마다 펼쳐서 보여 줌.
+   build 498: 매출 · 카테고리 · 매장 · 비딩 탭은 긴 칸을 접어 둠(제목은 항상 보임). 누른 것은 이 PC가 기억 · 머리글 [모두 펴기]로 한 번에.
+   재고 · 공급 탭과 요약 탭은 예전처럼 항상 펴짐. 자동 검사(navigator.webdriver)에서는 다 펴 둠. */
+var kkFoldOpenFor = function(){};
 (function(){
   const SEL = "details.g-store-more, details.da-details, details.fi-ref, details.agg-card.px-src";
-  function scan(){ document.querySelectorAll(SEL).forEach(d=>{ if(d.dataset.kkAuto) return; d.dataset.kkAuto = "1"; if(!d.open) d.open = true; }); }
-  let pend = false; const q = ()=>{ if(pend) return; pend = true; requestAnimationFrame(()=>{ pend = false; scan(); }); };
-  const start = ()=>{ try{ localStorage.removeItem("kk_card_fold_v1"); }catch(_){} scan(); new MutationObserver(q).observe(document.body, {childList:true, subtree:true}); };
+  const DET_FOLD = "#goals04Wrap, #goals11Wrap, #mixWrap, #salesDetailPanel";
+  // host = 접는 칸, head = 항상 보이는 제목, off = 처음에 접힘
+  const RULES = [
+    { host:"#kgSumCard", head:".p-hd", off:1 }, { host:"#periodCard", head:".p-hd", off:1 }, { host:"#goals04Wrap", head:".g-tbl-title", off:1 },
+    { host:"#mixWrap .bx-sec", head:".mix-sec-h", off:h=> (h.querySelector("span")||{}).textContent!=="1" },
+    { host:"#genSumBox", head:".p-hd", off:0 }, { host:"#genBidBox", head:".p-hd", off:1 }, { host:"#kdBox", head:".p-hd", off:1 }, { host:"#fiDispBox", head:".p-hd", off:1 },
+    { host:"#view-fixed > .agg-card:has(> #fiHistory)", head:".p-hd", off:1 } ];
+  const LS = "kk_fold_v2"; let ST = { all:null, k:{} };
+  try{ const o = JSON.parse(localStorage.getItem(LS)||"null"); if(o && o.k) ST = o; }catch(_){}
+  const save = ()=>{ try{ localStorage.setItem(LS, JSON.stringify(ST)); }catch(_){} };
+  let test = false; try{ test = !!navigator.webdriver && localStorage.getItem("kk_fold_test")!=="1"; }catch(_){}
+  const keyOf = t => String(t||"").replace(/[\d.,%~\/:|ⓘⒾ]+/g,"").replace(/\s+/g," ").trim().slice(0,28);
+  const isOff = (key, def)=> test ? false : ST.k[key]!=null ? !!ST.k[key] : ST.all!=null ? !!ST.all : !!def;
+  const later = ()=> setTimeout(()=>{ try{ window.dispatchEvent(new Event("resize")); }catch(_){} }, 30);   // 옆으로 밀기 줄 폭 다시 계산
+  function scan(){
+    document.querySelectorAll(SEL).forEach(d=>{ if(d.dataset.kkAuto) return; d.dataset.kkAuto = "1"; const sm = d.querySelector(":scope > summary");
+      const fold = d.closest(DET_FOLD) && !(sm && /^매장별 변화/.test(sm.textContent)); d._kfKey = fold ? "d:" + keyOf(sm && sm.textContent) : null;
+      const open = !(fold && isOff(d._kfKey, 1)); if(d.open!==open) d.open = open; });
+    RULES.forEach(R=> document.querySelectorAll(R.host).forEach(h=>{ let hd = h._kfHd; if(hd && hd.parentNode===h) return;
+      hd = [...h.children].find(c=> c.matches(R.head)); if(!hd) return; h._kfHd = hd; hd.classList.add("kf-h"); h.classList.add("kf");
+      h._kfKey = "h:" + (h.id || keyOf(hd.textContent)); h._kfDef = typeof R.off==="function" ? R.off(hd) : R.off; h.classList.toggle("kf-off", isOff(h._kfKey, h._kfDef)); }));
+    document.querySelectorAll("#salesMonthlyWrap > div").forEach(d=>{ if(d._kfKey || !/^\s*월별 카테고리 점유율/.test(d.textContent) || !(d.nextElementSibling && d.nextElementSibling.tagName==="TABLE")) return;
+      d._kfKey = "n:점유율"; d._kfDef = 1; d.classList.add("kf-nx"); d.classList.toggle("kf-off", isOff(d._kfKey, 1)); });
+    btn();
+  }
+  const all = ()=> [...document.querySelectorAll(".kf, .kf-nx")];
+  function btn(){ const b = document.getElementById("kfAll"); if(b){ const t = ST.all===0 ? "다시 접기" : "모두 펴기"; if(b.textContent!==t) b.textContent = t; } }
+  function set(h, off, keep){ h.classList.toggle("kf-off", off); if(keep){ ST.k[h._kfKey] = off ? 1 : 0; h._kfUser = off ? Date.now() : 0; save(); } if(!off) later(); }
+  kkFoldOpenFor = el=>{ for(let e = el; e && e.nodeType===1; e = e.parentElement){ if(e.classList.contains("kf-off")) set(e, false); if(e.tagName==="DETAILS" && e!==el && !e.open) e.open = true;
+      const p = e.previousElementSibling; if(p && p.classList.contains("kf-nx") && p.classList.contains("kf-off")) set(p, false); } };
+  // 사이트가 어떤 칸으로 데려갈 때(바로 가기 · 결과 보여 주기)는 접혀 있어도 먼저 편다
+  const siv = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function(a){ try{ kkFoldOpenFor(this); }catch(_){} return siv.call(this, a); };
+  document.addEventListener("click", e=>{ const t = e.target; if(!t || !t.closest) return;
+    if(t.closest("#kfAll")){ ST = { all: ST.all===0 ? null : 0, k:{} }; save(); all().forEach(h=> set(h, isOff(h._kfKey, h._kfDef))); document.querySelectorAll("details").forEach(d=>{ if(d._kfKey) d.open = !isOff(d._kfKey, 1); }); btn(); later(); return; }
+    const sm = t.closest("summary"); if(sm){ const d = sm.parentElement; if(d && d._kfKey){ ST.k[d._kfKey] = d.open ? 1 : 0; save(); } return; }   // 누르기 직전 상태가 열림 → 접음
+    const hd = t.closest(".kf-h, .kf-nx"); if(!hd || t.closest("button,a,input,select,label,textarea")) return;
+    const h = hd.classList.contains("kf-nx") ? hd : hd.parentElement; set(h, !h.classList.contains("kf-off"), true); });
+  // 비딩 탭: 파일을 넣은 뒤 2분 안에 결과가 생긴 칸 · 파일을 끌고 온 칸은 저절로 편다
+  let fileAt = 0; const mark = ()=>{ fileAt = Date.now(); };
+  document.addEventListener("change", e=>{ if(e.target && e.target.type==="file") mark(); }, true); document.addEventListener("drop", mark, true); document.addEventListener("paste", mark, true);
+  document.addEventListener("dragenter", e=>{ const h = e.target && e.target.closest && e.target.closest("#view-fixed .kf-off"); if(h) set(h, false); }, true);
+  const start = ()=>{ scan(); new MutationObserver(ms=>{ scan();
+      if(Date.now() - fileAt < 120000) ms.forEach(m=>{ if(!m.addedNodes.length || m.target.nodeType!==1) return; const h = m.target.closest("#view-fixed .kf-off"); if(h && !(h._kfUser > fileAt)) set(h, false); }); }).observe(document.body, {childList:true, subtree:true}); };
   if(document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
 function goalsRender10Body(ctx){
@@ -30461,7 +30513,7 @@ function fiDispAddDeleted(ids){
 function kkNavWire(){
   const nav = document.getElementById("kkNav"); if(!nav || nav._w) return; nav._w = 1;
   nav.addEventListener("click", e=>{ const a = e.target.closest && e.target.closest("[data-go]"); if(!a) return; e.preventDefault();
-    const t = document.getElementById(a.dataset.go); if(!t) return;
+    const t = document.getElementById(a.dataset.go); if(!t) return; kkFoldOpenFor(t);
     const y = window.scrollY + t.getBoundingClientRect().top - nav.offsetHeight - 72;   // build 497: 위 메뉴 줄 포함 · 고정 줄에 가리지 않게
     window.scrollTo({ top: Math.max(0, y), behavior:"smooth" }); });
   document.querySelectorAll("#view-fixed .fi-drop-s:not([id]), #view-fixed .agg-card > .p-hd > .meta:not([id])").forEach(e=>{ if(!e.title) e.title = e.textContent.trim(); });
