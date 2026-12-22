@@ -1978,7 +1978,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 495 · 2026-12-22</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 496 · 2026-12-22</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -3348,6 +3348,12 @@ let HQ_M = {};        // month -> store -> {cat: qty}  (본사 출고계획서)
 let APPLIANCE_M = {}; // month -> store -> {cat: qty}  (가전센터)
 let CENTER_DIRECT_M = {}; // month -> store -> {cat: qty}  (센터 출고내역서 중 "직출"만 — 본사 파일엔 없어 항상 더함)
 let FRESH_M = {};     // month -> store -> {신선식품|수박: qty}
+/* build 496 (2026-12-22 사용자 확인): 신선 공급 자료(PLT)는 더 이상 안 들어온다 → 신선은 공급 · 전환율이 아니라 '매출 대비'(신선 매출 ÷ 전체 매출)로 본다.
+   저장된 옛 FRESH_M은 지우지 않고, 목표 대비 · 전환율 · 솔루션 · 늦음 알림에서만 뺀다. */
+const FRESH_BY_SALES = true;
+function freshShareOf(stores, ms){ let f = 0, t = 0; const set = stores ? new Set(stores) : null;
+  ms.forEach(m=>{ const G = g11Merged(m); Object.keys(G).forEach(s=>{ if(set && !set.has(s)) return; Object.keys(G[s]||{}).forEach(c=>{ const v = +((G[s][c]||{}).amount) || 0; t += v; if(salesCatGroup(c)==="신선식품") f += v; }); }); });
+  return { f, t, p: t>0 ? f/t*100 : null }; }
 let FRESH_LIVE_D = {};  // build 331: {YYYY-MM-DD: {매장: 신선 PLT}} 승현 리퀴데이션(신선) 날짜별 — 진행 중 달 공급액을 날짜까지만 자르려고
 let FRESH_SUMMARY_M = {};  // build 90: {YYYY-MM: 파일명} — 신규 양식(매장별분류 요약, D열 합계 PLT)으로 신선식품을 채운 달. 이 달은 구양식 취합본이 신선식품을 덮어쓰지 않는다.
 // ★ build 62 (2026-09-29): 직출을 날짜 단위로도 들고 있는다. 9월부터 센터가 직출만 따로 모은
@@ -5194,10 +5200,10 @@ function freshInfo(){
       if(sp && sp.last){ c.tip += ` · ${sp.src==="disp" ? "배차 앱(진천센터 📤 센터 출고내역서)" : "승현 사이트(출고내역서 올리기)"}에서 ${new Date(sp.at).toLocaleString("ko-KR")}에 받음 — ${sp.first}~${sp.last} ${sp.days}일치`; }
       try{ c.tip += " · 배차 앱에서 10분마다 자동 받기(관리자 PC에서 사이트가 열려 있을 때)" + (DISP_SHIP_STATUS.state==="login" ? " · ⚠ 배차 앱 연결 안 됨 — 본사 이름 + PIN 필요" : DISP_SHIP_STATUS.state==="error" ? " · ⚠ 받기 오류: " + DISP_SHIP_STATUS.error : ""); }catch(_){}
       return c; })(),
-    (()=>{ const c = monthly("신선 공급", FRESH_M, maxKey(FRESH_LIVE_D));   // build 448: 승현 신선 PLT 입고 마지막 날짜로 늦음 판정   // build 152: 승현 사이트에서 받았으면 받은 시각을 같이
+    ...(FRESH_BY_SALES ? [] : [(()=>{ const c = monthly("신선 공급", FRESH_M, maxKey(FRESH_LIVE_D));   // build 448: 승현 신선 PLT 입고 마지막 날짜로 늦음 판정   // build 152: 승현 사이트에서 받았으면 받은 시각을 같이
       const fz = PLT_LIVE_META && PLT_LIVE_META.fresh; const cm = fmtDate(new Date()).slice(0,7);
       if(fz && fz.months && fz.months.includes(cm) && c.cls==="ok"){ const d = new Date(fz.at); c.txt = `${+cm.slice(5)}월 · ${d.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}`; c.tip += ` · 승현 사이트(리퀴데이션 분배관리 · 신선)에서 ${d.toLocaleString("ko-KR")}에 받음`; }
-      return c; })(),
+      return c; })()]),
     (()=>{ // build 280: 운영계획(목표매출) = 승현 매장운영 실시간
       const k = opsMonthKey(); const at = OPS_PLAN && OPS_PLAN.at ? new Date(OPS_PLAN.at) : null;
       if(!k || !at) return { label:"운영계획", txt:"엑셀 고정값", cls:"warn", tip:"목표매출 · 공급계획이 아직 승현 사이트 '5. 매장운영'에서 안 받아졌습니다 — 사이트에 저장된 운영계획 엑셀 값을 씁니다. 관리자가 승현 로그인하면 자동으로 받습니다." };
@@ -8043,7 +8049,7 @@ function renderTrend(){
       // 이번 달 신선 파일이 아직 없으면 전월도 신선을 빼고 비교한다(안 그러면 -70%대로 잘못 보인다)
       deltaLine(_mt.monthOnly===0 && _mtPrev.monthOnly>0 ? "전월 대비 (신선 제외)" : "전월 대비", thisMonthElapsed + _mt.monthOnly, hasLastMonth?(lastMonthFull + (_mt.monthOnly===0 ? 0 : _mtPrev.monthOnly)):null),
       deltaLine("전월 동기간 대비", thisMonthElapsed, hasShiftedMonth?lastMonthSamePeriod:null)
-    ].concat(_mt.monthOnly===0 && _mtPrev.monthOnly>0 ? [`<div class="delta-line"><span class="lbl" style="color:var(--amber)">이번 달 신선 출고내역서 미업로드 — 신선 PLT 빠짐</span></div>`] : []),
+    ].concat(!FRESH_BY_SALES && _mt.monthOnly===0 && _mtPrev.monthOnly>0 ? [`<div class="delta-line"><span class="lbl" style="color:var(--amber)">이번 달 신선 출고내역서 미업로드 — 신선 PLT 빠짐</span></div>`] : []),
     `이번 달 1일부터 매장으로 보낸 PLT 합계입니다.
 기간: ${fmtDate(monthStart)} ~ ${fmtDate(latest)}
 날짜별 출고(본사·센터 병합 + 직출 + 가전센터): ${thisMonthElapsed} PLT
@@ -10494,7 +10500,7 @@ function goalsSupplyDetail(ctx, month){
     const rsM = (r.members && r.members.length ? r.members : [r.store]).find(x=> freshResumedIn(x, m));
     const rsDay = rsM ? +freshResumeDate(rsM).slice(8,10) : 0;   // build 315: 재개 달 — 재개일 전은 닫힘, 계획 페이스는 재개일부터
     const fStopNow = rsM ? (isOngoing && elapsed < rsDay) : (ffac<1 && (!isOngoing || elapsed >= Math.round(ffac*dim)+1));
-    const cats = Object.keys(plan.plt).map(pc=>{
+    const cats = Object.keys(plan.plt).filter(pc=> !(FRESH_BY_SALES && pc==="신선")).map(pc=>{
       const fresh = pc==="신선";
       const planPLTFull = plan.plt[pc] * (fresh ? ffac : 1), planPLT = fresh && ffac<1 ? (rsM ? plan.plt[pc]*Math.max(0, prorate - (rsDay-1)/dim) : Math.min(planPLTFull, plan.plt[pc]*prorate)) : planPLTFull*prorate;
       const actualPLT = pltInfo.byCat[pc] || 0;
@@ -10507,7 +10513,7 @@ function goalsSupplyDetail(ctx, month){
     const planPLTTotal = cats.reduce((a,c)=>a+c.planPLT,0);
     const planRevTotal = plan.opTotal*prorate;
     // 매장 전체 도달율도 "계획에 있는 카테고리"의 실제 출고만 분자로 쓴다(계획 외 물량 제외 — 사과 대 사과).
-    const actualPLT = Object.keys(plan.plt).reduce((a,pc)=>a+(pltInfo.byCat[pc]||0),0);
+    const actualPLT = cats.reduce((a,c)=>a+c.actualPLT,0);
     return { store:r.store, label:r.label, r, plan, cats, actualPLTAll: pltInfo.total, outside: pltInfo.outside, outsideTotal: pltInfo.outsideTotal,
              planPLTFullTotal, planPLTTotal, planRevFull: plan.opTotal, planRevTotal,
              actualPLT, actualRevenue,
@@ -10516,7 +10522,7 @@ function goalsSupplyDetail(ctx, month){
              companyPct: r.pct };
   });
   // 전사 카테고리별 합계(계획이 있는 매장만) — PLT만 실제와 대조하고, 매출은 "계획" 참고값만 낸다.
-  const catKeys = Object.keys(planParamsOf(m));
+  const catKeys = Object.keys(planParamsOf(m)).filter(pc=> !(FRESH_BY_SALES && pc==="신선"));
   const catTotals = catKeys.map(pc=>{
     let planPLT=0, planPLTFull=0, actualPLT=0, planRevFull=0;
     rows.forEach(x=>{ if(!x.cats) return; const c = x.cats.find(y=>y.cat===pc); if(!c) return;
@@ -10800,7 +10806,7 @@ function goalsCategoryEfficiency(scopedSales, scopeMonths){
     // 판매수량과 평균 단가 — "이 카테고리 금액이 왜 이렇게 크냐"를 가장 빨리 가려내는 값이다.
     const qty = (catAmt[cat] && catAmt[cat].qty) || 0;
     const unit = qty>0 ? amount/qty : null;
-    return { cat, amount, qty, unit, pltTotal, perPlt: pltTotal>0 ? amount/pltTotal : null, freshOnly, storeCnt };
+    return { cat, amount, qty, unit, pltTotal, perPlt: pltTotal>0 && !(FRESH_BY_SALES && cat==="신선식품") ? amount/pltTotal : null, freshOnly, storeCnt };
   }).filter(r=>r.amount>0 || r.pltTotal>0);
   rows.sort((a,b)=>(b.perPlt||-1)-(a.perPlt||-1));
   return rows;
@@ -12117,6 +12123,7 @@ function askSupplyAmt(q){
       Object.keys(F).forEach(s=>{ if(!askInStores(q, s)) return; const v = F[s]; if(!v) return; fresh += v; add(keyOf(s, "신선식품", `${m}-01`), v); }); });
     if(fresh) basis.push(`신선 = 입고 PLT × 계획 단가(승현과 같은 방식, 진행 중인 기간은 일수 비례)`);
   }
+  if(FRESH_BY_SALES && (!q.cat || q.cat==="신선식품")) q.notes.push("신선식품 공급액은 자료가 끝나 빠져 있습니다 — 신선은 매출 대비로 보세요");
   return { out, basis, days, fresh };
 }
 function askPlt(q){
@@ -12283,7 +12290,14 @@ function askRun(q){
       const S = askPlt(q); res.basis = S.basis; res.unit = "PLT"; res.rows = toRows(S.out, v=>({ v: Math.round(v*10)/10 })); share();
       res.title = `${cond} · ${S.months.join("·")} · 공급 PLT`; res.jump = "goals:10"; break; }
     case "conv": {
+      if(FRESH_BY_SALES && q.cat==="신선식품"){   // build 496: 신선 전환율 → 매출 대비
+        const q0 = { hours:null, notes:[] }, F = askSales(Object.assign({}, q, q0)), A0 = askSales(Object.assign({}, q, q0, { cat:null, by:"cat" }));
+        const T = {}; if(q.by==="cat"){ T["신선식품"] = Object.values(A0.out).reduce((a,x)=>a+x.v,0); } else { const cs = [...new Set(Object.keys(A0.out))]; cs.forEach(c=>{ const o = askSales(Object.assign({}, q, q0, { cat:c })).out; Object.keys(o).forEach(k=> T[k] = (T[k]||0) + o[k].v); }); }
+        res.rows = Object.keys(F.out).map(k=>({ k, v: T[k]>0 ? F.out[k].v/T[k]*100 : null, sub:`신선 매출 ${won(F.out[k].v)} ÷ 전체 매출 ${won(T[k]||0)}`, _s:F.out[k].v, _a:T[k]||0 }));
+        const ts = res.rows.reduce((x,r)=>x+r._s,0), ta = res.rows.reduce((x,r)=>x+r._a,0); res.total = ta>0 ? ts/ta*100 : null; res.unit = "%";
+        res.basis = [...F.basis, "신선은 공급 자료가 끝나 전환율 대신 매출 대비 = 신선 매출 ÷ 전체 매출"]; res.title = `${cond} · ${per} · 신선 매출 대비`; res.jump = "goals:12"; break; }
       const qq = Object.assign({}, q, { notes:[] }); const A = askSupplyAmt(qq), Sx = askSales(Object.assign({}, q, { notes:[], hours:null }));
+      if(FRESH_BY_SALES && !q.cat){ const F = askSales(Object.assign({}, q, { notes:[], hours:null, cat:"신선식품" })); Object.keys(F.out).forEach(k=>{ if(Sx.out[k]) Sx.out[k].v = Math.max(0, Sx.out[k].v - F.out[k].v); }); }
       res.rows = [...new Set([...Object.keys(A.out), ...Object.keys(Sx.out)])].map(k=>{ const s = (Sx.out[k]||{}).v||0, a = A.out[k]||0; return { k, v: a>0 ? s/a*100 : null, sub:`매출 ${won(s)} ÷ 공급액 ${won(a)}`, _s:s, _a:a }; }).filter(r=> r._s || r._a);
       const ts = res.rows.reduce((x,r)=>x+r._s,0), ta = res.rows.reduce((x,r)=>x+r._a,0); res.total = ta>0 ? ts/ta*100 : null; res.unit = "%";
       res.basis = [...Sx.basis, ...A.basis, "전환율 = 매출(이 사이트, 매일 업로드) ÷ 공급액(승현) — 같은 기간이라 이월 재고가 섞이는 참고값"]; q.notes.push(...qq.notes);
@@ -14253,7 +14267,7 @@ function diagBuild(ctx){
                        .reduce((a,h)=>a+stock[h],0);
     const stuck = Object.keys(stock).filter(h=>h!=="창고외 야적 PLT" && h!=="창고 보관가능 PLT")
                     .map(h=>({cat:h, v:stock[h]})).sort((x,y)=>y.v-x.v).slice(0,3).filter(x=>x.v>=10);
-    return { r, plt, t, tPrev, nr, eff, rev, perPlt: eff>0 ? rev/eff : null,
+    return { r, plt, t, tPrev, nr, eff, rev, perPlt: (()=>{ if(!FRESH_BY_SALES) return eff>0 ? rev/eff : null; const e = eff - (noRev.has("신선식품") ? 0 : (plt["신선식품"]||0)); return e>0 ? Math.max(0, rev - freshShareOf(r.members, [cur]).f)/e : null; })(),
              nrPct: t>0 ? nr/t*100 : null, dA, dB,
              trend: (dA>0 && dB!=null) ? (dB/dA-1)*100 : null,
              stock, stockTot, yard, room, stuck, memo: memos.join(" / ") };
@@ -14551,7 +14565,7 @@ function goalsRender10Body(ctx){
   const _outE = Object.entries(D.outsideTotals||{}).sort((a,b)=>b[1]-a[1]);
   const _outSum = _outE.reduce((a,[,v])=>a+v,0);
   // build 78: 합계 행 — 계획 카테고리 합계(신선 파일 없는 달은 신선 제외) + 계획 외 + 총 출고
-  const _fm = !(FRESH_M[D.month] && Object.keys(FRESH_M[D.month]).length);
+  const _fm = FRESH_BY_SALES || !(FRESH_M[D.month] && Object.keys(FRESH_M[D.month]).length);
   const _ct = D.catTotals.filter(c=> !(_fm && c.cat==="신선"));
   const _cP = _ct.reduce((a,c)=>a+c.planPLTFull,0), _cA = _ct.reduce((a,c)=>a+c.actualPLT,0), _cR = _ct.reduce((a,c)=>a+c.planRevFull,0);
   
@@ -14561,7 +14575,7 @@ function goalsRender10Body(ctx){
   // 이 달 출고 원천이 비어 있으면(파일 미업로드) 그 카테고리가 0으로 보이는 이유를 바로 밝힌다.
   const _srcMissing = [];
   const _hasM = mp => !!(mp[D.month] && Object.keys(mp[D.month]).length);
-  if(!_hasM(FRESH_M)) _srcMissing.push("신선 출고내역서(신선 PLT가 0으로 보임)");
+  if(!FRESH_BY_SALES && !_hasM(FRESH_M)) _srcMissing.push("신선 출고내역서(신선 PLT가 0으로 보임)");
   if(!_hasM(APPLIANCE_M)) _srcMissing.push("가전센터(방도리) 출고내역서");
   if(!_hasM(CENTER_M)) _srcMissing.push("센터 출고내역서");
   const _cDays = (SUPPLY_HISTORY||[]).filter(h=>h && !h.directOnly).map(h=>h.date).filter(d=>d && d.slice(0,7)===D.month).sort();
@@ -14625,7 +14639,7 @@ function goalsRender10Body(ctx){
     return `<td class="${g} t" title="${tt}">${fmt1(planFull)}</td>${stkTd(stk,g,title)}<td class="${g} a" title="${tt}">${fmt1(act)}</td><td class="${g} p ${st}" title="${tt}">${pctFull.toFixed(0)}%</td>`;
   };
   // 이번 달 신선 출고내역서가 없으면 신선은 0이 아니라 "파일 없음"으로 보이고 합계·정렬에서도 뺀다.
-  const freshMissing = !(FRESH_M[pm] && Object.keys(FRESH_M[pm]).length);
+  const freshMissing = FRESH_BY_SALES || !(FRESH_M[pm] && Object.keys(FRESH_M[pm]).length);
   const useCats = planCats.filter(pc=> !(freshMissing && pc==="신선"));
   // build 97: 사용자 요청 — FC파손·사입도 집계에 넣는다. 공급계획(목표)이 없는 카테고리라 각자 "실제" 열로 따로 보여주고,
   //   매장 합계의 "실제"와 달성률에 더한다(목표는 계획 카테고리 합계 그대로). "계획 외"에서는 뺀다.
@@ -14680,7 +14694,7 @@ function goalsRender10Body(ctx){
     <div class="g-tbl-title" style="margin-top:18px">출고 배정 도우미 — 카테고리별 목표 대비 부족 매장 (${ctx.mLbl(pm)})</div>
     <div class="pq-legend"><span>매장 칩 = <b>현재 공급/월 목표</b> PLT · <b>−N</b> = 목표까지 더 보내야 할 PLT, 많이 남은 매장부터</span>
       <span><span class="al-chip r" style="padding:0 6px">빨강</span> 경과일 기준 50% 미만</span><span><span class="al-chip y" style="padding:0 6px">노랑</span> 50~80%</span><span>회색 = 속도는 괜찮지만 아직 남음</span>
-      ${freshMissing?`<span style="color:var(--amber)">신선은 ${ctx.mLbl(pm)} 파일이 없어 제외</span>`:""}</div>
+      ${freshMissing?`<span style="color:var(--amber)">신선은 공급 자료가 끝나 제외 — 매출 대비로 봄(05 전환율)</span>`:""}</div>
     <div class="tblbox"><table class="g-tbl al-tbl">
       <thead><tr><th>카테고리</th><th>공급 목표</th><th>현재 공급</th><th>달성률</th><th>부족 매장</th><th>남은 PLT</th><th>매장별 현재/목표 · 부족</th></tr></thead>
       <tbody>${alRows.map(r=>`<tr><td><b>${escHtml(r.pc)}</b>${catSub(r.pc)?` <span class="pq-sub">${escHtml(catSub(r.pc))}</span>`:""}</td>
@@ -14702,7 +14716,7 @@ function goalsRender10Body(ctx){
       <span>${D.isOngoing?`달성 색은 ${D.dim}일 중 ${D.elapsed}일 경과 기준:`:"달성 색:"}</span>
       <span><i class="pq-sw s-g"></i>100%↑</span><span><i class="pq-sw s-b"></i>80~100%</span><span><i class="pq-sw s-y"></i>50~80%</span><span><i class="pq-sw s-r"></i>50% 미만</span>
       <span>– 계획 없음 · <b>FC파손·사입</b>은 공급계획이 없어 실제만 표시하고 합계 실제·달성률에 포함 · 계획 외 = 임박·생산재고 등(미포함) · 매장은 합계 달성률 낮은 순</span>
-      ${freshMissing?`<span style="color:var(--amber)">${ctx.mLbl(pm)} 신선 출고내역서 미업로드 → 신선 열 숨김</span>`:""}
+      ${freshMissing?`<span style="color:var(--amber)">신선은 공급 자료가 끝나 뺌 — 매출 대비로 봄(05 전환율)</span>`:""}
     </div>
     <div class="tblbox agg-scroll"><table class="g-tbl pq-tbl">
       <thead><tr><th class="pq-st" rowspan="2">매장</th><th colspan="4" class="gh gT">합계</th>${useCats.map((pc,i)=>`<th colspan="4" class="gh g${i%2}">${escHtml(pc)}${catSub(pc)?` <span class="pq-sub">${escHtml(catSub(pc))}</span>`:""}</th>`).join("")}${PQ_EXTRA.map(e=>`<th rowspan="2" class="gh gE">${escHtml(e.key)}<br><span class="pq-sub">실제${e.cats.length>1?' ('+e.cats.join('+')+')':''}</span></th>`).join("")}<th rowspan="2" class="pq-out">계획 외</th><th rowspan="2" class="pq-memo">기타<br><span class="pq-sub">매장 코멘트(재고 비고)</span></th></tr>
@@ -14744,7 +14758,7 @@ function goalsRender10Body(ctx){
     <tr class="pt-tot pt-avg"><td>매장 평균 <span class="pt-note">${_ptDirect.length}곳</span></td>${pMonths.map(m=>`<td class="mu">${(_tm(m)/(_ptDirect.length||1)).toFixed(1)}</td>`).join("")}<td></td><td></td></tr>${_ptOtherFoot}</tbody>`;
   const pltTrendBlock = pStores.length ? `
     <div class="g-tbl-title" style="margin-top:22px">매장별 공급 PLT 월별 추이 (${pMonths.map(m=>ctx.mLbl(m)).join(" → ")})</div>
-    <div class="pq-legend"><span>기준 달(${ctx.mLbl(pm)}) 공급 많은 순</span>${pm===ctx.curMonth?`<span>${ctx.mLbl(pm)}은 ${ctx.daysInMonth}일 중 ${ctx.elapsedDays}일 진행</span>`:""}${freshMissing?`<span style="color:var(--amber)">${ctx.mLbl(pm)} 신선 파일이 없어 모든 달을 신선 제외로 비교</span>`:""}</div>
+    <div class="pq-legend"><span>기준 달(${ctx.mLbl(pm)}) 공급 많은 순</span>${pm===ctx.curMonth?`<span>${ctx.mLbl(pm)}은 ${ctx.daysInMonth}일 중 ${ctx.elapsedDays}일 진행</span>`:""}${freshMissing?`<span style="color:var(--amber)">신선은 공급 자료가 끝나 모든 달에서 뺌</span>`:""}</div>
     <div class="tblbox agg-scroll"><table class="g-tbl pt-tbl">
       <thead><tr><th>매장</th>${pMonths.map(m=>`<th>${ctx.mLbl(m)}</th>`).join("")}<th>전월 대비</th><th>증감률</th></tr></thead>
       <tbody>${tRows}</tbody>${tFoot}</table></div>
@@ -14925,7 +14939,7 @@ function convSave(){ try{ localStorage.setItem("kk_conv_ui_v1", JSON.stringify(C
 
 /* build 331: 신선 공급액(입고 PLT × 그 달 계획 단가)을 날짜 구간으로 — 05 전환율 · 물어보기 공통.
    승현 날짜별(FRESH_LIVE_D)이 있는 달은 그 날짜까지만 더하고, 없으면 달 PLT × (일수 ÷ 그 달 일수). → {매장: 금액} */
-function freshAmtIn(m, d1, d2){
+function freshAmtIn(m, d1, d2){ if(FRESH_BY_SALES) return {};   // build 496
   const P = planParamsOf(m)["신선"]; const price = P ? +P.price || 0 : 0; const out = {}; if(!price) return out;
   const dim = goalsDaysInMonth(m); d1 = Math.max(1, d1||1); d2 = Math.min(dim, d2||dim); if(d2 < d1) return out;
   const live = typeof FRESH_SUMMARY_M==="object" && FRESH_SUMMARY_M && FRESH_SUMMARY_M[m]===PLT_FRESH_LIVE_TAG;
@@ -14975,8 +14989,8 @@ function convPart(D, m, upto){
   return (D._part[k] = { A, AF, SL });
 }
 function convCells(D, ms, stores, upto){
-  const out = {}; const fresh = CONV_UI.fresh !== false;
-  const add = (g, k, v)=>{ const o = out[g] || (out[g] = { a:0, s:0 }); o[k] += v; };
+  const out = {}; const fresh = FRESH_BY_SALES || CONV_UI.fresh !== false;
+  const add = (g, k, v)=>{ if(FRESH_BY_SALES && (g==="신선식품" || g==="신선관" || g==="로켓프레시")) return; const o = out[g] || (out[g] = { a:0, s:0 }); o[k] += v; };
   ms.forEach(m=>{
     const PT = upto && upto < goalsDaysInMonth(m) ? convPart(D, m, upto) : null;
     [PT ? PT.A : (D.A[m]||{}), fresh ? (PT ? PT.AF : (D.AF[m]||{})) : {}].forEach(src=> Object.keys(src).forEach(s=>{ if(stores && !stores.includes(s)) return; Object.keys(src[s]).forEach(g=> add(g, "a", src[s][g])); }));
@@ -15037,7 +15051,7 @@ function convHtml(){
       <div class="cv-per" role="group" aria-label="기간">${P.map(p=>`<button type="button" class="kk-mchip${p.key===per.key?" active":""}" data-cv-per="${p.key}">${h(p.label)}${p.key!=="__ytd__" && D.lastSal[p.key] && +D.lastSal[p.key].slice(8) < goalsDaysInMonth(p.key) ? `<small> ~${+D.lastSal[p.key].slice(8)}일</small>` : ""}</button>`).join("")}</div>
       <div class="cv-opts">
         <div class="cv-seg" role="group" aria-label="기준"><button type="button" data-cv-view="store" class="${view==="store"?"act":""}">매장 기준</button><button type="button" data-cv-view="cat" class="${view==="cat"?"act":""}">카테고리 기준</button></div>
-        <label class="cv-ck"><input type="checkbox" data-cv-fresh${CONV_UI.fresh!==false?" checked":""}> 신선 포함 <span class="cv-na">(PLT × 계획 단가 추정)</span></label>
+        ${FRESH_BY_SALES?`<span class="cv-na">신선식품 제외 — 맨 아래 '매출 대비' 표</span>`:`<label class="cv-ck"><input type="checkbox" data-cv-fresh${CONV_UI.fresh!==false?" checked":""}> 신선 포함 <span class="cv-na">(PLT × 계획 단가 추정)</span></label>`}
       </div>
     </div>`;
   const kpiTile = (l, v, sub, cls, tip) => `<div class="cv-kpi"${tip?` title="${h(tip)}"`:""}><div class="l">${l}</div><div class="v${cls?" "+cls:""}">${v}</div>${sub?`<div class="s">${sub}</div>`:""}</div>`;
@@ -15065,7 +15079,7 @@ function convHtml(){
         <div class="cv-side-note">오른쪽 % = 전환율 · 초록 = 전사(${pct(comp.conv)}) 이상 · 빨강 = 미만</div>
       </aside>`;
     const kpis = `<div class="cv-kpis">
-        ${kpiTile("공급액", eok(tot.a)+"원", `${won(tot.a)}원${supTo?` · ${supTo}`:""}`, "", "승현 1번 전산작업 입고금액(매장판매가)" + (CONV_UI.fresh!==false ? " + 신선 PLT × 계획 단가" : ""))}
+        ${kpiTile("공급액", eok(tot.a)+"원", `${won(tot.a)}원${supTo?` · ${supTo}`:""}`, "", "승현 1번 전산작업 입고금액(매장판매가)" + (!FRESH_BY_SALES && CONV_UI.fresh!==false ? " + 신선 PLT × 계획 단가" : FRESH_BY_SALES ? " · 신선식품 제외" : ""))}
         ${kpiTile("매출 (공급받은 카테고리)", eok(tot.s)+"원", `${won(tot.s)}원${salTo?` · ${salTo}`:""}`)}
         ${kpiTile("전환율", pct(tot.conv), store==="__all__" ? "매출 ÷ 공급액" : `전사 ${pct(comp.conv)}`, store==="__all__" ? "" : tone(tot.conv, comp.conv))}
         ${ptot ? kpiTile(`전월(${prevLbl(prevP[0])}) 대비`, dpp(tot.conv, ptot.conv), `전월 ${pct(ptot.conv)} · 공급 ${eok(ptot.a)} → 매출 ${eok(ptot.s)}`) : ""}
@@ -15080,7 +15094,7 @@ function convHtml(){
         ${pc?`<td class="num">${pct(r.pv)}</td><td class="num">${dpp(r.cv, r.pv)}</td>`:""}</tr>`).join("")}</tbody>
       <tfoot><tr><td>합계</td><td class="num">${won(tot.a)}</td><td class="num">100%</td><td class="num">${won(tot.s)}</td><td>${bar(tot.conv, null, Math.max(100, tot.conv||0))}</td>${store!=="__all__"?`<td>${judge(tot.conv, comp.conv, tot.a)}</td>`:""}${pc?`<td class="num">${pct(ptot.conv)}</td><td class="num">${dpp(tot.conv, ptot.conv)}</td>`:""}</tr></tfoot></table></div>
       ${only.length?`<div class="cv-only"><b>공급 없이 팔린 카테고리</b> (전환율 계산에서 뺌 — 사입 · 새상품처럼 승현 전산작업 입고로 안 잡히는 물건): ${only.map(g=>`${h(g)} ${eok(cells[g].s)}원`).join(" · ")}</div>`:""}`;
-    body = `<div class="cv-layout">${side}<div class="cv-main">${kpis}${tbl}${convTrendHtml(D, sel, null, `${store==="__all__"?"전 매장":store} · 전 카테고리`)}</div></div>`;
+    body = `<div class="cv-layout">${side}<div class="cv-main">${kpis}${tbl}${convTrendHtml(D, sel, null, `${store==="__all__"?"전 매장":store} · 전 카테고리`)}${convFreshHtml(ms, store, perTxt)}</div></div>`;
   } else {
     const compCells = convCells(D, ms, null);
     const cats = Object.keys(compCells).filter(g=> compCells[g].a >= (D.C2 ? 1e7 : 1) && g!=="코드 미확인" && g!=="(미분류)").sort((a,b)=> compCells[b].a - compCells[a].a);
@@ -15118,10 +15132,25 @@ function convHtml(){
     const cc = convCells(D, old, null); let tot = 0; Object.keys(cc).forEach(g=> tot += cc[g].a); const unk = ((cc["코드 미확인"]||{}).a || 0) + (D.C2 ? ((cc["(미분류)"]||{}).a || 0) : 0);
     return `<div class="cv-only" style="background:#fff4e5;color:#8a4b00"><b>⚠ ${old.map(m=> +m.slice(5)+"월").join("·")} 공급 자료 불완전 — 카테고리별 전환율은 참고만</b><br>
       · 승현 전산작업에 상품 카테고리도 없는 입고 ${eok(unk)}원(공급액의 ${tot?Math.round(unk/tot*100):0}%) → 어느 카테고리인지 몰라 빠짐<br>
-      ${old.some(m=> m < "2026-06") ? "· 신선식품 공급(입고 PLT)은 6월부터 있음 → 그 전 달 신선은 전환율 계산 안 됨<br>" : ""}
+      ${!FRESH_BY_SALES && old.some(m=> m < "2026-06") ? "· 신선식품 공급(입고 PLT)은 6월부터 있음 → 그 전 달 신선은 전환율 계산 안 됨<br>" : ""}
       · 전산작업이 2026-01-02부터라 1~2월 매출에는 작년에 받은 재고 판매가 섞임</div>`; })();
   return `<div class="cv-box">${head}${warn}${body}
-    <div class="cv-foot">전환율 = 매출 ÷ 공급액 · 공급액 = 승현 1번 전산작업 입고금액(매장판매가)${CONV_UI.fresh!==false?" · 신선식품은 입고 PLT × 그 달 계획 단가(승현과 같은 추정)":""} · 매출 = 이 사이트 카테고리별 매출 실매출액(대형가전 · XLB = 가전) · 같은 기간의 공급과 매출이라 이월 재고가 섞이는 참고값입니다(100%가 넘으면 이전에 받은 재고가 팔린 것) · 공급 없이 팔린 카테고리는 분자에서 뺍니다${upto?` · 진행 중인 달은 공급 · 매출 · 신선 모두 1~${upto}일, 전월도 같은 1~${upto}일로 비교`:""}</div></div>`;
+    <div class="cv-foot">전환율 = 매출 ÷ 공급액 · 공급액 = 승현 1번 전산작업 입고금액(매장판매가)${FRESH_BY_SALES?" · 신선식품은 공급 자료가 끝나 공급 · 매출 모두 뺌(매출 대비 표로 봄)":CONV_UI.fresh!==false?" · 신선식품은 입고 PLT × 그 달 계획 단가(승현과 같은 추정)":""} · 매출 = 이 사이트 카테고리별 매출 실매출액(대형가전 · XLB = 가전) · 같은 기간의 공급과 매출이라 이월 재고가 섞이는 참고값입니다(100%가 넘으면 이전에 받은 재고가 팔린 것) · 공급 없이 팔린 카테고리는 분자에서 뺍니다${upto?` · 진행 중인 달은 공급 · 매출 모두 1~${upto}일, 전월도 같은 1~${upto}일로 비교`:""}</div></div>`;
+}
+/* build 496: 신선식품 — 매출 대비(신선 매출 ÷ 전체 매출). 매출은 카테고리별 매출 파일(실매출액), 매장끼리 · 전사와 비교 */
+function convFreshHtml(ms, store, perTxt){
+  if(!FRESH_BY_SALES) return "";
+  const h = escHtml, won = v => Math.round(v||0).toLocaleString("ko-KR"), pc = v => v==null ? "-" : v.toFixed(1)+"%";
+  const all = freshShareOf(null, ms); if(!(all.f>0)) return "";
+  const i0 = ms.length===1 ? (()=>{ const L = [...new Set((SALES_HISTORY||[]).filter(x=>x&&x.date).map(x=>x.date.slice(0,7)))].sort(); const i = L.indexOf(ms[0]); return i>0 ? [L[i-1]] : null; })() : null;
+  const L = STORES.map(s=> Object.assign({ s }, freshShareOf([s], ms), i0 ? { pv: freshShareOf([s], i0).p } : {})).filter(x=> x.f>0).sort((a,b)=> b.f - a.f);
+  const mx = Math.max(1, ...L.map(x=> x.p||0)), pvA = i0 ? freshShareOf(null, i0).p : null;
+  const dd = (a, b) => a==null || b==null ? `<span class="cv-na">-</span>` : `<span class="${a>b?"cv-up":a<b?"cv-dn":""}">${a>b?"▲":a<b?"▼":"－"} ${Math.abs(a-b).toFixed(1)}%p</span>`;
+  const bar = (v, base) => `<div class="cv-bar ${base==null?"":v>=base?"cv-good":"cv-bad"}"><i style="width:${Math.max(1, Math.min(100, (v||0)/mx*100)).toFixed(1)}%"></i>${base!=null?`<b style="left:${Math.min(100, base/mx*100).toFixed(1)}%" title="전사 ${pc(base)}"></b>`:""}<span>${pc(v)}</span></div>`;
+  return `<div class="cv-fresh"><div class="cv-tbl-hd"><div class="cv-tbl-t">신선식품 · 매출 대비 <span>(${h(perTxt)} · 신선 매출 ÷ 전체 매출)</span></div></div>
+    <div class="tblbox"><table class="g-tbl cv-tbl"><thead><tr><th>매장</th><th class="num">신선 매출</th><th class="num">전체 매출</th><th style="min-width:200px">매출 대비 <span class="cv-na">(세로선 = 전사 ${pc(all.p)})</span></th><th class="num">전사와 차이</th>${i0?`<th class="num">전월 매출 대비</th><th class="num">증감</th>`:""}</tr></thead>
+    <tbody>${L.map(x=>`<tr${store===x.s?' style="font-weight:700"':""}><td class="cv-g">${h(x.s)}</td><td class="num">${won(x.f)}</td><td class="num">${won(x.t)}</td><td>${bar(x.p, all.p)}</td><td class="num">${dd(x.p, all.p)}</td>${i0?`<td class="num">${pc(x.pv)}</td><td class="num">${dd(x.p, x.pv)}</td>`:""}</tr>`).join("")}</tbody>
+    <tfoot><tr><td>전사</td><td class="num">${won(all.f)}</td><td class="num">${won(all.t)}</td><td>${bar(all.p, null)}</td><td></td>${i0?`<td class="num">${pc(pvA)}</td><td class="num">${dd(all.p, pvA)}</td>`:""}</tr></tfoot></table></div></div>`;
 }
 // 월별 공급액 · 매출 막대 + 전환율 선(오른쪽 축)
 function convTrendHtml(D, stores, cat, label){
@@ -15283,13 +15312,13 @@ function g11SupplyAmtG(stores, ym){ try{ return askSupplyAmt({ from:`${ym}-01`, 
 // build 281: 04 매장 분석 KPI — 전 카테고리 공급액 대비 매출 전환율(말풍선에 카테고리별)
 function g11ConvKpi(sel, D, kpi, mL, eok, won){
   if(typeof SUPPLY_AMT==="undefined" || !SUPPLY_AMT || !SUPPLY_AMT.d) return "";
-  const A = g11SupplyAmtG(sel, D); const mg = g11Merged(D), S = {};
+  const A = g11SupplyAmtG(sel, D); if(FRESH_BY_SALES) delete A["신선식품"]; const mg = g11Merged(D), S = {};
   sel.forEach(s=> Object.keys(mg[s]||{}).forEach(c=>{ const g = salesCatGroup(c); S[g] = (S[g]||0) + ((mg[s][c]&&mg[s][c].amount)||0); }));
   const ta = Object.values(A).reduce((a,v)=>a+v,0), ts = Object.keys(A).reduce((a,g)=> a + (S[g]||0), 0);
   if(!(ta>0)) return "";
   const lines = Object.keys(A).filter(g=> A[g]>0).sort((a,b)=> A[b]-A[a]).map(g=> `  ${g}: 공급액 ${won(A[g])} → 매출 ${won(S[g]||0)} · ${((S[g]||0)/A[g]*100).toFixed(1)}%`).join("\n");
   return kpi((ts/ta*100).toFixed(1)+"%", `${mL(D)} 공급액 ${eok(ta)}원 → 매출 전환율`, null,
-    `${mL(D)} 공급액(승현 전산작업 입고 판매가, 신선 = PLT × 계획 단가) ${won(ta)}원 → 매출 ${won(ts)}원 (공급액이 있는 카테고리만)\n${lines}\n매출 = 이 사이트 실매출액(매일 업로드) · 같은 달이라 이월 재고가 섞이는 참고값 · 카테고리 표 줄에 마우스를 올려도 보임`);
+    `${mL(D)} 공급액(승현 전산작업 입고 판매가${FRESH_BY_SALES?", 신선 제외":", 신선 = PLT × 계획 단가"}) ${won(ta)}원 → 매출 ${won(ts)}원 (공급액이 있는 카테고리만)\n${lines}\n매출 = 이 사이트 실매출액(매일 업로드) · 같은 달이라 이월 재고가 섞이는 참고값 · 카테고리 표 줄에 마우스를 올려도 보임`);
 }
 function g11CostKpis(sel, D, salesOfM, kpi, mL, eok, won){
   if(!COST_LIVE) return "";
@@ -15557,7 +15586,7 @@ function g11Solutions(r, ctx, env){
   }
   // ③ 카테고리 효율 — 덜 팔림(진열·구성 점검) / 잘 팔림(추가 배정)
   Object.keys(sPlt).forEach(g=>{
-    if(G11_NOT_MERCH.test(g)) return; const p = sPlt[g]||0, u = unit(g); if(u.ratio==null) return;
+    if(G11_NOT_MERCH.test(g) || (FRESH_BY_SALES && g==="신선식품")) return; const p = sPlt[g]||0, u = unit(g); if(u.ratio==null) return;
     if(p>=5 && u.ratio<=0.6) add({ gain: (u.comp-u.own)*p*0.5, kind:"진열", title:`${g} 진열·구성 점검`,
       why:`PLT당 ${g11Eok(u.own)} (전사 ${g11Eok(u.comp)}, ${(u.ratio*100).toFixed(0)}%) · ${mL(m)} ${g11F1(p)} PLT 받음`, tip:`추정 효과 = 전사 수준과의 차이의 절반 × 받은 PLT` }, g);
     else if(p>=3 && u.ratio>=1.3 && !byGroup[g]){ const n = Math.max(3, Math.round(p*0.2));
@@ -15566,6 +15595,9 @@ function g11Solutions(r, ctx, env){
   // ④ 사입 등 계획 없는 카테고리 구성비 열위
   ["사입"].forEach(g=>{ if(!env.compTot || !sTot) return; const cs = (env.compSales[g]||0)/env.compTot, ss = (sSales[g]||0)/sTot;
     if(cs - ss >= 0.03) add({ gain:(cs-ss)*sTot, kind:"공급", title:`${g} 보충`, why:`매출 비중 ${(ss*100).toFixed(1)}% (전사 ${(cs*100).toFixed(1)}%)`, tip:`추정 효과 = 전사 비중까지 올렸을 때 ${mL(m)} 매출 기준` }, g); });
+  // build 496: 신선은 공급 대신 매출 대비(신선 매출 ÷ 전체 매출)를 전사와 비교
+  if(FRESH_BY_SALES && !stopM && sTot>0 && (sSales["신선식품"]||0)>0 && env.compTot){ const cs = (env.compSales["신선식품"]||0)/env.compTot, ss = sSales["신선식품"]/sTot;
+    if(ss >= 0.1 && cs - ss >= 0.03) add({ gain:(cs-ss)*sTot*0.5, kind:"신선", title:"신선 매출 비중 올리기", why:`신선 매출 대비 ${(ss*100).toFixed(1)}% (전사 ${(cs*100).toFixed(1)}%)`, tip:`매출 대비 = 신선 매출 ÷ 전체 매출 (신선 공급 PLT는 자료가 끝나 안 씀)\n추정 효과 = 전사 비중과의 차이의 절반 × ${mL(m)} 매출 · 신선 비중 10% 미만 매장은 신선을 거의 안 파는 곳이라 제안 안 함` }, "신선식품"); }
   // ⑤ 하락 분류 — 이번 달 하루 매출 vs 앞선 달(최대 6개월) 하루 평균
   const prevMs = (ctx.months||[]).filter(x=> x<m).slice(-6);
   if(prevMs.length){
@@ -15746,12 +15778,12 @@ function goalsRender11Body(ctx){
   const tgtOf = (m,s) => { const T = groupMonthlyTarget(s, m); if(!T) return {full:0, pace:0, days:0, dim:goalsDaysInMonth(m)};
     const full = storeMonthTarget(s, m, T, null); const pace = storeMonthTarget(s, m, T, isCur(m)?elapsed:null);
     return { full: full.target, pace: pace.target, days: pace.days, dim: pace.dim }; };
-  const pltOf = (m,s) => Object.values(g11StorePlt(m,s)).reduce((a,v)=>a+v,0);
+  const pltOf = (m,s) => { const p = g11StorePlt(m,s); return Object.keys(p).reduce((a,c)=> a + (FRESH_BY_SALES && c==="신선식품" ? 0 : p[c]), 0); };
   const per = M.map(m=>{
     let sales=0, tFull=0, tPace=0, plt=0; const byS = {};
     sel.forEach(s=>{ const sv = salesOf(m,s), t = tgtOf(m,s), p = pltOf(m,s); sales+=sv; tFull+=t.full; tPace+=t.pace; plt+=p; byS[s] = {sales:sv, t, plt:p}; });
     return { m, sales, tFull, tPace, plt, byS, src: g11MonthTotals(m).source,
-             pct: tPace>0 && sales>0 ? sales/tPace*100 : null, perPlt: plt>0 && sales>0 ? sales/plt : null };
+             pct: tPace>0 && sales>0 ? sales/tPace*100 : null, perPlt: plt>0 && sales>0 ? Math.max(0, sales - (FRESH_BY_SALES ? freshShareOf(sel, [m]).f : 0))/plt : null };
   });
   const pD = per.find(x=>x.m===D) || per[per.length-1];
   const iD = per.indexOf(pD), pPrev = iD>0 ? per[iD-1] : null;
@@ -15801,7 +15833,7 @@ function goalsRender11Body(ctx){
       ${kpi(pD.pct!=null?pD.pct.toFixed(1)+"%":"-", `${mL(D)} 목표 달성률`, pctColor(pD.pct), null, `${isCur(D)?"경과일 환산 목표 대비":"월 목표 대비"}${band?` · ${h(band.label)}`:""}`, cmpD?"target":null)}
       ${isCur(D)?kpi(eok(projD)+"원", `월말 예상 (지금 하루 평균 × ${goalsDaysInMonth(D)}일)`, null, `${won(projD)}원`):""}
       ${gapD!=null?kpi((gapD>0?"−":"+")+eok(Math.abs(gapD))+"원", gapD>0?"목표까지 부족 (월말 예상 기준)":"목표 초과 예상", gapD>0?"var(--down)":"var(--up)"):""}
-      ${kpi(f1(pD.plt)+" PLT", `${mL(D)} 공급 PLT${pPrev?` · 전월 ${f1(pPrev.plt)}`:""} · PLT당 ${pD.perPlt!=null?eok(pD.perPlt):"-"}`)}
+      ${kpi(f1(pD.plt)+" PLT", `${mL(D)} 공급 PLT${FRESH_BY_SALES?"(신선 제외)":""}${pPrev?` · 전월 ${f1(pPrev.plt)}`:""} · PLT당 ${pD.perPlt!=null?eok(pD.perPlt):"-"}`)}
       ${kpi(stkTot!=null?f1(stkTot)+" PLT":"-", snap?`매장재고 (${h(snap.date)})${leftDays!=null?` · 약 ${Math.round(leftDays)}일치`:""}${stkYard?` · 야적 ${f1(stkYard)}`:""}`:"매장재고 파일 없음")}
       ${g11ConvKpi(sel, D, kpi, mL, eok, won)}
       ${g11CostKpis(sel, D, m=> sel.reduce((a,s)=> a + salesOf(m,s), 0), kpi, mL, eok, won)}
@@ -15924,6 +15956,7 @@ function goalsRender11Body(ctx){
     const cp = g11CompPlt(D); Object.keys(cp).forEach(c=>{ const g = salesCatGroup(c); compPltG[g] = (compPltG[g]||0)+cp[c]; });
     sel.forEach(s=>{ const p = g11StorePlt(D,s); Object.keys(p).forEach(c=>{ const g = salesCatGroup(c); selPltG[g] = (selPltG[g]||0)+p[c]; });
       Object.keys(compMg[s]||{}).forEach(c=>{ const g = salesCatGroup(c); selSalesG[g] = (selSalesG[g]||0) + ((compMg[s][c]&&compMg[s][c].amount)||0); }); });
+    if(FRESH_BY_SALES){ delete selPltG["신선식품"]; delete compPltG["신선식품"]; }
     const sTot = Object.values(selSalesG).reduce((a,v)=>a+v,0), cTot = Object.values(compSales).reduce((a,v)=>a+v,0);
     const groups = Array.from(new Set([...Object.keys(G), ...Object.keys(selPltG), ...Object.keys(selSalesG)])).filter(g=> (G[g]&&G[g].hasPlan) || (selPltG[g]||0)>=0.5 || (selSalesG[g]||0)>0);
     const minor = groups.filter(g=> !(G[g]&&G[g].hasPlan) && !((selPltG[g]||0)>=0.5) && (selSalesG[g]||0) < sTot*0.01);
@@ -15941,6 +15974,7 @@ function goalsRender11Body(ctx){
       const pp = p>=0.5 && r>0 ? r/p : null, cpp = (compPltG[g]||0)>0 && (compSales[g]||0)>0 ? compSales[g]/compPltG[g] : null, ratio = pp!=null && cpp ? pp/cpp*100 : null;
       const sh = sTot>0 ? r/sTot*100 : null, csh = cTot>0 ? (compSales[g]||0)/cTot*100 : null;
       const verdict = o.stop && o.stop.closed ? '<span style="color:var(--amber)">신선 운영 중지</span>'
+        : FRESH_BY_SALES && g==="신선식품" ? (sel.every(s=> freshStopped(s, D)) ? '<span style="color:var(--amber)">신선 운영 중지</span>' : sh==null || !(csh>0) ? dash : sh<10 ? '<span class="g11-mute">신선 거의 없음</span>' : sh>=csh*1.1 ? '<span style="color:var(--green)">매출 비중 높음</span>' : sh<=csh*0.9 ? '<span style="color:var(--amber)">매출 비중 낮음</span>' : '<span class="g11-mute">전사 수준</span>')
         : p>=0.5 && r<=0 ? '<span style="color:var(--red)">공급만 · 매출 0</span>'
         : p<0.5 && r>0 ? '<span class="g11-mute">이월 재고 판매</span>'
         : ratio==null ? dash : ratio>=125 ? '<span style="color:var(--green)">잘 팔림 → 공급 확대</span>' : ratio<=75 ? '<span style="color:var(--amber)">덜 팔림 → 진열 점검</span>' : '<span class="g11-mute">전사 수준</span>';
@@ -15965,9 +15999,9 @@ function goalsRender11Body(ctx){
         <tfoot><tr><td><b>합계</b></td><td><span class="num"><b>${f1(tPlan)}</b></span></td><td><span class="num"><b>${f1(tAct)}</b></span></td>
           <td style="font-weight:700;color:${stCls(tPlan>0?tAct/tPlan*100:null)||"var(--muted2)"}"><span class="num">${tPlan>0?(tAct/tPlan*100).toFixed(0)+"%":"-"}</span></td><td></td>
           <td><span class="num">${tStk!=null?f1(tStk):"-"}</span></td><td><span class="num"><b>${won(sTot)}</b></span></td><td></td>
-          <td><span class="num">${tAct>0&&sTot>0?eok(sTot/tAct):"-"}</span></td><td></td></tr></tfoot>
+          <td><span class="num">${tAct>0&&sTot>0?eok((sTot-(FRESH_BY_SALES?(selSalesG["신선식품"]||0):0))/tAct):"-"}</span></td><td></td></tr></tfoot>
       </table></div>
-      <div class="g-tbl-sub">목표 · 공급 = 03 재고·공급(PLT)과 같은 값(공급 합계는 계획 밖 FC파손 · 사입 · 임박 등 포함) · 달성 색은 ${ongoing?"경과일 기준":"월 목표 기준"} · 매장재고 ${snap?h(snap.date):"없음"} · 매출 = 카테고리별 매출(실매출액) · PLT당 매출 = 같은 달 매출 ÷ 공급(참고값)</div>`;
+      <div class="g-tbl-sub">목표 · 공급 = 03 재고·공급(PLT)과 같은 값(공급 합계는 계획 밖 FC파손 · 사입 · 임박 등 포함) · 달성 색은 ${ongoing?"경과일 기준":"월 목표 기준"} · 매장재고 ${snap?h(snap.date):"없음"} · 매출 = 카테고리별 매출(실매출액) · PLT당 매출 = 같은 달 매출 ÷ 공급(참고값)${FRESH_BY_SALES?" · 신선식품은 공급 자료가 끝나 매출 비중(전사 대비)으로 판정, 합계 PLT당 매출에서도 뺌":""}</div>`;
   }catch(e){ catTbl = `<div class="g-tbl-sub" style="color:var(--red)">카테고리 표를 만드는 중 오류: ${h(String(e&&e.message||e))}</div>`; }
 
   // ================= 8) 일별 매출 (조회 달) =================
@@ -20014,7 +20048,7 @@ const PX_CATS = [
   { k:"XLS", label:"XLS (생수)", plan:["XLS"], comps:["XLS"] },
   { k:"데드우드", label:"데드우드", plan:[], comps:["데드우드"] },
   { k:"기타", label:"기타 (FC파손·사입·임박 등)", plan:[], comps:["기타"], outside:true },
-  { k:"신선", label:"신선 (목표·출고만)", plan:["신선"], comps:[] },
+  ...(FRESH_BY_SALES ? [] : [{ k:"신선", label:"신선 (목표·출고만)", plan:["신선"], comps:[] }]),
 ];
 const PX_UI = { cat:"", month:"", sort:"pace", dir:1, open:new Set(), card:"" };
 /* build 361: '지금 재고' 칸을 누르면 그 매장 카테고리별 재고(승현 사이트 이월+입고−해체, 받아 둔 PLT_DAILY만 씀 → 바로 뜸).
