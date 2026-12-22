@@ -2021,7 +2021,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 502 · 2026-12-22</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 503 · 2026-12-22</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -19271,6 +19271,9 @@ async function pltLiveSync(){
       const result = await pltLiveFetchAll();
       const n = pltLiveApplyResult(result);
       pltLiveStatus = { state: n>0 ? "ok" : "empty", at:new Date(), error:null, storeCount:n };
+      // build 503: 재고를 받은 즉시 카드 시각을 바꿈(전엔 공급액 · 매출까지 다 받은 뒤에야 바뀌어 옛 시각이 남아 보임)
+      if(n>0) PLT_LIVE_META = Object.assign({}, PLT_LIVE_META||{}, { at:new Date().toISOString(), storeCount:n });
+      try{ renderFreshStrip(); }catch(_){}
       // build 152: 같은 로그인으로 신선 공급 PLT도 받는다(실패해도 재고 반영은 유지)
       let fresh = null, freshErr = null;
       try{ const fr = await pltFreshFetch(); const ap = pltFreshApply(fr);
