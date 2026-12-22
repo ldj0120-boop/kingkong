@@ -2021,7 +2021,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 501 · 2026-12-22</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 502 · 2026-12-22</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -5261,6 +5261,12 @@ function freshInfo(){
     })(),
     (()=>{ // build 151: 승현 사이트 매장 PLT 재고(관리자 브라우저가 로그인해 받은 시각)
       const at = PLT_LIVE_META && PLT_LIVE_META.at ? new Date(PLT_LIVE_META.at) : null;
+      // build 502: 관리자 화면에서 연결이 끊겼으면 옛 시각 대신 이유를 보여 주고, 누르면 로그인 칸/다시 받기
+      if(typeof IS_ADMIN!=="undefined" && IS_ADMIN && typeof pltLiveStatus!=="undefined"){
+        const lastT = at && !isNaN(at) ? at.toLocaleString("ko-KR") : "없음";
+        if(pltLiveStatus.state==="login") return { label:"승현 PLT", txt:"로그인 필요", cls:"bad", act:"plt", sub:`눌러서 로그인 · 마지막 ${pltMetaTimeStr()||"없음"}`, tip:`승현 사이트 로그인이 풀려 자동으로 못 받고 있습니다 — 누르면 로그인 칸이 열립니다. 마지막으로 받은 시각: ${lastT}` };
+        if(pltLiveStatus.state==="error" || pltLiveStatus.state==="empty") return { label:"승현 PLT", txt:"받기 실패", cls:"bad", act:"plt", sub:`눌러서 다시 받기 · 마지막 ${pltMetaTimeStr()||"없음"}`, tip:`승현 사이트에서 못 받았습니다: ${pltLiveStatus.error||"받은 매장 자료 없음"} — 누르면 다시 받습니다. 마지막으로 받은 시각: ${lastT}` };
+      }
       if(!at || isNaN(at)) return { label:"승현 PLT", txt:"미연동", cls:"warn", tip:"승현 사이트 매장 PLT 재고를 아직 받지 않았습니다 — 관리자 화면 '데이터 관리 › 승현 PLT 실시간'에서 로그인하세요." };
       const hrs = (Date.now() - at.getTime())/36e5;
       return { label:"승현 PLT", txt:pltMetaTimeStr(), cls: hrs<=6 ? "ok" : hrs<=24 ? "warn" : "bad",
@@ -19249,10 +19255,13 @@ function pltLiveRefreshUI(){
   try{ saveState(); }catch(_){}
 }
 
+let _pltLiveAgain = false, _pltLiveStart = 0;
 async function pltLiveSync(){
   if(!pltLiveClient) return;
-  if(_pltLiveSyncing) return; // 겹쳐 들어오는 realtime 이벤트를 직렬화
-  _pltLiveSyncing = true;
+  // 겹쳐 들어오는 realtime 이벤트를 직렬화. build 502: 받는 중에 온 변경은 버리지 않고 끝난 뒤 한 번 더 받음 · 3분 넘게 멈춘 받기는 끊긴 것으로 보고 새로 시작
+  if(_pltLiveSyncing && Date.now() - _pltLiveStart < 180000){ _pltLiveAgain = true; return; }
+  _pltLiveSyncing = true; _pltLiveAgain = false;
+  const run = _pltLiveStart = Date.now();
   pltLiveStatus = Object.assign({}, pltLiveStatus, { state:"loading" });
   try{
     if(!pltLiveSession){
@@ -19298,9 +19307,14 @@ async function pltLiveSync(){
   }catch(err){
     pltLiveStatus = { state:"error", at:new Date(), error:(err&&err.message)||String(err), storeCount:pltLiveStatus.storeCount||0 };
   }
+  if(run !== _pltLiveStart) return;   // build 502: 멈췄다 늦게 끝난 옛 받기
   _pltLiveSyncing = false;
   pltLiveRefreshUI();
+  if(_pltLiveAgain){ _pltLiveAgain = false; pltDebouncedSync(); }
 }
+// build 502: 창으로 돌아오거나 인터넷이 다시 붙으면 5분을 기다리지 않고 바로 받음(1분 안에 받았으면 건너뜀)
+function pltLiveWake(){ if(pltLiveSession && !document.hidden && Date.now() - _pltLiveStart > 60000) pltDebouncedSync(); }
+document.addEventListener("visibilitychange", pltLiveWake); window.addEventListener("focus", pltLiveWake); window.addEventListener("online", pltLiveWake);
 
 function pltDebouncedSync(){
   clearTimeout(pltLiveTimer);
@@ -30563,7 +30577,7 @@ function upFreshRender(info, late){
   });
   const ic = { "매장 재고":"📦", "신선 공급":"🥬", "승현 PLT":"🔗", "운영계획":"🎯" };   // build 280: 운영계획(승현 매장운영)
   const box = document.getElementById("upInfo");
-  if(box) box.innerHTML = rest.map(i=>`<div class="up-card fr-${i.cls}" title="${escHtml(i.tip)}"><span class="up-ic">${ic[i.label]||"📄"}</span>${escHtml(i.label)}<span class="up-d">${i.cls==="ok"?"✓":"!"} ${escHtml(i.txt)}</span><small>자동으로 받음</small></div>`).join("");
+  if(box) box.innerHTML = rest.map(i=>`<div class="up-card fr-${i.cls}"${i.act?` data-upact="${i.act}" role="button" tabindex="0" style="cursor:pointer"`:""} title="${escHtml(i.tip)}"><span class="up-ic">${ic[i.label]||"📄"}</span>${escHtml(i.label)}<span class="up-d">${i.cls==="ok"?"✓":"!"} ${escHtml(i.txt)}</span><small>${escHtml(i.sub||"자동으로 받음")}</small></div>`).join("");
   const n = { ok:0, warn:0, bad:0 }; items.forEach(i=> n[i.cls] = (n[i.cls]||0)+1);
   const sum = document.getElementById("upSum");
   if(sum) sum.innerHTML = `<span class="up-pill ok">✓ 최신 ${n.ok}</span>` + (n.warn ? `<span class="up-pill warn">! 확인 ${n.warn}</span>` : "") + (n.bad ? `<span class="up-pill bad">! 늦음 ${n.bad}</span>` : "");
@@ -30654,6 +30668,11 @@ document.addEventListener("click", e=>{ if(e.target.closest && e.target.closest(
   const open = on=>{ d.classList.toggle("open", on); d.setAttribute("aria-hidden", on ? "false" : "true"); if(dim) dim.hidden = !on; };
   ob.addEventListener("click", ()=> open(true)); if(cb) cb.addEventListener("click", ()=> open(false)); if(dim) dim.addEventListener("click", ()=> open(false));
   document.addEventListener("keydown", e=>{ if(e.key==="Escape" && d.classList.contains("open")) open(false); });
+  // build 502: 승현 PLT 카드 → 로그인 안 됨이면 로그인 칸 열기, 받기 실패면 다시 받기
+  const upAct = e=>{ const c = e.target.closest && e.target.closest('[data-upact="plt"]'); if(!c) return; if(e.type==="keydown" && e.key!=="Enter" && e.key!==" ") return; e.preventDefault();
+    if(pltLiveSession){ pltLiveSync(); return; }
+    open(true); const f = document.getElementById("pltAuthForm"); if(f){ f.hidden = false; f.style.display = ""; f.scrollIntoView({ block:"center" }); } const em = document.getElementById("pltAuthEmail"); if(em) em.focus(); };
+  document.addEventListener("click", upAct); document.addEventListener("keydown", upAct);
   // 창이 뜨는 버튼(엑셀 · 카테고리 지정 · 초기화)을 누르면 설정 칸은 닫음 — 승현 로그인 칸은 그대로
   d.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("button"); if(!b || b.id==="setCloseBtn" || b.closest("#pltAuthRow, #pltAuthForm")) return; setTimeout(()=> open(false), 0); });
 })();
