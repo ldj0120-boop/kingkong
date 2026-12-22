@@ -1974,12 +1974,12 @@
   /* build 497: 메뉴 한 줄 고정 · 관리자 배지는 아래로(메뉴를 안 가리게) */
   html{scroll-padding-top:70px;}
   .tabs{position:sticky;top:0;z-index:70;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:6px 0;background:var(--ink);}
-  .tab{padding:8px 14px;gap:10px;border-radius:16px;justify-content:center;box-shadow:0 2px 8px rgba(20,22,40,.10);}
-  .tab-ic{width:32px;height:32px;font-size:19px;border-radius:10px;} .tab-tx b{font-size:18px;white-space:nowrap;}
+  .tab{padding:14px 18px;gap:14px;border-radius:18px;justify-content:center;box-shadow:0 2px 8px rgba(20,22,40,.10);min-height:72px;}   /* build 500: 큰 메뉴 더 크게 */
+  .tab-ic{width:46px;height:46px;font-size:27px;border-radius:13px;} .tab-tx b{font-size:25px;white-space:nowrap;}
   #view-fixed .kk-nav{top:62px;padding-right:12px;} .g11-side,.cv-side{top:66px;max-height:calc(100vh - 82px);}
   .g-store-nav.pinned{top:62px;padding-right:12px;}
   #cloudBadge{top:auto;bottom:26px;}
-  @media (max-width:820px){ .tabs{gap:5px;} .tab{padding:8px 4px;gap:5px;} .tab-ic{display:none;} .tab-tx b{font-size:14.5px;letter-spacing:-.04em;} }
+  @media (max-width:820px){ .tabs{gap:5px;} .tab{padding:12px 4px;gap:5px;min-height:56px;} .tab-ic{display:none;} .tab-tx b{font-size:17px;letter-spacing:-.04em;} }
   /* build 498: 긴 화면 접기 — 제목은 항상 보이고 누르면 펴짐 */
   .kf>.kf-h,.kf-nx{cursor:pointer;} .kf>.kf-h::after,.kf-nx::after{content:"접기 ▴";margin-left:auto;flex:none;font-size:13px;font-weight:700;color:var(--muted2);padding-left:12px;white-space:nowrap;letter-spacing:0;}
   .kf.kf-off>.kf-h::after,.kf-nx.kf-off::after{content:"펼치기 ▾";color:var(--amber);}
