@@ -21815,6 +21815,13 @@ async function fiDispFromImage(file){
 const DW_ADDR_LS = "dw_center_addr_v1";
 let DW_ADDR = {}; try{ DW_ADDR = JSON.parse(localStorage.getItem(DW_ADDR_LS)||"{}") || {}; }catch(_){ DW_ADDR = {}; }
 function dwAddrSave(){ try{ localStorage.setItem(DW_ADDR_LS, JSON.stringify(DW_ADDR)); }catch(_){} }
+/* 센터 주소 고정 수정(사용자 지시) — 이 브라우저 주소록에 예전 주소가 있어도 날짜가 더 옛날이면 이 주소로 바꿈(연락처는 그대로) */
+const DW_ADDR_FIX = {
+  "VF193": { addr:["경기도 이천시 대월면 경충대로1687번길 205호"], at:"2026-12-23" },   // 2026-12-23 주소 변경
+};
+try{ let ch = false; Object.entries(DW_ADDR_FIX).forEach(([k,f])=>{ const o = DW_ADDR[k];
+  if(!o || String(o.at||"") < f.at || String((o.addr||[])[0]||"") !== f.addr[0] && String(o.at||"") <= f.at){ DW_ADDR[k] = { addr:f.addr.slice(), phones:(o&&o.phones)||[], at:f.at }; ch = true; } });
+  if(ch) dwAddrSave(); }catch(_){}
 function dwDispIsMail(text){ return !!dwDispKind(text); }
 /* build 220: 쿠팡 "[쿠팡_Liquidation] ** MM-DD 마감 입찰 결과" 메일 종류
    - 데드우드: LOT 표(No · 입금코드) + FC 표(FC · 주소 · Phone)
