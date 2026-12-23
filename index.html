@@ -2027,6 +2027,10 @@
   #kkUndo{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9990;display:flex;align-items:center;gap:10px;max-width:94vw;box-sizing:border-box;padding:12px 14px 12px 20px;border-radius:18px;background:#1E2330;color:#fff;font-size:16px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);}
   #kkUndo .act{font-family:inherit;text-transform:none;border-radius:99px;font-size:15px;font-weight:700;white-space:nowrap;} #kkUndo .primary{background:#fff;color:#1E2330;border:0;} #kkUndo i{font-style:normal;opacity:.85;} #kkUndo [data-undo-x]{background:transparent;color:#fff;border:0;}
   #kkDropHint{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9991;pointer-events:none;padding:16px 28px;border-radius:20px;background:var(--amber);color:var(--amber-ink);font-size:19px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3);white-space:nowrap;}
+  /* build 510: 재고·공급 하위 버튼 — 가로 꽉 차게 5등분 · 크게 */
+  #sgBar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:16px 18px 18px;border-top:1px solid var(--line);margin-top:10px;}
+  #sgBar .act{font-size:18px;font-weight:800;letter-spacing:0;min-height:60px;padding:10px 8px;border-radius:16px;white-space:normal;word-break:keep-all;line-height:1.25;}
+  @media (max-width:900px){ #sgBar{grid-template-columns:repeat(2,minmax(0,1fr));} #sgBar .act{font-size:16px;min-height:52px;} #sgBar .act:first-child{grid-column:1/-1;} }
 </style>
 </head>
 <body>
@@ -2034,7 +2038,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 509 · 2026-12-23</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 510 · 2026-12-23</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2422,7 +2426,7 @@
       </div>
       <div id="trendBody"></div>
       <!-- build 451: 재고·공급 자료 일원화 — 흩어져 있던 표 4개를 한 곳에서 골라 보기(한 번에 하나) -->
-      <div class="kk-sg" id="sgBar" role="tablist" style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px 14px;border-top:1px solid var(--line);margin-top:10px">
+      <div class="kk-sg" id="sgBar" role="tablist">
         <button type="button" class="act" data-sg="sxBox" title="월 목표 → 센터 출고 → 매장 입고 → 해체 → 지금 재고 · 소진 예상 · 매출">매장별 공급 · 재고</button>
         <button type="button" class="act" data-sg="g10Box" title="카테고리별 공급계획 대비 · 부족 매장 · 월별 추이 · 기대매출">카테고리 공급계획</button>
         <button type="button" class="act" data-sg="csBox" title="센터 × 카테고리 PLT (LOT재고현황)">센터 재고</button>
