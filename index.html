@@ -2033,7 +2033,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 505 · 2026-12-22</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 506 · 2026-12-23</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -5191,9 +5191,48 @@ function auditFresh(out){
       msg: i.lag!=null && i.lag>0 ? `${i.label} ${i.lag}일째 업데이트 안 됨 (마지막 ${i.txt})` : `${i.label} — ${i.txt}`, tip: i.tip });
   });
 }
+/* build 506 (P261222-03): 하루 빠진 매장 — 최근 30일(매장별 매출 파일이 있는 날) 중 앞뒤 날은 기록이 있는데 그날(1~3일)만
+   매장별 매출(청구금액) · 카테고리별 매출 두 자료 모두 그 매장이 없는 경우. 4일 넘게 계속 없거나 끝까지 없으면 '중단'으로 보고 여기선 안 알림(auditStoreZero 몫).
+   사용자 메모(12/22 승인): 동탄점처럼 결제가 1건도 없는 날이 있는 매장 감안 — 최근 30일에 결제 5건 이하 또는 10만원 미만인 날이 있으면
+   '결제 0건 날로 보임'(변동 · 한 번 보면 숨김), 아니면 '확인'(원본 누락 의심). 전 매장 휴무일 · 폐점 뒤 · 오픈 전 · 센터/가맹은 뺌. */
+const AUDIT_STORE_GAP = { days:30, maxRun:3, lowCnt:5, lowAmt:100000 };
+function storeGapList(){
+  const closed = d=> typeof STORE_CLOSED_DAYS!=="undefined" && STORE_CLOSED_DAYS[d];
+  const bill = {}, cnt = {}; (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && h.byStore && /^\d{4}-\d{2}-\d{2}$/.test(h.date) && !closed(h.date) && Object.values(h.byStore).some(v=> +v>0)){ bill[h.date] = h.byStore; cnt[h.date] = h.cnt || {}; } });
+  const cat = {}; (SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && h.byStoreCat) cat[h.date] = h.byStoreCat; });
+  const ds = Object.keys(bill).sort(); if(ds.length < 5) return [];
+  const L = ds[ds.length-1], f = parseYMD(L); f.setDate(f.getDate() - AUDIT_STORE_GAP.days + 1); const from = fmtDate(f);
+  const win = ds.filter(d=> d>=from); if(win.length < 5) return [];
+  const camt = v=> Array.isArray(v) ? +v[1]||0 : +(v&&v.amount)||0;
+  const has = (d, st)=> Object.prototype.hasOwnProperty.call(bill[d]||{}, st) || Object.prototype.hasOwnProperty.call(cat[d]||{}, st);
+  const amt = (d, st)=> Object.prototype.hasOwnProperty.call(bill[d]||{}, st) ? +bill[d][st]||0 : Object.values((cat[d]||{})[st]||{}).reduce((a,v)=> a + camt(v), 0);
+  const stores = new Set(); win.forEach(d=> Object.keys(bill[d]).forEach(st=> stores.add(st)));
+  const res = [];
+  [...stores].sort().forEach(st=>{
+    if(AUDIT_NON_SALES_STORES.test(st)) return;
+    const pf = storeProfile(st), days = win.filter(d=> !(pf.close && pf.close < d) && !(pf.open && pf.open > d));
+    const gaps = []; let run = [], seen = false;
+    days.forEach(d=>{ if(has(d, st)){ if(seen && run.length && run.length <= AUDIT_STORE_GAP.maxRun) gaps.push(...run); run = []; seen = true; } else if(seen) run.push(d); });
+    if(!gaps.length) return;
+    let low = null; days.forEach(d=>{ if(!has(d, st)) return; const a = amt(d, st), c = (cnt[d]||{})[st];
+      if((c!=null && +c <= AUDIT_STORE_GAP.lowCnt) || a < AUDIT_STORE_GAP.lowAmt){ if(!low || a < low.a) low = { d, a, c: c!=null ? +c : null }; } });
+    res.push({ st, gaps, low, others: gaps.map(d=> Object.keys(bill[d]||{}).length) });
+  });
+  return res;
+}
+function auditStoreGap(out){
+  const md = d=> `${+d.slice(5,7)}/${+d.slice(8)}`;
+  storeGapList().forEach(x=>{
+    const ds = x.gaps.map(md).join(" · ");
+    out.push({ id:`s-gap-${x.st}-${x.gaps.join(",")}`, lv: x.low ? "chg" : "warn", area:"매장별 매출",
+      msg: x.low ? `${x.st} ${ds} 매출 기록 없음 — 결제 적은 매장이라 결제 0건 날로 보임(합계 · 순위엔 0)` : `${x.st} ${ds} 매출 기록 없음(앞뒤 날은 있음) — 원본 누락인지 확인`,
+      tip: `${x.gaps.map((d,i)=> `${d}: 매장별 매출 파일엔 다른 매장 ${x.others[i]}곳 있음`).join("\n")}\n두 자료(매장별 매출 청구금액 · 카테고리별 매출) 모두 ${x.st}가 없습니다. 앞뒤 날은 기록이 있어 하루만 빠진 경우입니다.` +
+        (x.low ? `\n최근 30일 중 ${md(x.low.d)} ${x.low.c!=null ? `결제 ${x.low.c}건 · ` : ""}${Math.round(x.low.a).toLocaleString()}원처럼 매출이 아주 적은 날이 있는 매장 — 손님이 없던 날은 POS 파일에 매장 줄이 안 생길 수 있어 '결제 0건 날'로 봅니다. 실제 매출이 있었다면 그날 파일을 다시 올리세요.` : `\n그날 파일에 이 매장이 빠졌는지(원본 누락), 휴무였는지 확인하세요. 4일 넘게 계속 없으면 '매출 N일 없음' 알림으로 따로 나옵니다.`) });
+  });
+}
 function siteAudit(){
   const out = [];
-  [auditSales, auditPosSplit, auditStoreData, auditStoreZero, auditStoreJump, auditKgZero, auditCostLag, auditCenter, auditShip, auditStock, auditFresh].forEach(f=>{ try{ f(out); }catch(e){ console.warn("검수 오류", f.name, e); out.push({ id:"x-"+f.name, lv:"warn", area:"검수", msg:`검수 중 오류(${f.name}): ${String(e && e.message || e)}` }); } });
+  [auditSales, auditPosSplit, auditStoreData, auditStoreZero, auditStoreGap, auditStoreJump, auditKgZero, auditCostLag, auditCenter, auditShip, auditStock, auditFresh].forEach(f=>{ try{ f(out); }catch(e){ console.warn("검수 오류", f.name, e); out.push({ id:"x-"+f.name, lv:"warn", area:"검수", msg:`검수 중 오류(${f.name}): ${String(e && e.message || e)}` }); } });
   return out;
 }
 function renderAuditBar(){
@@ -13350,10 +13389,61 @@ function askStopShow(t){
   ASK_STATE.slots = null; ASK_STATE.text = t;
   try{ const h = JSON.parse(localStorage.getItem("kk_ask_hist_v1")||"[]").filter(v=> v!==t); h.unshift(t); localStorage.setItem("kk_ask_hist_v1", JSON.stringify(h.slice(0,8))); askHistRender(); }catch(_){}
 }
+/* build 506 (P261222-02): '문제 많은 매장 · 안 좋은 매장 · 부진 매장' → 매장별 점검표(이번 달 실적 · 전월 같은 날짜까지 대비 · 월 목표 대비 예상), 전월 대비 낮은 순 */
+const ASK_BAD_RE = /문제|안\s*좋|부진|저조|떨어진|떨어지는|나쁜|위험|약한|안\s*되는|안\s*팔리는/;
+const ASK_BAD_STORE_RE = /매장|점포|지점|어디|어느|곳|점별/;
+function askBadDetect(t){ t = String(t||""); if(!ASK_BAD_RE.test(t) || !ASK_BAD_STORE_RE.test(t)) return false; try{ const P = askParseSlots(t, null); if((P.ask||[]).some(a=> a.block)) return false; if(P.slots.product || P.slots.cat) return false; return !P.slots.metric || P.slots.metric==="sales"; }catch(_){ return false; } }
+function askBadBuild(t){
+  const P = askParseSlots(t, null), S = P.slots, last = askLastDataDate(); const notes = (P.notes||[]).filter(x=> !/월말 예상 매출은/.test(x));
+  const explicit = !!(S.from && /\d|이번|지난|저번|전월|전달/.test(t));
+  let to = explicit && S.to ? (S.to < last ? S.to : last) : last; const m = to.slice(0,7);
+  let from = m + "-01"; if(explicit && S.from && S.from.slice(0,7)===m && S.from > from) from = S.from;
+  if(explicit && S.from && S.from.slice(0,7)!==m) notes.push(`기간이 여러 달이라 마지막 달(${m}) 기준으로 봤습니다`);
+  const dim = goalsDaysInMonth(m), d1 = +from.slice(8), d2 = +to.slice(8), full = d1===1;
+  const pm = (()=>{ const [y,mo] = m.split("-").map(Number); const d = new Date(y, mo-2, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })();
+  const pdim = goalsDaysInMonth(pm), pf = `${pm}-${String(Math.min(d1,pdim)).padStart(2,"0")}`, pt = `${pm}-${String(Math.min(d2,pdim)).padStart(2,"0")}`;
+  const bill = new Map((STORE_SALES_HISTORY||[]).map(h=>[h.date, h])), cm = new Map((SALES_HISTORY||[]).map(h=>[h.date, h]));
+  const camt = v=> Array.isArray(v) ? +v[1]||0 : +(v&&v.amount)||0;
+  const sum = (a, b)=>{ const o = {}; let n = 0, d = a, k = 0; while(d <= b && k++ < 40){ const h = bill.get(d);
+      if(h && h.byStore && Object.keys(h.byStore).length){ n++; Object.keys(h.byStore).forEach(s=>{ o[s] = (o[s]||0) + (+h.byStore[s]||0); }); }
+      else { const c = cm.get(d); if(c && c.byStoreCat){ n++; Object.keys(c.byStoreCat).forEach(s=>{ o[s] = (o[s]||0) + Object.values(c.byStoreCat[s]||{}).reduce((x,v)=> x + camt(v), 0); }); } }
+      d = askAddDays(d, 1); } return { o, n }; };
+  const A = sum(from, to), B = sum(pf, pt);
+  const want = S.stores && S.stores.length ? S.stores : null;
+  let names = [...new Set(Object.keys(A.o).concat(Object.keys(B.o)))].filter(s=> !AUDIT_NON_SALES_STORES.test(s) && !(storeProfile(s).close && storeProfile(s).close < from) && ((A.o[s]||0) || (B.o[s]||0)));
+  if(want) names = names.filter(s=> want.includes(s));
+  const live = full && d2 < dim;
+  const rows = names.map(s=>{ const a = A.o[s]||0, b = B.o[s]||0, chg = b>0 ? (a/b-1)*100 : null;
+    let tg = 0; try{ const G = groupMonthlyTarget(s, m); tg = G ? storeMonthTarget(s, m, G, null).target : 0; }catch(_){}
+    const p = full ? (live ? a/d2*dim : a) : null, pct = p!=null && tg>0 ? p/tg*100 : null;
+    const why = []; if(chg!=null && chg <= -15) why.push(`전월比 ${chg.toFixed(0)}%`); if(pct!=null && pct < 90) why.push(`목표 ${pct.toFixed(0)}% 예상`); if(a<=0 && b>0) why.push("이번 기간 매출 없음");
+    return { s, a, b, chg, tg, p, pct, why }; });
+  rows.sort((x,y)=> (x.chg==null) - (y.chg==null) || (x.chg==null ? (x.pct||999) - (y.pct||999) : x.chg - y.chg));
+  const tot = rows.reduce((o,r)=>{ o.a += r.a; o.b += r.b; o.tg += r.tg; if(r.p!=null) o.p += r.p; return o; }, { s:"합계", a:0, b:0, tg:0, p:0, why:[] });
+  tot.chg = tot.b>0 ? (tot.a/tot.b-1)*100 : null; tot.pct = full && tot.tg>0 ? tot.p/tot.tg*100 : null; if(!full) tot.p = null;
+  return { t, m, pm, from, to, pf, pt, full, live, dim, d2, nA:A.n, nB:B.n, rows, tot, bad: rows.filter(r=> r.why.length), notes };
+}
+function askBadShow(t){
+  const box = document.getElementById("askResult"); if(!box) return; box.hidden = false;
+  let F; try{ F = askBadBuild(t); }catch(e){ box.innerHTML = `<div class="ask-err">계산 중 오류: ${escHtml(String(e && e.message || e))}</div>`; return; }
+  const won = v => askFmt(v, "원").replace(/원$/, ""), md = x => `${+x.slice(5,7)}/${+x.slice(8)}`;
+  const pc = (v, base) => v==null ? "-" : `<span style="font-weight:700;color:${v>=base?"var(--up,#d32f2f)":"var(--down,#1565c0)"}">${base===0 && v>0 ? "+" : ""}${v.toFixed(1)}%</span>`;
+  const tr = (r, b)=> `<tr${b?` style="font-weight:800"`:(r.why.length?` style="background:rgba(255,193,7,.12)"`:"")}><td style="white-space:nowrap"><b>${escHtml(r.s)}</b></td><td class="num" style="text-align:right">${won(r.a)}</td><td class="num" style="text-align:right">${r.b?won(r.b):"-"}</td><td class="num" style="text-align:right">${pc(r.chg, 0)}</td>${F.full?`<td class="num" style="text-align:right">${r.p!=null?won(r.p):"-"}</td><td class="num" style="text-align:right">${r.tg?won(r.tg):"-"}</td><td class="num" style="text-align:right">${pc(r.pct, 100)}</td>`:""}<td>${escHtml(r.why.join(" · "))}</td></tr>`;
+  const big = F.rows.length ? (F.bad.length ? `문제 매장 ${F.bad.length}곳 — ${F.bad.slice(0,3).map(r=> r.s).join(" · ")}${F.bad.length>3?" 등":""}` : "뚜렷하게 문제인 매장이 없습니다") : "이 기간 매출 자료가 없습니다";
+  box.innerHTML = `<div class="ask-res-hd"><div class="ask-title">${escHtml(`매장 점검표 — ${F.from}~${F.to} vs 전월 ${F.pf}~${F.pt}`)}</div><button type="button" class="ask-x" data-ask-close title="닫기">✕</button></div>
+    <div class="ask-big">${escHtml(big)}</div>
+    <div class="ask-und">알아들은 조건: <span class="ask-chip">문제 매장 점검</span><span class="ask-chip">${escHtml(md(F.from))}~${escHtml(md(F.to))}</span><span class="ask-chip">전월 같은 날짜 대비</span>${F.full?`<span class="ask-chip">목표 대비 예상</span>`:""}</div>
+    ${F.notes.length?`<div class="ask-note">${F.notes.map(escHtml).join(" · ")}</div>`:""}
+    ${F.rows.length ? `<div class="tblbox" style="overflow:auto"><table class="g-tbl ask-tbl kk-keep"><thead><tr><th>매장</th><th style="text-align:center">이번 (${md(F.from)}~${md(F.to)})</th><th style="text-align:center">전월 (${md(F.pf)}~${md(F.pt)})</th><th style="text-align:center">전월 대비</th>${F.full?`<th style="text-align:center">월말 예상</th><th style="text-align:center">월 목표</th><th style="text-align:center">목표 대비 예상</th>`:""}<th>문제</th></tr></thead><tbody>${tr(F.tot, true)}${F.rows.map(r=> tr(r, false)).join("")}</tbody></table></div>` : ""}
+    <div class="ask-basis">${escHtml(`전월 같은 날짜까지 비교(${F.pf}~${F.pt}, 자료 ${F.nB}일 · 이번 ${F.nA}일) · 전월 대비 낮은 순 · 문제 = 전월 대비 −15% 이하 또는 목표 대비 예상 90% 미만` + (F.full ? ` · 월말 예상 = ${F.live ? `실적 ÷ ${F.d2}일 × ${F.dim}일` : "실적(끝난 달)"}` : " · 1일부터가 아니라 목표 대비는 안 봄") + " · 자료 = 매장별 매출 청구금액(없는 날은 카테고리 파일 실매출액) · 폐기 · 재고는 안 봄")}</div>`;
+  ASK_STATE.slots = null; ASK_STATE.text = t;
+  try{ const h = JSON.parse(localStorage.getItem("kk_ask_hist_v1")||"[]").filter(v=> v!==t); h.unshift(t); localStorage.setItem("kk_ask_hist_v1", JSON.stringify(h.slice(0,8))); askHistRender(); }catch(_){}
+}
 async function askRender(text){
   const t = String(text||"").trim(); const box = document.getElementById("askResult"); if(!box) return;
   if(!t){ box.hidden = true; box.innerHTML = ""; return; }
   if(askMatDetect(t)){ askMatShow(t); return; }   // build 434: 월별 매장별 객단가 · 결제건수 표(전월 대비)
+  if(askBadDetect(t)){ askBadShow(t); return; }   // build 506 (P261222-02): 문제 많은 매장 · 부진 매장 → 매장 점검표
   if(askStopDetect(t)){ askStopShow(t); return; }   // build 464 (P261211-01): 중단일자 · 언제부터 줄었나 → 꺾인 날 · 마지막 매출 날
   if(askPivDetect(t) && !ASK_NTH_RE.test(t)){ askPivShow(t); return; }   // build 472: '매월 첫째주 월요일'은 그 날짜들만(표 엔진 아님)   // build 436: 기준 2개(매장·월·카테고리·요일·시간대) → 표 엔진
   if(askFcDetect(t)){ askFcShow(t); return; }   // build 459: 월말 예상 매출 → 매장별 실적 · 예상 · 목표 대비
@@ -30411,11 +30501,11 @@ const IMPROVE_PROPOSALS = [
   { id:"P261222-02", date:"2026-12-22", area:"물어보기", title:"'문제 많은 매장 · 안 좋은 매장' → 매장별 점검표(전월 같은 기간 대비 · 목표 대비 낮은 순)",
     why:"위 12/18 질문의 뜻은 매장 점검. 라이브 자료로 12/1~21 vs 11/1~21 매장별 매출: 동김해점 −38%(2,439만) · 양주점 −27% · 원주점 −23% · 아산점 −21% · 제주서귀포점 −21%(전체는 22.8억 vs 22.4억 +2%). 지금은 이 표를 얻을 질문이 없음.",
     what:"'문제 · 안 좋은 · 부진 · 떨어진 · 위험' + 매장이면 매장별로 이번 달 매출 · 전월 같은 기간 대비 % · 월 목표 대비 예상 % 표를 낮은 순으로 보여줌(기간 있으면 그 기간). 근거 줄에 '전월 같은 날짜까지 비교' 적음.",
-    risk:"낮음 — 물어보기에 새 표 하나 추가. '문제'의 기준은 매출 감소 · 목표 미달만(폐기 · 재고는 안 봄)." },
+    risk:"낮음 — 물어보기에 새 표 하나 추가. '문제'의 기준은 매출 감소 · 목표 미달만(폐기 · 재고는 안 봄)." , done:"build 506"},
   { id:"P261222-03", date:"2026-12-22", area:"매출", title:"매장별 매출 — 하루 빠진 매장 알림(앞뒤 날은 있는데 그날만 없는 매장)",
     why:"매장별 매출 기록에서 동탄점이 11/10 · 12/2 · 12/8 하루씩 빠짐(앞뒤 날은 있음, 그날 매장 20곳). 원본 누락인지 실제 0인지 화면에서 알 수 없어 그날 합계 · 순위가 조용히 틀어짐. (평택점 11/2~ · 대소점 11/18~ 계속 없음 — 폐점/중단으로 보고 제외)",
     what:"매출 자료 갱신 알림에 '최근 30일 중 앞뒤 날은 있는데 그날만 없는 매장 · 날짜'를 한 줄로 표시. 3일 넘게 계속 없는 매장은 '중단'으로 보고 알리지 않음.",
-    risk:"낮음 — 알림 한 줄 추가. 정기 휴무일이 있는 매장은 매번 뜰 수 있어 휴무로 표시하는 방법이 필요할 수 있음." },
+    risk:"낮음 — 알림 한 줄 추가. 정기 휴무일이 있는 매장은 매번 뜰 수 있어 휴무로 표시하는 방법이 필요할 수 있음." , done:"build 506 (메모 반영: 결제 적은 매장은 '결제 0건 날로 보임'으로 구분)"},
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
