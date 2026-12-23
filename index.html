@@ -2034,7 +2034,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 507 · 2026-12-23</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 508 · 2026-12-23</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -21829,11 +21829,68 @@ function centerAddrNorm(a){ return String(a||"").replace(/특별시|광역시|�
 function centerAddrSame(a, b){ const x = centerAddrNorm(a), y = centerAddrNorm(b); return !x || !y || x===y || x.includes(y) || y.includes(x); }
 function centerBookDiffWarn(fc, addr){ const b = centerBookOf(fc); if(!b || !b.addr || !addr || centerAddrSame(addr, b.addr)) return "";
   return `⚠ ${fc} 주소 다름 — 받은 자료: ${addr} / 주소록: ${b.addr} (주소록으로 넣음 · 센터에 확인)`; }
-async function centerBookLoad(){ for(let t=0; t<60; t++){ const db = typeof _fbDb==="function" && _fbDb(); if(db){ try{ const sn = await db.ref("centerBook").get(); const v = sn && sn.val();
-  if(v){ CENTER_BOOK = v; try{ localStorage.setItem(CENTER_BOOK_LS, JSON.stringify(v)); }catch(_){} } }catch(e){ console.warn("centerBook", e); } return; } await new Promise(r=> setTimeout(r, 1000)); } }
+/* build 508 (사용자): 출고요청서에 들어온 출고지(상차지 주소 · 담당자 · 연락처)는 전부 공유 주소록에 저장.
+   - 처음 보는 센터 → 새로 저장 · 빈칸 → 채움
+   - 이미 있는데 값이 다름 → 주소록 값은 그대로, 받은 값은 recv(최근 5개)에 따로 보관 (메일 연락처가 자주 틀림)
+   - 표에서 직접 고친 값 → 주소록을 바꿈
+   - 글자인식(캡처) 값은 저장 안 함 · 관리자 로그인 전이면 이 PC에 모아 뒀다가 로그인되면 올림 */
+const CENTER_BOOK_PEND_LS = "kk_center_book_pend_v1";
+let _cbPend = {}, _cbMsg = "", _cbReady = false, _cbFlushing = false, _cbEditT = {}; try{ _cbPend = JSON.parse(localStorage.getItem(CENTER_BOOK_PEND_LS)||"{}") || {}; }catch(_){ _cbPend = {}; }
+function centerBookKeep(){ try{ localStorage.setItem(CENTER_BOOK_LS, JSON.stringify(CENTER_BOOK)); localStorage.setItem(CENTER_BOOK_PEND_LS, JSON.stringify(_cbPend)); }catch(_){} }
+function centerPhones(v){ return [...new Set((Array.isArray(v) ? v : [v]).join(" / ").replace(/^[^\d(]*/,"").split(/\s*\/\s*/).map(x=> x.trim()).filter(Boolean))]; }
+function centerBookMerge(cur, inc){   // 바뀐 게 없으면 null
+  const c = Object.assign({ addr:"", person:"", phone:"", time:"" }, cur||{}), today = new Date().toISOString().slice(0,10); let ch = !cur;
+  const dAddr = !!(c.addr && inc.addr && !centerAddrSame(c.addr, inc.addr)), old = centerPhones(c.phone).map(x=> x.replace(/\D/g,""));
+  const dPhone = !!(old.length && centerPhones(inc.phone).some(x=> !old.includes(x.replace(/\D/g,"")))), dPer = !!(c.person && inc.person && c.person!==inc.person);
+  if(dAddr || dPhone || dPer){
+    const v = { addr:inc.addr||"", person:inc.person||"", phone:inc.phone||"" }, L = Object.values(c.recv||{});
+    if(!L.some(x=> x && (x.addr||"")===v.addr && (x.person||"")===v.person && (x.phone||"")===v.phone)){ c.recv = [Object.assign(v, { at:today })].concat(L).slice(0,5); ch = true; }
+  }
+  if(!dAddr) ["addr","person","phone","time"].forEach(k=>{ if(!c[k] && inc[k]){ c[k] = inc[k]; ch = true; } });
+  if(!c.at) c.at = today;
+  return ch ? c : null;
+}
+function centerBookMergeAll(cur, incs){ let c = cur, ch = false; (incs||[]).forEach(i=>{ const m = centerBookMerge(c, i); if(m){ c = m; ch = true; } }); return ch ? c : undefined; }
+function centerBookLearn(list){   // [{fc, addr, person, phone, time}] → { add, diff }
+  const R = { add:0, diff:0 }, seen = new Set();
+  (list||[]).slice().sort((a,b)=> String(a.fc||"").length - String(b.fc||"").length).forEach(x=>{   // 본 센터 먼저, HUB · CFC 나중
+    const k = String(x.fc||"").toUpperCase().trim(); if(!/^[A-Z]{2,5}\d{1,3}[A-Z_0-9]*$/.test(k)) return;
+    const inc = { addr:String(x.addr||"").trim(), person:String(x.person||"").trim(), phone:centerPhones(x.phone||"").join(" / "), time:String(x.time||"").trim() };
+    if(!inc.addr && !inc.phone) return;
+    if(!CENTER_BOOK[k]){ const b = centerBookOf(k); if(b && (!inc.addr || centerAddrSame(b.addr, inc.addr))) return; }   // HUB인데 본 센터와 같은 주소 → 따로 안 만듦
+    const isNew = !CENTER_BOOK[k], m = centerBookMerge(CENTER_BOOK[k], inc); if(!m) return;
+    if(isNew) R.add++; else if(JSON.stringify(m.recv||[])!==JSON.stringify(CENTER_BOOK[k].recv||[])) R.diff++;
+    CENTER_BOOK[k] = m; if(!(_cbPend[k] && _cbPend[k].force)) _cbPend[k] = { incs:((_cbPend[k]||{}).incs||[]).concat([inc]) }; seen.add(k);
+  });
+  if(seen.size){ centerBookKeep(); centerBookFlush(); }
+  _cbMsg = (R.add ? ` · 출고지 ${R.add}곳 주소록에 새로 저장` : "") + (R.diff ? ` · 주소록과 다른 출고지 ${R.diff}곳(주소록 값 유지, 받은 값 따로 보관)` : "");
+  return R;
+}
+async function centerBookFlush(){
+  if(_cbFlushing || !_cbReady || !Object.keys(_cbPend).length) return;
+  const db = typeof _fbDb==="function" && _fbDb(); if(!db || typeof IS_ADMIN==="undefined" || !IS_ADMIN) return;
+  _cbFlushing = true; let ok = true;
+  try{ for(const k of Object.keys(_cbPend)){ const p = _cbPend[k], ref = db.ref("centerBook/"+k.replace(/[.#$\[\]\/]/g,"_"));
+    if(p.force) await ref.set(p.force);
+    else { const r = await ref.transaction(cur=> centerBookMergeAll(cur, p.incs)); const v = r && r.snapshot && r.snapshot.val(); if(v && _cbPend[k]===p) CENTER_BOOK[k] = v; }
+    if(_cbPend[k]===p) delete _cbPend[k]; } }catch(e){ ok = false; console.warn("centerBook 저장", e); }
+  _cbFlushing = false; centerBookKeep();
+  if(ok && Object.keys(_cbPend).length) centerBookFlush();
+}
+setInterval(centerBookFlush, 15000);   // 관리자 로그인이 늦게 되거나 저장이 실패했을 때
+async function centerBookLoad(){ for(let t=0; t<60; t++){ const db = typeof _fbDb==="function" && _fbDb(); if(db){ try{ const sn = await db.ref("centerBook").get(); const v = (sn && sn.val()) || {};
+  Object.entries(_cbPend).forEach(([k,p])=>{ v[k] = p.force ? p.force : (centerBookMergeAll(v[k], p.incs) || v[k]); });
+  CENTER_BOOK = v; _cbReady = true; centerBookKeep();
+  // 이 PC에만 있던 예전 출고지(데드우드 · 임박 메일) 중 공유 주소록에 없는 센터만 올림
+  centerBookLearn(Object.entries(DW_ADDR||{}).map(([fc,o])=>({ fc, addr:(o.addr||[])[0], phone:o.phones||[] })).concat(typeof EOS_CENTER_INFO!=="undefined" ? Object.entries(EOS_CENTER_INFO||{}).map(([fc,o])=> Object.assign({ fc }, o)) : []).filter(x=> !centerBookOf(x.fc)));
+  _cbMsg = ""; centerBookFlush(); }catch(e){ console.warn("centerBook", e); } return; } await new Promise(r=> setTimeout(r, 1000)); } }
 async function centerBookPut(fc, o){ const k = String(fc||"").toUpperCase(); if(!k) return false; const v = { addr:o.addr||"", person:o.person||"", phone:o.phone||"", time:o.time||"", at:new Date().toISOString().slice(0,10) };
-  CENTER_BOOK[k] = v; try{ localStorage.setItem(CENTER_BOOK_LS, JSON.stringify(CENTER_BOOK)); }catch(_){}
-  try{ const db = _fbDb(); if(db && typeof IS_ADMIN!=="undefined" && IS_ADMIN){ await db.ref("centerBook/"+k.replace(/[.#$\[\]\/]/g,"_")).set(v); return true; } }catch(e){ console.warn("centerBook put", e); } return false; }
+  const rc = Object.values((CENTER_BOOK[k]||{}).recv||{}); if(rc.length) v.recv = rc;
+  CENTER_BOOK[k] = v; _cbPend[k] = { force:v }; centerBookKeep(); await centerBookFlush(); return !_cbPend[k]; }
+function centerBookEdit(r){   // 표에서 직접 고친 주소 · 담당자 · 연락처 → 입력이 멈추면 주소록에
+  const fc = String(r.fc||"").toUpperCase().trim(); if(!fc) return; clearTimeout(_cbEditT[fc]);
+  _cbEditT[fc] = setTimeout(()=>{ const b = centerBookOf(fc) || {}, ph = centerPhones(r.phone||"").join(" / ");
+    if(!r.addr && !ph) return; centerBookPut(fc, { addr:r.addr||b.addr, person:r.person||b.person, phone:ph||b.phone, time:b.time }); }, 1500); }
 window.centerBookImport = async o=>{ let n = 0; for(const [k,v] of Object.entries(o||{})) if(await centerBookPut(k, v)) n++; return n; };   // 관리자: 센터 표 한 번에 넣기
 setTimeout(centerBookLoad, 0);
 function dwDispIsMail(text){ return !!dwDispKind(text); }
@@ -21991,7 +22048,7 @@ async function dwDispFcPlt(bidDate, lots, kind){
 function dwDispAddrOf(fc, mailFcs){
   const k = String(fc||"").toUpperCase(), base = k.replace(/_?(CFC|HUB|_H$).*$/,"");   // build 220: HUB 줄도 본 센터 주소
   const eosAt = x=>{ const o = (typeof EOS_CENTER_INFO!=="undefined" && EOS_CENTER_INFO[x]) || null; return o && o.addr ? { addr:[o.addr], phones: o.phone ? [o.phone] : [], at:o.at||"" } : null; };
-  { const b = centerBookOf(k); if(b && b.addr) return { addr:[b.addr], phones: b.phone ? [b.phone] : [], person:b.person||"", time:b.time||"", at:b.at||"", src:"센터 주소록" }; }   // 공유 주소록 우선
+  { const b = centerBookOf(k); if(b && b.addr) return { addr:[b.addr], phones: centerPhones(b.phone||""), person:b.person||"", time:b.time||"", at:b.at||"", src:"센터 주소록" }; }   // 공유 주소록 우선
   if(mailFcs[k]) return { ...mailFcs[k], src:"메일" };
   if(DW_ADDR[k]) return { ...DW_ADDR[k], src:"주소록" };
   if(base!==k && mailFcs[base]) return { ...mailFcs[base], src:`메일(${kkFcKo(base)})`, inherit:base };
@@ -22006,6 +22063,7 @@ async function dwDispFromText(text){
   const M = dwDispParseMail(text);
   if(!M.lots.length){ if(st) st.textContent = `⚠ ${KL} 메일에서 LOT 표(No · 입금코드)를 찾지 못했습니다.`; return; }
   Object.entries(M.fcs).forEach(([fc,o])=>{ DW_ADDR[fc] = { addr:o.addr.slice(), phones:o.phones.slice(), at:new Date().toISOString().slice(0,10) }; }); dwAddrSave();
+  centerBookLearnFcs(M.fcs);   // build 508
   const destMap = dwDispParseDest(text);
   const lots = M.lots.map(x=> x.lot);
   let F = await dwDispFcPlt(M.bidDate, lots, kind);
@@ -22065,12 +22123,48 @@ function dwDispApplyDest(text){
   const st = document.getElementById("fiDispStatus"); if(st) st.textContent = `✓ 출고지 표 적용 — LOT ${Object.keys(m).join(", ")}`;
   return true;
 }
+/* build 508: 쿠팡 "출고 요청" 메일 표(구분 FC/HUB | FC | BIDCODE | 업체명 | PLT | 출고일자) — 예전엔 FC를 못 읽어 출고지가 빈칸이었음 */
+function centerBookLearnFcs(fcs){ return centerBookLearn(Object.entries(fcs||{}).map(([fc,o])=>({ fc, addr:o.addr[0], phone:o.phones }))); }
+function fcOutParse(text){
+  const rows = []; let H = null;
+  String(text||"").split(/\r?\n/).forEach(l=>{
+    const c = l.split("\t").map(x=> x.replace(/\s+/g," ").trim()), at = re=> c.findIndex(x=> re.test(x));
+    if(c.length < 5) return;
+    if(/^구분$/.test(c[0]) && at(/^FC$/i)>0 && at(/^BID ?CODE$/i)>0){ H = { fc:at(/^FC$/i), code:at(/^BID ?CODE$/i), plt:at(/^(PLT|PALLET|파렛트)/i), out:at(/^출고/) }; return; }
+    if(!H || H.plt<0 || H.out<0 || !/^(FC|HUB|CFC)$/i.test(c[0])) return;
+    const fc = String(c[H.fc]||"").toUpperCase(), code = String(c[H.code]||"").toUpperCase(), kd = c[0].toUpperCase();
+    if(!/^[A-Z]{2,5}\d{1,3}[A-Z_]*$/.test(fc) || !/^AF[A-Z0-9]{8}$/.test(code)) return;
+    const o = String(c[H.out]||"").match(/(\d{4}-\d{2}-\d{2})\s*(오전|오후)?\s*(\d{1,2})?(?::(\d{2}))?/) || [], b = code.match(/^AF[A-Z](\d{2})([1-9ABC])(\d{2})/);
+    rows.push({ fc: kd==="FC" || fc.endsWith(kd) ? fc : fc+kd, code, plt: c[H.plt]==="" ? null : +String(c[H.plt]).replace(/[^\d.]/g,""), outDate:o[1]||"", ampm:o[2]||"", time:o[3] ? `${+o[3]}시${o[4] && o[4]!=="00" ? " "+o[4]+"분" : ""}` : "",
+      bidDate: b ? `20${b[1]}-${String(parseInt(b[2],16)).padStart(2,"0")}-${b[3]}` : "", src:c.join(" | ") });
+  });
+  return rows;
+}
+function fcOutStart(L, fcs, full){
+  const KL = /데드우드/.test(full) ? "데드우드" : "FC파손";
+  const rows = L.map(x=>{ const a = dwDispAddrOf(x.fc, fcs), w = [], lot = x.code.slice(-1);
+    if(!a) w.push(`⚠ ${kkFcKo(x.fc)} 상차지 주소 · 연락처 없음(메일 · 주소록)`);
+    else if(a.inherit) w.push(`${kkFcKo(x.fc)}: ${kkFcKo(a.inherit)} 주소 · 연락처 사용 — 확인`);
+    { const mf = fcs[x.fc], d = mf && centerBookDiffWarn(x.fc, mf.addr[0]); if(d) w.unshift(d); }
+    if(!(x.plt>0)) w.push("⚠ PLT 확인"); if(!x.outDate) w.push("⚠ 출고일 못 읽음 — 직접 입력");
+    return { bidDate:x.bidDate, bidcode:x.code, group:`${KL} ${lot}`, number:`${x.code} / 킹콩백화점`, numFull:"", pallets:x.plt, outboundDate:x.outDate, outboundAmPm:x.ampm, outTime:x.time,
+      fc:x.fc, type:KL, dwLot:lot, dw:true, dwKind:KL==="데드우드" ? "dw" : "fd", fromText:true, srcLine:x.src, addr:a ? a.addr[0]||"" : "", person:a ? a.person||"" : "", phone:a ? `${kkFcKo(a.inherit || x.fc)} ${a.phones.join(" / ")}` : "", dest:"", warn:w }; });
+  const miss = rows.filter(r=> !r.addr).length;
+  fiDispStart(rows, "", `${KL} 출고 요청 메일`, { eos:true, matchInfo:{ ok:false, date:"", dw:true, text:`${KL} 출고 요청 메일 — ${rows.length}행 · ${rows.reduce((s,r)=> s+(+r.pallets||0),0)}PLT · 출고지 주소 ${rows.length-miss}/${rows.length}행 채움 · 도착지는 낙찰금액 파일 또는 직접 선택(같은 LOT은 한 번만)` } });
+}
 function fiDispFromText(text){
+  const _full = String(text||"");
   text = fiUniMain(text); _fiDispSrc = text;   // build 227: 답장 · 전달의 이전 메일 인용은 빼고 · 1차 검증(빠진 입차코드)
   if(liqDispIsMail(text)){ liqDispFromText(text); return; }   // build 226
   if(dwDispIsMail(text)){ dwDispFromText(text); return; }   // build 196: 데드우드 입찰 결과 메일
   if(dwDispApplyDest(text)) return;                          // build 196: 데드우드 요청에 출고지 표만 붙여넣기
   if(eosDispIsMail(text)){ eosDispFromText(text); return; }   // build 134: 임박식품(FC EOS) 입찰 결과 메일
+  { const fcs = dwDispParseMail(text).fcs, nF = Object.keys(fcs).length; if(nF) centerBookLearnFcs(fcs);   // build 508: FC · 주소 · Phone 표
+    const L = fcOutParse(text); if(L.length){ fcOutStart(L, fcs, _full); return; }
+    if(nF && !/AF[A-Z0-9]{8}/i.test(text)){   // 출고지 표만 붙여넣음
+      let n = 0; if(_fiDisp) _fiDisp.rows.forEach(r=>{ if(r.addr || !r.fc) return; const a = dwDispAddrOf(r.fc, fcs); if(!a) return; r.addr = a.addr[0]||""; r.person = r.person || a.person || ""; r.phone = `${kkFcKo(a.inherit || r.fc)} ${a.phones.join(" / ")}`; r.warn = (r.warn||[]).filter(w=> !/상차지 주소 · 연락처 없음/.test(w)); r.memo = r.warn.join(" / "); n++; });
+      if(n){ fiDispSave(); fiDispRender(); }
+      const s0 = document.getElementById("fiDispStatus"); if(s0) s0.textContent = `✓ 출고지 표 ${nF}곳 읽음${_cbMsg || " · 주소록과 같음"}${n ? ` · 지금 표 ${n}행 주소 채움` : ""}`; _cbMsg = ""; return; } }
   const rows = fiDispParseText(text);
   const st = document.getElementById("fiDispStatus");
   if(!rows.length){ eosDispFromText(text).then(ok=>{ if(ok) return; if(fiUniStart(text, "글(범용 인식)")) return; if(st) st.textContent = "⚠ 붙여넣은 내용에서 출고 행(입차코드 · 그룹 · 센터 · PLT)을 찾지 못했습니다 — 메일 원문(.mhtml)을 보내 주시면 인식 규칙을 추가합니다."; }); return; }   // build 227: 범용 인식
@@ -22103,6 +22197,8 @@ function fiDispStart(rows, note, src, opt){
   fiDispSave();
   const st = document.getElementById("fiDispStatus");
   if(st) st.textContent = `✓ ${src}에서 ${rows.length}행 인식 — 표에서 틀린 칸이 있으면 바로 고쳐 주세요(문구·엑셀에 즉시 반영).`;
+  if(src!=="이미지" && !(opt && opt.eos)) centerBookLearn(rows.filter(r=> !r.skip));   // build 508: 그 밖의 메일에 적힌 출고지도
+  if(st && _cbMsg) st.textContent += _cbMsg; _cbMsg = "";
   if(_fiSame.length){ fiDispDeleteIds(_fiSame); if(st) st.textContent += ` · 같은 내용의 예전 기록 ${_fiSame.length}개는 이번 것으로 합쳤습니다`; }
   fiDispRender();
 }
@@ -28430,9 +28526,10 @@ async function eosDispFinish(rows, text, fromImage){
   rows.forEach(r=>{ const hv = hist && hist.h && hist.h.heavy; const f = hv && hv[(r.lot||"")+"|"+String(r.fc||"").replace(/_/g,"").toUpperCase()];
     r.heavyNote = eosHeavyNote(f); r.heavy = f || null; });
   // build 135: 상차지 주소 · 담당자 · 연락처 · 비고 — 글은 기억, 이미지는 기억한 값으로 채움, 없으면 경고
+  const _cbRaw = []; setTimeout(()=>{ centerBookLearn(_cbRaw); const s0 = document.getElementById("fiDispStatus"); if(s0 && _cbMsg) s0.textContent += _cbMsg; _cbMsg = ""; }, 300);   // build 508: 메일 값 그대로 공유 주소록에
   rows.forEach(r=>{
     if(r.remark == null) r.remark = r.opNote || "";
-    if(!fromImage){ eosCenterSave(r); }
+    if(!fromImage){ eosCenterSave(r); _cbRaw.push({ fc:r.fc, addr:r.addr, person:r.person, phone:r.phone }); }
     else {
       const c = EOS_CENTER_INFO[String(r.fc||"").toUpperCase()];
       if(c){
@@ -29981,10 +30078,11 @@ function wireFixedDispatch(){
     if(k==="fc") r.fc = String(t.value).toUpperCase().trim();
     if(fiIsDw(r) && (k==="addr" || k==="phone")){   // build 220: 데드우드 · FC파손 상차지 직접 입력 → 센터 주소록에 저장, 같은 센터 행에도
       const fc = String(r.fc||"").toUpperCase();
-      if(fc){ const ph = String(r.phone||"").replace(/^[^\d(]*/,"").split(/\s*\/\s*/).filter(Boolean); DW_ADDR[fc] = { addr: r.addr ? [r.addr] : [], phones: ph, at:new Date().toISOString().slice(0,10) }; dwAddrSave(); if(centerBookOf(fc)) centerBookPut(fc, { ...centerBookOf(fc), addr: r.addr || centerBookOf(fc).addr, phone: ph[0] || centerBookOf(fc).phone });
+      if(fc){ const ph = String(r.phone||"").replace(/^[^\d(]*/,"").split(/\s*\/\s*/).filter(Boolean); DW_ADDR[fc] = { addr: r.addr ? [r.addr] : [], phones: ph, at:new Date().toISOString().slice(0,10) }; dwAddrSave();
         _fiDisp.rows.forEach(x=>{ if(x!==r && fiIsDw(x) && String(x.fc||"").toUpperCase()===fc) x[k] = r[k]; }); }
       _fiDisp.rows.forEach(x=>{ if(fiIsDw(x) && x.addr){ x.warn = (x.warn||[]).filter(w=> !/상차지 주소 · 연락처 없음/.test(w)); x.memo = x.warn.join(" / "); } });
     }
+    if(["addr","person","phone"].includes(k)) centerBookEdit(r);   // build 508: 모든 종류 — 직접 고친 출고지 → 공유 주소록
     if(r.type==="임박" && ["addr","person","phone","remark"].includes(k)){ if(k==="remark") r.opNote = r.remark; try{ eosCenterSave(r); }catch(_){} }   // build 135
     fiDispSave();
     if(t.tagName==="SELECT" || k==="fc" || k==="type" || k==="skip") fiDispRender(); else fiDispRenderOut();
