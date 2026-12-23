@@ -1936,6 +1936,7 @@
   .ask-ex{font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--muted2);cursor:pointer;}
   .ask-ex:hover{color:inherit;border-color:var(--accent, #c2185b);}
   .ask-ex.hist{border-style:dashed;}
+  .ask-hw{display:inline-flex;align-items:center;border:1px dashed var(--line);border-radius:99px;} .ask-hw .ask-ex{border:0;padding-right:4px;} .ask-hx{border:0;background:transparent;color:var(--muted2);cursor:pointer;font-size:13px;line-height:1;padding:6px 10px 6px 4px;} .ask-hx:hover{color:var(--bad,#c62828);}
   .ask-result{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;}
   .ask-res-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
   .ask-title{font-size:14px;color:var(--muted2);font-weight:600;}
@@ -2033,7 +2034,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 506 · 2026-12-23</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 507 · 2026-12-23</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -13565,7 +13566,9 @@ function askHistRender(){
   try{ const cb = document.getElementById("askCl"); if(cb) cb.hidden = !askClReady(); }catch(_){}   // build 307
   const el = document.getElementById("askEx"); if(!el) return; let h = []; try{ h = JSON.parse(localStorage.getItem("kk_ask_hist_v1")||"[]"); }catch(_){}
   const list = [...h.slice(0,4), ...ASK_EXAMPLES.filter(x=> !h.includes(x))].slice(0,8);
-  el.innerHTML = list.map(x=>`<button type="button" class="ask-ex${h.includes(x)?" hist":""}" data-ask="${escHtml(x)}">${h.includes(x)?"↻ ":""}${escHtml(x)}</button>`).join("")
+  // build 507: 최근 검색어(↻)마다 ✕ 로 하나씩 · '최근 검색 지우기'로 한 번에
+  el.innerHTML = list.map(x=> h.includes(x) ? `<span class="ask-hw"><button type="button" class="ask-ex hist" data-ask="${escHtml(x)}" title="최근 검색 — 누르면 다시 검색">↻ ${escHtml(x)}</button><button type="button" class="ask-hx" data-ask-hdel="${escHtml(x)}" title="최근 검색에서 지우기" aria-label="${escHtml(x)} 최근 검색에서 지우기">✕</button></span>` : `<button type="button" class="ask-ex" data-ask="${escHtml(x)}">${escHtml(x)}</button>`).join("")
+    + (h.length ? `<button type="button" class="ask-ex" data-ask-hdelall="1">최근 검색 지우기</button>` : "")
     + `<button type="button" class="ask-ex ask-learn-btn" data-ask-learnlist="1" title="못 알아들은 말을 칩으로 고쳐 주면 사이트가 그 뜻을 기억합니다">🧠 배운 말 ${Object.keys(ASK_LEARN).length}</button>`;
 }
 function askWire(){
@@ -13575,6 +13578,7 @@ function askWire(){
   if(go) go.onclick = run;
   const clb = document.getElementById("askCl"); if(clb) clb.onclick = ()=> askClaude(inp.value);   // build 307
   if(panel) panel.addEventListener("click", e=>{
+    const hd = e.target.closest("[data-ask-hdel],[data-ask-hdelall]"); if(hd){ e.preventDefault(); try{ const one = hd.getAttribute("data-ask-hdel"); localStorage.setItem("kk_ask_hist_v1", JSON.stringify(one==null ? [] : JSON.parse(localStorage.getItem("kk_ask_hist_v1")||"[]").filter(v=> v!==one))); }catch(_){} askHistRender(); return; }   // build 507
     const ex = e.target.closest("[data-ask]"); if(ex){ e.preventDefault(); ASK_STATE.slots = null; inp.value = ex.getAttribute("data-ask"); run(); return; }   // 예시 = 새 질문
     const st = e.target.closest("[data-ask-set]"); if(st){ try{ askApply(JSON.parse(st.getAttribute("data-ask-set"))); }catch(_){} return; }
     const kx = e.target.closest("[data-kgx]"); if(kx){ e.preventDefault(); kgDetXlsx(kx); return; }   // build 354
