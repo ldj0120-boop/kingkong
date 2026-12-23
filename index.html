@@ -2038,7 +2038,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 511 · 2026-12-23</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 512 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -6376,7 +6376,7 @@ function renderSalesDaily(){
       const day1 = (typeof salesViewMode!=="undefined" && salesViewMode==="daily");
       const f0 = allM ? up.slice(0,7)+"-01" : from;   // build 379: 전체(월별)면 기준일의 달만
       const ds = days.filter(x=> day1 ? x.dstr===up : (x.dstr<=up && x.dstr>=f0)), vv = ds.map(x=>x.val).filter(v=>v!=null);
-      SD_PERIOD = { total:vv.reduce((a,v)=>a+v,0), n:vv.length, rngLbl: day1 ? `${up} 하루` : `${f0.slice(5).replace('-','/')}~${up.slice(5).replace('-','/')} 월 누적`, stLbl, catOn, sumCmp:cmpOf(ds), range:false };
+      SD_PERIOD = { total:vv.reduce((a,v)=>a+v,0), n:vv.length, rngLbl: day1 ? `${up} 하루` : `${f0.slice(5).replace('-','/')}~${up.slice(5).replace('-','/')} 월 누적`, stLbl, catOn, sumCmp:cmpOf(ds), range:false, ym:up.slice(0,7), store:selectedDailyStore==="__all__"?null:selectedDailyStore };
     }
     if(SD_PERIOD) sdPeriodCard(); else if(hadP){ try{ renderSalesTrend(); }catch(_){} } }
 
@@ -6531,6 +6531,45 @@ function sdRenderMonths(wrap, tip, place, delta, days, months, o){
 /* ---- build 287: 일별 매출 기간 달력 ---- */
 function sdCardWanted(){ return !!SD_RANGE || (typeof monthlyCatOn==="function" && monthlyCatOn()) || (typeof selectedDailyStore!=="undefined" && selectedDailyStore!=="__all__"); }   // build 326
 var SD_PERIOD = null;  // build 325: 기간 선택 중일 때 '매출 종합' 카드에 보일 값(renderSalesDaily가 채움)
+/* build 512: '매출 종합' 옆 — 이번 달 예상매출(월말) · 월 목표매출. 지난 달 · 기간 고름 · 카테고리 고름이면 안 보임.
+   계산은 목표매출 탭 '예상 총매출'(goalsForecast)과 같은 함수. 매장 하나면 인센티브 표와 같은 방식(남은 기간 배율 × 남은 영업일). */
+var SM_FC = { key:"", v:null };
+function salesMonthFcBase(ym){
+  const months = goalsAllMonths(); if(!months.length || ym!==months[months.length-1]) return null;
+  const n = new Date(); if(ym < `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`) return null;   // 달력상 지난 달 = 마감
+  const el = goalsElapsedDays(ym), dim = goalsDaysInMonth(ym), gm = goalsGroupMap(ym);
+  const key = JSON.stringify([ym, el, STORE_SALES_HISTORY.length, SALES_HISTORY.length, Math.round(gm.total||0), goalsSupplyRatio(ym).ratio, SPECIAL_DAYS, STORE_MONTHLY_TARGETS]);
+  if(SM_FC.key===key) return SM_FC.v;
+  const rows = Object.keys(STORE_MONTHLY_TARGETS).filter(s=> STORES.includes(s) && !storeProfile(s).mergeSalesInto && storeActiveDays(s, ym).days>0 && !storeHasZeroTarget(s, ym))
+    .map(s=>({ store:s, target:groupMonthlyTarget(s, ym)||0, activeDays:storeActiveDays(s, ym, el).days }));
+  const f = goalsForecast({ curMonth:ym, elapsedDays:el, months, rows });
+  SM_FC = { key, v: f ? { f, el, dim, map:gm.map } : null };
+  return SM_FC.v;
+}
+function salesMonthFcHtml(ym, store){
+  let B = null; try{ B = salesMonthFcBase(ym); }catch(e){ console.warn("sales month forecast", e); }
+  if(!B) return "";
+  const f = B.f, mm = `${+ym.slice(5)}월`, won = v=> Math.round(v).toLocaleString(), rem = B.dim - B.el;
+  let act = f.actual, exp = f.total, tg = f.targetSum;
+  if(store){
+    const g = storeSalesGroup(resolveStoreName(store)), all = storeActiveDays(g, ym), e = storeActiveDays(g, ym, B.el);
+    act = B.map[g]||0; if(!(act>0)) return "";
+    const rate = f.actual>0 ? f.forecastRest/f.actual : 0, remD = Math.max(0, all.days - e.days);
+    exp = act + (rem>0 && e.days>0 ? act*rate*(remD/rem)*(B.el/e.days) : 0);
+    tg = storeMonthTarget(g, ym, groupMonthlyTarget(g, ym)||0, null).target;
+  }
+  const who = store || "전 매장", pE = tg>0 ? exp/tg*100 : null, pA = tg>0 ? act/tg*100 : null;
+  const line = (t, c)=> `<div style="margin-top:6px;font-size:14px;${c?`color:${c};font-weight:700;`:"color:var(--muted2);"}">${t}</div>`;
+  const tipE = `${who} ${mm} 예상매출(월말) ${won(exp)}원
+= ${B.el}일까지 실적 ${won(act)}원 + 남은 ${rem}일 예상 ${won(exp-act)}원
+요일 · 공휴일 · 물건 공급을 반영합니다(목표매출 탭 '예상 총매출'과 같은 계산).${store?"":`
+오차 ±${(f.rel*100).toFixed(1)}% · 신뢰도 ${f.grade}`}`;
+  const card = (id, k, v, ln, tip)=> `<div class="stat stat-c" id="${id}" data-tip="${escHtml(tip)}"><div class="stat-k">${k}</div><div class="stat-v">${v}</div>${ln}</div>`;
+  return card("salesFcExp", `${mm} 예상매출`, won(exp), pE==null ? line("목표 없음") : line(`목표의 ${pE.toFixed(1)}%`, pE>=100?"var(--up)":"var(--down)"), tipE)
+    + (tg>0 ? card("salesFcTgt", `${mm} 목표매출`, won(tg), line(`지금 ${pA.toFixed(1)}% 달성`), `${who} ${mm} 월 목표 ${won(tg)}원
+${B.el}일까지 실적 ${won(act)}원 (${pA.toFixed(1)}%)
+월말 예상은 목표보다 ${won(Math.abs(exp-tg))}원 ${exp>=tg?"많음":"부족"}`) : "");
+}
 function sdPeriodCard(){
   const wrap = document.getElementById("salesTrendBody"), P = SD_PERIOD;
   if(!wrap || !P) return;
@@ -6539,7 +6578,7 @@ function sdPeriodCard(){
 자료: ${P.catOn ? "카테고리 매출 파일 '실매출액'" : "매장별 매출현황 '청구금액'"} · 매출 있는 날 ${P.n}일
 ` + P.sumCmp.map(s=> s.n ? `${s.label}: ${s.from}~${s.to} ${Math.round(s.prev).toLocaleString()}원 (이번 기간 같은 ${s.n}일 ${Math.round(s.cur).toLocaleString()}원)` : `${s.label}: 비교 자료 없음`).join("\n") + `
 ` + (P.range ? "'✕ 기간 해제'를 누르면 기준일 · 표시 기준(월 누적/하루) 숫자로 돌아갑니다." : "매장 · 카테고리는 아래 일별 매출 칸에서 고른 것을 따릅니다(전 매장 · 전체 매출이면 청구금액 합계).");
-  wrap.innerHTML = `<div class="stat-row">${statCard(`매출 종합 · ${P.stLbl} · ${P.rngLbl}`, Math.round(P.total).toLocaleString(), lines, tip)}</div>`;
+  wrap.innerHTML = `<div class="stat-row">${statCard(`매출 종합 · ${P.stLbl} · ${P.rngLbl}`, Math.round(P.total).toLocaleString(), lines, tip)}${P.range||P.catOn||!P.ym ? "" : salesMonthFcHtml(P.ym, P.store)}</div>`;
 }
 var SD_RANGE = null;   // {from, to} — null이면 '월' 고르기(1일~말일)
 try{ const o = JSON.parse(sessionStorage.getItem("kk_sd_range_v1")||"null"); if(o && /^\d{4}-\d{2}-\d{2}$/.test(o.from) && /^\d{4}-\d{2}-\d{2}$/.test(o.to)) SD_RANGE = o; }catch(_){}
@@ -7109,7 +7148,7 @@ ${isCum ? `월 누적은 누적 일수가 같은 전월 같은 기간끼리만 �
 전월 같은 날: ${prevMonthSameDay} ${Math.round(grand(storeSalesMapAt(prevMonthSameDay))||0).toLocaleString()}원
 카테고리별 매출은 다른 파일(상품별 매출현황 '실매출액')이라 합계가 조금 다를 수 있습니다.`);
     const covWarn = (covInfo && covInfo.bad) ? salesCoverageWarningHtml(upto) : "";
-    wrap.innerHTML = `<div class="stat-row">${card}</div>${covWarn}`;
+    wrap.innerHTML = `<div class="stat-row">${card}${salesMonthFcHtml(upto.slice(0,7), null)}</div>${covWarn}`;
     return;
   }
   // 일자별 파일이 없을 때만: 예전처럼 상품별 파일 기반 총합(세일적용가)으로 표시
