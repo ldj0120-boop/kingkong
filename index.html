@@ -2038,7 +2038,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 515 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 516 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -4574,7 +4574,7 @@ function applyStateObject(s){
     SALES_CAT_MAP = (s.SALES_CAT_MAP && typeof s.SALES_CAT_MAP==="object") ? s.SALES_CAT_MAP : {};
     if(s.salesViewMode==="daily"||s.salesViewMode==="cumulative") salesViewMode = s.salesViewMode;
     EVENTS_COMMON = (s.EVENTS_COMMON && typeof s.EVENTS_COMMON==="object") ? s.EVENTS_COMMON : {};
-    if(s.PLT_LIVE_META && typeof s.PLT_LIVE_META==="object") PLT_LIVE_META = s.PLT_LIVE_META;   // build 151
+    if(s.PLT_LIVE_META && typeof s.PLT_LIVE_META==="object") { PLT_LIVE_META = s.PLT_LIVE_META; setTimeout(()=>{ try{ kkNoteRefresh(); }catch(_){} }, 0); }   // build 151 · 516
     if(s.PLT_DAILY && typeof s.PLT_DAILY==="object" && s.PLT_DAILY.d) PLT_DAILY = s.PLT_DAILY;   // build 182
     if(s.OPS_PLAN && typeof s.OPS_PLAN==="object" && s.OPS_PLAN.months) OPS_PLAN = s.OPS_PLAN;   // build 280 승현 운영계획
     if(s.COST_LIVE && typeof s.COST_LIVE==="object" && s.COST_LIVE.labor) COST_LIVE = s.COST_LIVE;   // build 280 승현 인건비 · 폐기비용
@@ -19274,6 +19274,27 @@ async function pltFetchAllRows(mk){
   }
   return { data:out, error:null };
 }
+/* build 516 (사용자 12/24): 출고지(도착지) 고를 때 그 매장이 승현 사이트 재고 화면 '비고'에 쓴 글을 도착지 칸(직출 분배표는 '매장 비고' 칸)에 표시.
+   매장마다 가장 최근에 쓴 비고 + 쓴 날짜. 그 뒤 날짜 입력에서 비고가 비었으면 old(지난 비고)로 흐리게.
+   화면에만 보임 — 출고요청서 엑셀 · 이미지 · 전달 문구의 비고에는 넣지 않음. PLT_LIVE_META.notes로 저장 · 공유. */
+let _kkNotesNew = null;
+function kkNotesBuild(rows){
+  const out = {}, last = {};
+  (rows||[]).forEach(r=>{
+    const d = String(r.date||"").slice(0,10), st = resolveStoreName(r.store), t = String(r.note==null?"":r.note).trim(); if(!d || !st) return;
+    if(!last[st] || d > last[st]) last[st] = d;
+    if(t && (!out[st] || d > out[st].d)) out[st] = { t, d };
+  });
+  Object.keys(out).forEach(st=>{ if(last[st] > out[st].d) out[st].old = 1; });
+  return out;
+}
+function kkStoreNote(store){ const N = (PLT_LIVE_META && PLT_LIVE_META.notes) || {}; return Object.prototype.hasOwnProperty.call(N, store) ? N[store] : null; }
+function kkNoteInner(store){
+  return String(store||"").split(", ").map(s=> [s, kkStoreNote(s)]).filter(x=> x[1]).map(([s,n],i,L)=>
+    `<div style="${n.old?"opacity:.55":""}">📝 <b>비고</b> ${L.length>1?`<b>${escHtml(s)}</b> `:""}${escHtml(n.t).replace(/\r?\n/g,"<br>")} <span style="color:var(--muted);font-size:12px;white-space:nowrap">${escHtml(String(n.d).slice(5))} ${n.old?"지난 비고":"적음"}</span></div>`).join("");
+}
+function kkNoteHtml(store){ return `<div class="kk-snote" data-kknote="${escHtml(store||"")}" style="font-size:13.5px;line-height:1.4;white-space:normal;text-align:left;min-width:150px;max-width:420px">${kkNoteInner(store)}</div>`; }
+function kkNoteRefresh(){ document.querySelectorAll("[data-kknote]").forEach(e=>{ e.innerHTML = kkNoteInner(e.dataset.kknote); }); }   // 표를 다시 그리지 않고 비고만(입력 중인 칸 유지)
 async function pltLiveFetchAll(){
   const sb = pltLiveClient;
   const curMonth = pltMonthKey(new Date());
@@ -19283,7 +19304,7 @@ async function pltLiveFetchAll(){
   // build 221: Supabase는 한 번에 1,000줄까지만 준다 → 이번 달 일별 입력이 1,000줄을 넘은 10/21부터 뒤쪽 매장(천안점 등)의
   //            입고·해체가 통째로 빠져 재고가 이월값(0)만 남았다. 전부 받을 때까지 1,000줄씩 나눠 받는다.
   const [statusRes, carryRes, dailyRes] = await Promise.all([
-    pltFetchAllRows(()=> sb.from("store_plt_status").select("store,date,warehouse_capacity,outdoor_stock,note,updated_at").gte("date", monthStart)),
+    pltFetchAllRows(()=> sb.from("store_plt_status").select("store,date,warehouse_capacity,outdoor_stock,note,updated_at").gte("date", fmtDate(new Date(Date.now()-35*86400000)))),   // build 516: 비고는 월초에도 보이게 35일(창고 · 야적은 아래에서 이번 달만)
     pltFetchAllRows(()=> sb.from("store_plt_carryover").select("store,month,component,qty")),
     pltFetchAllRows(()=> sb.from("store_plt_daily").select("store,date,component,inbound,dismantled").gte("date", monthStart)),
   ]);
@@ -19291,6 +19312,7 @@ async function pltLiveFetchAll(){
   if(carryRes.error) throw carryRes.error;
   if(dailyRes.error) throw dailyRes.error;
 
+  _kkNotesNew = kkNotesBuild(statusRes.data);   // build 516
   // ① 매장별 최신(그 달 내 최종 입력일) 창고 현황
   const latestStatus = {};
   (statusRes.data||[]).forEach(r=>{
@@ -19646,7 +19668,8 @@ async function pltLiveSync(){
       const n = pltLiveApplyResult(result);
       pltLiveStatus = { state: n>0 ? "ok" : "empty", at:new Date(), error:null, storeCount:n };
       // build 503: 재고를 받은 즉시 카드 시각을 바꿈(전엔 공급액 · 매출까지 다 받은 뒤에야 바뀌어 옛 시각이 남아 보임)
-      if(n>0) PLT_LIVE_META = Object.assign({}, PLT_LIVE_META||{}, { at:new Date().toISOString(), storeCount:n });
+      if(n>0) PLT_LIVE_META = Object.assign({}, PLT_LIVE_META||{}, { at:new Date().toISOString(), storeCount:n }, _kkNotesNew ? { notes:_kkNotesNew } : {});
+      try{ kkNoteRefresh(); }catch(_){}   // build 516
       try{ renderFreshStrip(); }catch(_){}
       // build 152: 같은 로그인으로 신선 공급 PLT도 받는다(실패해도 재고 반영은 유지)
       let fresh = null, freshErr = null;
@@ -20375,7 +20398,7 @@ function fiRenderPlanTable(type, rows, editable){
   if(!rows || !rows.length) return "";
   const rule = { XLS:"9PLT(차량 1대) 단위로 매장 배정", XLG:"센터 물량 통째로 1개 매장 · 경산 → 진천센터", XLD:"전 센터 진천센터 집합" }[type];
   let h = `<div class="fi-plan"><div class="fi-plan-hd">${fiTypeBadge(type)} <span class="fi-rule">${rule}</span></div>
-    <table class="fi-tbl"><thead><tr><th>출고센터</th><th class="n">PLT</th><th>하차 매장</th>${type!=="XLD"?`<th class="n">${type==="XLS"?"XLS(생수/탄산수)":"XLG"} 매장재고<br><span class="fi-mut">${escHtml(fiStockDateLabel())} 기준(+미반영) → 배정 후</span></th>`:""}<th class="n">PLT</th><th>근거 (분배 당시 재고 · 거리)</th></tr></thead><tbody>`;
+    <table class="fi-tbl"><thead><tr><th>출고센터</th><th class="n">PLT</th><th>하차 매장</th>${type!=="XLD"?`<th title="승현 사이트 재고 화면 비고 — 매장이 직접 쓴 글">매장 비고</th><th class="n">${type==="XLS"?"XLS(생수/탄산수)":"XLG"} 매장재고<br><span class="fi-mut">${escHtml(fiStockDateLabel())} 기준(+미반영) → 배정 후</span></th>`:""}<th class="n">PLT</th><th>근거 (분배 당시 재고 · 거리)</th></tr></thead><tbody>`;
   // build 113: 하차 매장의 당일(최신 스냅샷) 재고와 오늘 배정 합계 — 매장을 바꾸면 바로 다시 계산된다
   const sm = (_fiCur && _fiCur.stockMap) || {};
   const tot = {}; rows.forEach(r=> r.alloc.forEach(a=> tot[a.store] = (tot[a.store]||0) + (+a.plt||0)));
@@ -20390,11 +20413,11 @@ function fiRenderPlanTable(type, rows, editable){
     r.alloc.forEach((a,ai)=>{
       h += `<tr>${ai===0?`<td rowspan="${r.alloc.length}"><b>${escHtml(r.name)}</b> <span class="fi-mut">${escHtml(r.fc)}</span>${r.warn?`<br><span style="color:var(--red)">${escHtml(r.warn)}</span>`:""}</td><td class="n" rowspan="${r.alloc.length}">${r.plt}</td>`:""}
         <td>${editable && type!=="XLD" ? `<select class="fi-sel kk-keep" data-fi-t="${type}" data-fi-r="${ri}" data-fi-a="${ai}">${fiStoreOptions(type,a.store,r.region || r.fc)}</select>` : `<b>${escHtml(a.store)}</b>`}</td>
-        ${type!=="XLD" ? stockCell(a.store) : ""}
+        ${type!=="XLD" ? `<td>${kkNoteHtml(a.store)}</td>` + stockCell(a.store) : ""}
         <td class="n">${editable && type==="XLS" ? `<input class="fi-plt" type="number" min="0" step="1" value="${a.plt}" data-fi-t="${type}" data-fi-r="${ri}" data-fi-a="${ai}">${r.alloc.length>1 ? ` <button class="act fi-mini fi-del" data-fi-rm="${ri}:${ai}" title="이 하차지 줄 삭제">✕</button>` : ""}` : a.plt}</td>
         <td class="fi-mut fi-why">${escHtml(/km/.test(a.why||"") || a.store===undefined ? (a.why||"") : [a.why, fiKmLabel(r.region || r.fc, a.store, r.name)].filter(Boolean).join(" · "))}</td></tr>`;
     });
-    if(editable && type==="XLS") h += `<tr class="fi-addrow"><td colspan="6"><button class="act fi-mini" data-fi-add="${ri}">+ ${escHtml(r.name)} 하차지 추가</button>
+    if(editable && type==="XLS") h += `<tr class="fi-addrow"><td colspan="7"><button class="act fi-mini" data-fi-add="${ri}">+ ${escHtml(r.name)} 하차지 추가</button>
       ${(()=>{ const s=r.alloc.reduce((x,a)=>x+(+a.plt||0),0); return s!==r.plt ? `<span style="color:var(--red);margin-left:8px">배정 합계 ${s}PLT ≠ 센터 ${r.plt}PLT</span>` : ""; })()}</td></tr>`;
   });
   return h + `</tbody></table></div>`;
@@ -22608,7 +22631,7 @@ function fiDispRender(){
     <td>${ed(r,i,"number",fiNumShow(r),128)}</td><td class="n">${ed(r,i,"pallets",r.pallets,40)}</td><td>${ed(r,i,"outboundDate",r.outboundDate,92)}</td>
     <td><select class="fi-dinp" data-fd-i="${i}" data-fd-k="outboundAmPm">${["오전","오후",""].map(x=>`<option ${x===r.outboundAmPm?"selected":""} value="${x}">${x||"-"}</option>`).join("")}</select></td>
     <td>${ed(r,i,"fc",r.fc,62)} <span class="fi-mut">${escHtml(fiCenterName(r.fc)||"")}</span></td>
-    <td style="white-space:nowrap"><select class="fi-dinp" data-fd-i="${i}" data-fd-k="dest">${fiDispDestOptions(r)}</select> <input class="fi-dinp fi-dfree" data-fd-i="${i}" data-fd-k="dest" placeholder="직접 입력" title="목록에 없는 도착지는 여기에 입력" value="${escHtml(r.dest && !fiDispKnownDest(r.dest) ? r.dest : "")}" style="width:96px">${r.dest && r.fc ? `<div class="fi-mut" style="font-size:13px;margin-top:2px">📍 ${escHtml(fiKmLabel(r.fc, r.dest))}</div>` : ""}</td>
+    <td style="white-space:nowrap"><select class="fi-dinp" data-fd-i="${i}" data-fd-k="dest">${fiDispDestOptions(r)}</select> <input class="fi-dinp fi-dfree" data-fd-i="${i}" data-fd-k="dest" placeholder="직접 입력" title="목록에 없는 도착지는 여기에 입력" value="${escHtml(r.dest && !fiDispKnownDest(r.dest) ? r.dest : "")}" style="width:96px">${r.dest && r.fc ? `<div class="fi-mut" style="font-size:13px;margin-top:2px">📍 ${escHtml(fiKmLabel(r.fc, r.dest))}</div>` : ""}${kkNoteHtml(r.dest)}</td>
     <td><select class="fi-dinp" data-fd-i="${i}" data-fd-k="type">${["XLG","XLS","XLD","XLA","XLB","XLC","XLE","XLK","XLW","임박"].concat(r.type&&!["XLG","XLS","XLD","XLA","XLB","XLC","XLE","XLK","XLW","임박"].includes(r.type)?[r.type]:[]).map(x=>`<option ${x===r.type?"selected":""}>${x}</option>`).join("")}</select></td>
     </tr>${r.memo ? `<tr class="fi-whyrow ${r.memo?"fi-warnrow":""}" style="${r.skip?"opacity:.45":""}"><td></td><td colspan="12" class="fi-whynote">확인: ${escHtml(r.memo)}${V && V.rows[i] && V.rows[i].length ? ` <span style="color:var(--amber)">🔎 ${escHtml(V.rows[i].join(" · "))}</span>` : ""}</td></tr>` : (V && V.rows[i] && V.rows[i].length ? `<tr class="fi-whyrow fi-warnrow"><td></td><td colspan="12" class="fi-whynote"><span style="color:var(--amber)">🔎 ${escHtml(V.rows[i].join(" · "))}</span></td></tr>` : "")}${fiDispEosSubRow(r,i)}`).join("")}
   </tbody></table></div>`;
@@ -22796,7 +22819,7 @@ function fiComboTextAll(C){
 function fiComboTableHtml(C, rs){
   const cols = fiDispCols(rs);
   return `<div class="fi-xprev"><table><thead><tr><th style="width:28px"></th>${cols.hdr.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>
-    ${fiDispSheetRows(rs).map((o,i)=>`<tr><td style="padding:0 2px"><button class="act fi-mini fi-del" style="padding:1px 6px" data-combo-del="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="합본 화면에서 이 행 빼기 (기록은 그대로)">✕</button></td>${cols.keys.map(k=> k==="도착지" ? `<td style="white-space:nowrap"><select class="fi-cdest" data-combo-dest="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="하차지 바꾸기 — 배차 요청 기록에도 저장" style="font-size:14px;max-width:210px">${fiDispDestOptions(rs[i])}</select></td>` : `<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    ${fiDispSheetRows(rs).map((o,i)=>`<tr><td style="padding:0 2px"><button class="act fi-mini fi-del" style="padding:1px 6px" data-combo-del="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="합본 화면에서 이 행 빼기 (기록은 그대로)">✕</button></td>${cols.keys.map(k=> k==="도착지" ? `<td style="white-space:nowrap"><select class="fi-cdest" data-combo-dest="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="하차지 바꾸기 — 배차 요청 기록에도 저장" style="font-size:14px;max-width:210px">${fiDispDestOptions(rs[i])}</select>${kkNoteHtml(rs[i].dest)}</td>` : `<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function fiComboRender(){
   const el = document.getElementById("fiDispCombo"); if(!el) return;
