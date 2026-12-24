@@ -304,7 +304,7 @@
   /* build 251: 긴 설명은 핵심 한 줄 + ⓘ(마우스를 올리면 전체) */
   [data-cz]{cursor:help;}
   .cz-i{display:inline-block;margin-left:4px;font-size:.85em;color:var(--muted2,#8A93A6);font-style:normal;}
-  .kg-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .kg-hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 12px;} .kg-box .kg-hd b{font-size:26px !important;line-height:1.3;} .kg-box .kg-hd button.act{font-size:20px !important;padding:10px 24px !important;height:auto !important;min-height:0 !important;border-radius:999px;}
   .audit-bar{margin:8px 0;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;background:var(--panel,#fff);padding:8px 14px;font-size:13.5px;}
   .audit-bar.ok{border-left-color:var(--green,#1a7f37);}
   .audit-bar.err{border-left-color:var(--red,#c62828);}
@@ -2039,7 +2039,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 520 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 521 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -25934,7 +25934,7 @@ function kgHtml(k){
   return `<div class="kg-hd"><b>킹고 상한가</b> ${st} ${btn}</div>
     <table class="fi-tbl"><thead><tr><th>NO</th><th class="n">최소입찰가</th><th class="n">상한가</th><th class="n">판매가 대비</th><th>최소입찰가는</th><th class="n">킹고 금액</th><th>대조</th></tr></thead><tbody>${rows}
     <tr style="font-weight:700"><td>합계</td><td class="n">${won(r.lots.reduce((s,o)=> s+(+o.bid||0),0))}</td><td class="n">${won(tC)}</td><td></td><td></td><td class="n">${e ? won(tK) : "-"}</td><td></td></tr></tbody></table>
-    <div class="fi-mut" style="margin-top:4px">상한가 = 이보다 비싸면 사지 말 금액 · ${KG_KO[kind]} 요율 ${escHtml(KG.at||"")} 기준${old ? ' <b style="color:var(--amber)">(킹고가 오늘 요율을 아직 다시 계산 안 함)</b>' : ""} · 킹고 받은 때 ${hm(KG.got)}${none>=1 ? ` · <span style="color:var(--amber)">요율 없는 판매가 ${won(none)}원은 0원으로 계산</span>` : ""}</div>${help}`;
+    <div class="fi-mut" style="margin-top:4px">상한가 = 이보다 비싸면 사지 말 금액 · ${KG_KO[kind]} 요율 ${escHtml(KG.at||"")} 기준${old ? ' <b style="color:var(--amber)">(킹고가 오늘 요율을 아직 다시 계산 안 함)</b>' : ""} · 킹고 받은 때 ${hm(KG.got)}${none>=10000 ? ` · <span style="color:var(--amber)">요율 없는 판매가 ${won(none)}원은 0원으로 계산</span>` : ""}</div>${help}`;
 }
 function kgBox(k, r){ if(!r || !r.lots) return ""; if(!r._kgT) r._kgT = Date.now(); _kgCur[k] = r; let h = ""; try{ h = kgHtml(k); }catch(e){ console.warn("kg", e); } return `<div class="kg-box" data-cz-skip data-kg="${k}" style="margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px">${h}</div>`; }
 function kgTake(d){
