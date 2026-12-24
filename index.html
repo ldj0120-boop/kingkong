@@ -2038,7 +2038,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 513 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 514 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -5419,7 +5419,7 @@ function renderStoreList(){
   storeListEl.querySelectorAll(".store-btn").forEach(n=>n.remove());
   storeListHd.textContent = `매장 (${STORES.length})`;
   // 정렬은 "이번달 출고(출고완료)" 기준 내림차순 — 출고예정을 입력해도 순서가 바뀌지 않아 보기 편하다.
-  const sorted = STORES.slice().sort((a,b)=> storeActualTotal(b)-storeActualTotal(a));
+  const sorted = kkClosedLast(STORES.slice().sort((a,b)=> storeActualTotal(b)-storeActualTotal(a)));
   sorted.forEach(s=>{
     const t = storeShipTotal(s);
     const b = document.createElement("button");
@@ -5567,12 +5567,12 @@ function _renderStockAgg0(){
   // 실측 재고가 아니라 "이번달 출고(출고예정+출고완료)" 수치라서 별도 표시(연한 파란색 배경 + "(출고 반영)" 라벨)로 구분한다.
   const extraCats = CATEGORIES.filter(c => !AGG_HDR.includes(c) && CATEGORY_ORIGIN[c] && String(CATEGORY_ORIGIN[c].source||"").startsWith("출고내역서"));
   const extraQty = (s,c) => planQty(s,c) + actualQty(s,c);
-  const rows = STORES.slice().map(s=>{
+  const rows = kkClosedLast(STORES.slice().map(s=>{
     const stk = STOCK[s] || [];
     let rowSum = 0; for(let i=0;i<STOCK_COLS;i++) rowSum += num(stk[i]);
     extraCats.forEach(c=>rowSum += extraQty(s,c));
     return { s, stk, rowSum };
-  }).sort((a,b)=>b.rowSum-a.rowSum);
+  }).sort((a,b)=>b.rowSum-a.rowSum), r=>r.s);
   const maxRowSum = Math.max(1, ...rows.map(r=>r.rowSum));
   const colMax = Array.from({length:STOCK_COLS},(_,i)=>Math.max(1, ...rows.map(r=>num(r.stk[i]))));
   const extraColMax = extraCats.map(c=>Math.max(1, ...STORES.map(s=>extraQty(s,c))));
@@ -5618,7 +5618,7 @@ function _renderStockAgg0(){
 function renderShipAgg(){
   renderShipScopeSelect();
   const tbl = document.getElementById("shipAggTable");
-  const rows = STORES.slice().map(s=>({s, rowSum: storeShipTotal(s)})).sort((a,b)=>b.rowSum-a.rowSum);
+  const rows = kkClosedLast(STORES.slice().map(s=>({s, rowSum: storeShipTotal(s)})).sort((a,b)=>b.rowSum-a.rowSum), r=>r.s);
   const maxRowSum = Math.max(1, ...rows.map(r=>r.rowSum));
   const colMax = CATEGORIES.map(cat=>Math.max(1, ...STORES.map(s=>planQty(s,cat)+actualQty(s,cat))));
   let head = "<thead><tr><th>매장</th>" + CATEGORIES.map(c=>{
@@ -5842,7 +5842,7 @@ function shipStoreCatChartHtml(){
   if(!stores.length) return "";
   const cats = CATEGORIES.filter(c=> stores.some(s=> actualQty(s,c) > 0.05));
   if(!cats.length) return "";
-  const rows = stores.map(s=>({s, rowSum: storeActualTotal(s)})).sort((a,b)=>b.rowSum-a.rowSum);
+  const rows = kkClosedLast(stores.map(s=>({s, rowSum: storeActualTotal(s)})).sort((a,b)=>b.rowSum-a.rowSum), r=>r.s);
   const maxRowSum = Math.max(1, ...rows.map(r=>r.rowSum));
   const colMax = cats.map(cat=>Math.max(1, ...stores.map(s=>actualQty(s,cat))));
   let head = "<thead><tr><th>매장</th>" + cats.map(c=>{
@@ -5980,6 +5980,7 @@ function renderSalesMonthlyCore(){
   if(monthlyCatOn()){ const lm = months[months.length-1]; allStores.sort((a,b)=> ((storeMonth[lm][b]||0)-(storeMonth[lm][a]||0)) || (storeGrand(b)-storeGrand(a))); }
   if(kkMonSort.col){ const kc = kkMonSort.col, kv = s=> kc==="__acc__" ? storeGrand(s) : (storeMonth[kc][s]||0);
     allStores.sort((a,b)=> kkMonSort.dir*(kv(b)-kv(a)) || (storeGrand(b)-storeGrand(a))); }
+  allStores.splice(0, allStores.length, ...kkClosedLast(allStores));
   const monthGrand = m => allStores.reduce((a,s)=>a+(storeMonth[m][s]||0),0);
   const mlabel = m => m.slice(2).replace('-','/');
   // 매장 필터
@@ -6693,7 +6694,7 @@ function renderSalesAgg(){
   const billMap = storeSalesActiveMap().map;  // 청구금액(있으면 이 값을 매장 총액으로)
   const catTotalOf = s => Object.values(salesMap[s]).reduce((a,v)=>a+v.amount,0);
   const totalOf = s => (billMap[s]!=null && billMap[s]!==0) ? billMap[s] : catTotalOf(s);
-  const cells = storesWithSales.slice().sort((a,b)=>totalOf(b)-totalOf(a)).map(s=>{
+  const cells = kkClosedLast(storesWithSales.slice().sort((a,b)=>totalOf(b)-totalOf(a))).map(s=>{
     const ct = catTotalOf(s);
     const scale = (billMap[s]!=null && billMap[s]!==0 && ct>0) ? billMap[s]/ct : 1;
     const data = Object.keys(salesMap[s]).map(c=>({label:c, value:salesMap[s][c].amount*scale, qty:salesMap[s][c].qty})).sort((a,b)=>b.value-a.value);
@@ -9848,6 +9849,16 @@ const STORE_PROFILE_BASE = JSON.parse(JSON.stringify(STORE_PROFILE));
 // 냉장·냉동 취급 여부로 판단할 "신선식품" 성격의 매출 카테고리
 const FRESH_CATS = ["신선식품"];
 function storeProfile(s){ return STORE_PROFILE[s] || {}; }
+// build 514 (사용자 12/24): 폐점 매장은 어느 목록 · 표에서나 맨 아래. 나머지 순서는 그대로. 폐점 = STORE_PROFILE close 지난 매장 + FI_CLOSING
+function kkClosedTest(){
+  let C = {}, F = []; try{ C = kkClosedStores(); }catch(_){} try{ F = FI_CLOSING; }catch(_){}
+  return s=> !!C[s] || F.includes(s);
+}
+function kkClosedLast(list, nameOf){
+  const f = kkClosedTest(), nm = nameOf || (x=>x), a = [], b = [];
+  list.forEach(x=> (f(nm(x)) ? b : a).push(x)); return a.concat(b);
+}
+function kkClosedParen(s){ const l = kkClosedLabel(s); return l ? ` (${l})` : FI_CLOSING.includes(s) ? " (폐점예정)" : ""; }
 // 매출 집계 시 이 매장이 묶여 들어갈 대표 매장(합산 대상이 아니면 자기 자신)
 function storeSalesGroup(s){ return storeProfile(s).mergeSalesInto || s; }
 function storeGroupMembers(s){
@@ -15393,6 +15404,7 @@ function convHtml(){
     const noSup = STORES.filter(s=>{ const c = convCells(D, ms, [s])[cat]; return c && !(c.a>0) && c.s>0; });
     const srt = CONV_UI.sort;
     rows.sort((x,y)=> srt==="amt" ? (y.a - x.a) : srt==="name" ? x.s.localeCompare(y.s, "ko") : srt==="sales" ? (y.sv - x.sv) : (y.cv - x.cv));
+    rows.splice(0, rows.length, ...kkClosedLast(rows, r=>r.s));
     const mx = Math.max(100, Math.min(300, ...rows.map(r=> r.cv)));
     const pcat = prevP ? (convCells(D, prevP, null, upto)[cat] || null) : null; const pcv = pcat && pcat.a>0 ? pcat.s/pcat.a*100 : null;
     const kpis = `<div class="cv-kpis">
@@ -17397,7 +17409,7 @@ function svRender(){
   const KL = { bonsaGuess:["운송 기록 없음 (본사차량 · 더한 모두 없음)","#c62828"], wait:["더한 운행 입력 대기","#757575"], carry:["이월 출고 (정리됨)","#546e7a"], carryIn:["이월분 출고 (정리됨)","#546e7a"], dayOffCarry:["센터 미출고일 → 이월 (정리됨)","#546e7a"], dayOff:["센터 미출고일 (우천 · 센터 이슈?)","#ef6c00"], bonsa:["본사차량만 (배차 불필요)","#546e7a"], ok:["배차 확인","#2e7d32"], diff:["수량 차이","#c62828"], dpOnly:["배차만 (출고내역서에 없음)","#c62828"], ceOnly:["출고만 (배차 없음)","#ef6c00"], noFile:["그날 출고내역서 미업로드","#757575"] };
   const cnt = k=> all.filter(x=> x.kind===k).length;
   const totC = all.reduce((a,x)=> a+x.c, 0), totP = all.reduce((a,x)=> a+x.p, 0), totB = all.reduce((a,x)=> a+x.b, 0), totC0 = all.reduce((a,x)=> a+x.c0, 0);
-  const stores = Array.from(new Set(all.map(x=> x.st))).sort((a,b)=> a.localeCompare(b,"ko"));
+  const stores = kkClosedLast(Array.from(new Set(all.map(x=> x.st))).sort((a,b)=> a.localeCompare(b,"ko")));
   let L = all.filter(x=> (SV_UI.only==="all" || !["ok","bonsa","carry","carryIn","dayOffCarry"].includes(x.kind) || x.inState==="miss") && (!SV_UI.store || x.st===SV_UI.store))
     .sort((a,b)=> b.d.localeCompare(a.d) || Math.abs(b.diff)-Math.abs(a.diff) || a.st.localeCompare(b.st,"ko"));
   const chip = (k)=>{ const [lb, col] = KL[k]; return `<span class="g-chip" style="border-color:${col};color:${col}">${lb} ${cnt(k)}</span>`; };
@@ -20347,14 +20359,17 @@ function fiDownloadBytes(name, bytes, noKeep){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
-function fiStoreOptions(type, cur){
+function fiStoreOptions(type, cur, from){   // build 514: from = 출고센터 → 거리 km · 가까운 순 · 폐점 매장 맨 아래
   const el = fiEligMap();
   const list = Object.keys(el).filter(s=> s===FI_JINCHEON || fiEligible(s, type, el));
   if(type!=="XLD") FI_CLOSING.forEach(s=>{ if(!list.includes(s)) list.push(s); });
   if(cur && !list.includes(cur)) list.unshift(cur);
   const sm = (_fiCur && _fiCur.stockMap) || {};
   const stk = s=>{ if(s===FI_JINCHEON || type==="XLD") return ""; const v=(sm[s]||{})[type]; return v==null ? "" : ` · 재고 ${v}`; };
-  return list.map(s=>`<option value="${escHtml(s)}" ${s===cur?"selected":""}>${escHtml(s)}${stk(s)}${FI_CLOSING.includes(s)?" (폐점예정)":""}</option>`).join("");
+  const km = {}; list.forEach(s=>{ const k = from ? fiKmTo(from, s) : null; km[s] = k==null || isNaN(+k) ? null : +k; });
+  const kv = s=> km[s]==null ? 1e9 : km[s];
+  const sorted = kkClosedLast(list.map((s,i)=>[s,i]).sort((a,b)=> (kv(a[0])-kv(b[0])) || (a[1]-b[1])).map(x=>x[0]));
+  return sorted.map(s=>`<option value="${escHtml(s)}" ${s===cur?"selected":""}>${escHtml(s)}${stk(s)}${km[s]!=null?` · ${km[s]}km`:""}${kkClosedParen(s)}</option>`).join("");
 }
 function fiRenderPlanTable(type, rows, editable){
   if(!rows || !rows.length) return "";
@@ -20374,7 +20389,7 @@ function fiRenderPlanTable(type, rows, editable){
   rows.forEach((r,ri)=>{
     r.alloc.forEach((a,ai)=>{
       h += `<tr>${ai===0?`<td rowspan="${r.alloc.length}"><b>${escHtml(r.name)}</b> <span class="fi-mut">${escHtml(r.fc)}</span>${r.warn?`<br><span style="color:var(--red)">${escHtml(r.warn)}</span>`:""}</td><td class="n" rowspan="${r.alloc.length}">${r.plt}</td>`:""}
-        <td>${editable && type!=="XLD" ? `<select class="fi-sel" data-fi-t="${type}" data-fi-r="${ri}" data-fi-a="${ai}">${fiStoreOptions(type,a.store)}</select>` : `<b>${escHtml(a.store)}</b>`}</td>
+        <td>${editable && type!=="XLD" ? `<select class="fi-sel kk-keep" data-fi-t="${type}" data-fi-r="${ri}" data-fi-a="${ai}">${fiStoreOptions(type,a.store,r.region || r.fc)}</select>` : `<b>${escHtml(a.store)}</b>`}</td>
         ${type!=="XLD" ? stockCell(a.store) : ""}
         <td class="n">${editable && type==="XLS" ? `<input class="fi-plt" type="number" min="0" step="1" value="${a.plt}" data-fi-t="${type}" data-fi-r="${ri}" data-fi-a="${ai}">${r.alloc.length>1 ? ` <button class="act fi-mini fi-del" data-fi-rm="${ri}:${ai}" title="이 하차지 줄 삭제">✕</button>` : ""}` : a.plt}</td>
         <td class="fi-mut fi-why">${escHtml(/km/.test(a.why||"") || a.store===undefined ? (a.why||"") : [a.why, fiKmLabel(r.region || r.fc, a.store, r.name)].filter(Boolean).join(" · "))}</td></tr>`;
@@ -20392,6 +20407,7 @@ function fiRenderStockRef(){
   ["XLS","XLG"].forEach(t=> (_fiCur.plan[t]||[]).forEach(r=> r.alloc.forEach(a=> got[t][a.store]=(got[t][a.store]||0)+(+a.plt||0))));
   const stores = Object.keys(el).filter(s=> s!==FI_JINCHEON && (fiEligible(s,"XLS",el)||fiEligible(s,"XLG",el)));
   stores.sort((a,b)=> ((sm[a]||{}).XLS||0) - ((sm[b]||{}).XLS||0));
+  stores.splice(0, stores.length, ...kkClosedLast(stores));
   return `<details class="fi-ref"><summary>매장별 재고 참고표 (재고 기준 ${escHtml((fiLatestSnap()||{}).date||"없음")} · XLS 재고 적은 순)</summary>
     <table class="fi-tbl"><thead><tr><th>매장</th><th class="n">XLS(생수/탄산수) 재고</th><th class="n">오늘 XLS 배정</th><th class="n">XLG 재고</th><th class="n">오늘 XLG 배정</th><th class="n">창고외 야적</th></tr></thead><tbody>
     ${stores.map(s=>{ const x=sm[s]||{}; return `<tr><td>${escHtml(s)}</td><td class="n">${x.XLS==null?"-":x.XLS}</td><td class="n">${got.XLS[s]?`<b style="color:var(--amber)">+${got.XLS[s]}</b>`:""}</td><td class="n">${x.XLG==null?"-":x.XLG}</td><td class="n">${got.XLG[s]?`<b style="color:var(--amber)">+${got.XLG[s]}</b>`:""}</td><td class="n">${x.yard?`<span style="color:var(--red)">${x.yard}</span>`:"-"}</td></tr>`; }).join("")}
@@ -20578,6 +20594,7 @@ function pxStockMatrixHtml(P, r, c){
   const n0 = v=> v==null ? "·" : v===0 ? "·" : (Math.round(v*10)/10).toLocaleString();
   const m = fmtDate(new Date()).slice(0,7), per = pxPeriod(m);
   const ss = [...new Set([].concat(Object.keys((P.carry||{})[m]||{}), ...Object.entries(P.d||{}).filter(([t])=> t>=m+"-01").map(([,o])=> Object.keys(o))))].sort((a,b)=> a.localeCompare(b,"ko"));
+  ss.splice(0, ss.length, ...kkClosedLast(ss));
   const tot = SX_COMPS.map(()=> 0); let gt = 0;
   const rows = ss.map(s=>{ const v = SX_COMPS.map(k=> sxStore(P, s, [k], per).now); if(v.every(x=> x==null)) return "";
     const sum = v.reduce((a,x)=> a+(+x||0),0); v.forEach((x,i)=> tot[i] += +x||0); gt += sum; const on = r.members.includes(s); const last = (P.last||{})[s];
@@ -20626,6 +20643,7 @@ function sxRender(){
   });   // build 492: 재고·입출고 없는 매장도 모든 카테고리에서 전부 표시(0 / - 로)
   const k = PX_UI.sort, dir = PX_UI.dir, val = r=> k==="label" ? r.label : r[k]==null ? (dir>0 ? Infinity : -Infinity) : r[k];
   rows.sort((a,b)=>{ const x = val(a), y = val(b); return (typeof x==="string" ? x.localeCompare(y) : x - y) * dir; });
+  rows.splice(0, rows.length, ...kkClosedLast(rows, r=> (r.members && r.members.length===1) ? r.members[0] : r.label));
   const S = key=> rows.reduce((a,r)=> a + (+r[key]||0), 0);
   const T = { plan:S("plan"), ship:S("ship"), sent:S("sent"), sentC:S("sentC"), sentD:S("sentD"), gapInb:S("gapInb"), inb:S("inb"), out:S("out"), base:S("base"), now:S("now"), avg:S("avg"), sales:S("sales"), sOut:S("sOut") };
   const n1 = v=> v==null ? "-" : (Math.round(v*10)/10).toLocaleString(), won = v=> v==null ? "-" : Math.round(v).toLocaleString();
@@ -21097,12 +21115,12 @@ function fiRenderSettings(){
   const el = document.getElementById("fiSettings");
   if(!el) return;
   const S = fiSettings(), E = fiEligMap();
-  const stores = Object.keys(E);
+  const stores = kkClosedLast(Object.keys(E));
   el.innerHTML = `<div class="fi-set-grid">
     <label>차량 1대 PLT(XLS 묶음 단위)<input type="number" data-fi-set="chunk" value="${S.chunk}"></label>
   </div>
   <div class="fi-mut" style="margin:8px 0 4px">하차지 추천 순서(모든 유형·카테고리 공통, build 162): <b>① 매장 재고 적은 순</b>(해당 카테고리 재고 + 오늘 이미 배정한 PLT) → <b>② 그 출고센터에서 지금까지 보낸 지점 이력 많은 순</b>(배차 요청 기록 · 거래처 출고요청서 원장 · 분배 기록) → ③ 좌표 거리(km) → ④ 야적 적은 순. 고정 규칙(XLD 전부 진천센터 · XLG 경산 → 진천센터 · 여주2 XLG → 이천점)은 그대로.</div>
-  <table class="fi-tbl fi-elig"><thead><tr><th>매장 (통합 문서1 · 취급 가능) — 대소점·평택점은 폐점 예정으로 자동 분배 제외</th><th>XLG</th><th>XLS</th><th>XLD</th></tr></thead><tbody>
+  <table class="fi-tbl fi-elig"><thead><tr><th>매장 (통합 문서1 · 취급 가능) — 대소점·평택점은 폐점으로 자동 분배 제외</th><th>XLG</th><th>XLS</th><th>XLD</th></tr></thead><tbody>
   ${stores.map(s=>`<tr><td>${escHtml(s)}</td>${[0,1,2].map(k=>`<td><input type="checkbox" data-fi-elig="${escHtml(s)}" data-fi-k="${k}" ${E[s][k]==="O"?"checked":""}></td>`).join("")}</tr>`).join("")}
   </tbody></table>
   <button class="act fi-mini" id="fiReplan" style="margin-top:8px">현재 결과 다시 분배 (수정한 하차지는 초기화)</button>
@@ -22512,11 +22530,14 @@ function fiDispDestOptions(r){
     const byKm = arr=> arr.map((s,i)=>[s,i]).sort((x,y)=> (kOf(x[0])-kOf(y[0])) || (x[1]-y[1])).map(x=>x[0]);
     top.splice(0, top.length, ...byKm(top)); all.splice(0, all.length, ...byKm(all));
   }
-  const opt = s=>`<option value="${escHtml(s)}" ${s===cur?"selected":""}>${escHtml(s+info(s)+(FI_CLOSING.includes(s)?" (폐점예정)":""))}</option>`;
+  const isC = kkClosedTest(), closed = top.concat(all).filter(isC);   // build 514: 폐점 매장은 맨 아래 묶음으로
+  [top, all].forEach(L=> L.splice(0, L.length, ...L.filter(s=> !isC(s))));
+  const opt = s=>`<option value="${escHtml(s)}" ${s===cur?"selected":""}>${escHtml(s+info(s)+kkClosedParen(s))}</option>`;
   const basis = (D.snap ? ` — 재고 ${String(D.snap.date||"").slice(0,10)} 기준` : " — 매장재고 없음") + (r.fc ? ` · ${fiCenterName(r.fc)||r.fc}에서 거리` : "");
   return `<option value="" ${cur?"":"selected"}>(선택)</option>`
     + (top.length ? `<optgroup label="${escHtml(t+" 취급 매장"+basis)}">${top.map(opt).join("")}</optgroup>` : "")
     + `<optgroup label="${escHtml((top.length?"그 외 전체 매장":"전체 매장")+(top.length?"":basis))}">${all.map(opt).join("")}</optgroup>`
+    + (closed.length ? `<optgroup label="폐점 매장">${closed.map(opt).join("")}</optgroup>` : "")
     + (cur.includes(", ") ? `<option selected value="${escHtml(cur)}">${escHtml(cur)}</option>` : "");
 }
 // build 131: 출력 행 순서 = 사용자 배차표와 동일
@@ -31115,7 +31136,7 @@ function kkSetSame(a, b){ try{ return JSON.stringify(JSON.parse(a||"{}"))===JSON
 })();
 function kkSetOpen(){
   if(document.getElementById("kkSetBox")) return;
-  const names = Object.keys(STORE_PROFILE).sort((a,b)=> a.localeCompare(b,"ko"));
+  const names = kkClosedLast(Object.keys(STORE_PROFILE).sort((a,b)=> a.localeCompare(b,"ko")));
   const inp = (k,v,w)=> `<input data-k="${k}" type="date" value="${escHtml(v||"")}" style="width:${w||128}px;background:var(--ink);border:1px solid var(--line);border-radius:5px;color:var(--text);padding:2px 4px;font-size:12.5px">`;
   const row = (s)=>{ const p = STORE_PROFILE[s] || { fresh:F_ALL }, f = p.fresh || F_ALL, b = STORE_PROFILE_BASE[s];
     const chg = !b || JSON.stringify(kkSetDiff([kkRowOf(s,p)], {}).stores[s]||null)!=="null";
@@ -31303,7 +31324,7 @@ function kkSortStoreLists(root){
         let lab = i>=0 ? `${n} (${cz?cz+" · ":""}${i+1}위 · ${kkAmtShort(rank[n])})` : o.dataset.kkText;
         if(cz && !/폐점/.test(lab)) lab = `${n} (${cz})`;
         if(o.textContent !== lab) o.textContent = lab; });
-      const sorted = st.slice().sort((a,b)=> nm(a).localeCompare(nm(b), 'ko'));
+      const sorted = kkClosedLast(st.slice().sort((a,b)=> nm(a).localeCompare(nm(b), 'ko')), nm);
       if(sorted.every((o,i)=> o===st[i])) return;
       const val = sel.value, firstIdx = opts.indexOf(st[0]); let ref = opts[firstIdx];
       // 매장 옵션이 있던 자리에 순서대로 다시 넣는다(앞쪽 '전체 매장' 등은 그대로)
@@ -31331,7 +31352,7 @@ function kkSortStoreLists(root){
       const rank = kkStoreRank(kkSortMonth(tb));
       let changed = false; const all = [];
       secs.forEach(sec=>{ const idx = new Map(sec.groups.map((g,i)=>[g,i]));
-        sec.sorted = sec.groups.slice().sort((a,b)=> ((rank[b.st]||0) - (rank[a.st]||0)) || (idx.get(a)-idx.get(b)));
+        sec.sorted = kkClosedLast(sec.groups.slice().sort((a,b)=> ((rank[b.st]||0) - (rank[a.st]||0)) || (idx.get(a)-idx.get(b))), g=>g.st);
         if(!sec.sorted.every((g,i)=> g===sec.groups[i])) changed = true; all.push(...sec.sorted); });
       if(!changed) return;
       const frag = document.createDocumentFragment();
