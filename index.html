@@ -2038,7 +2038,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 512 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 513 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -12086,7 +12086,7 @@ function askParseSlots(text, prev){
   if(S.cat && (!S.metric || S.metric==="sales") && !askSalesHasCat(S.cat)){ const c0 = S.cat, w0 = String(catWord||"").replace(/\s+/g,""); delete S.cat; S.catNoSales = c0;
     notes.push(Object.values(SUPPLY_CODE_GROUP).includes(c0) ? `'${c0}'는 출고 카테고리라 매출 자료에는 따로 없습니다` : `'${c0}'는 매출 자료에 없는 카테고리입니다`);
     if(!S.product && w0.length >= 2 && !/^XL/i.test(w0)){ const f = askProductFind(w0); if(f.names.length){ S.product = { q:w0, names:f.names, fuzzy:f.fuzzy }; notes.push(`대신 상품 이름 '${w0}'(으)로 찾은 결과입니다`); } else notes.push(`상품 이름 '${w0}'(으)로도 찾은 상품이 없습니다`); } }
-  Object.keys(ASK_LEARN).filter(w=> w && raw.includes(w) && !ASK_LEARN_RULED.has(w)).sort((a,b)=> b.length-a.length).forEach(w=>{ const L = ASK_LEARN[w]; if(!L || !L.set) return; const ap = [];
+  Object.keys(ASK_LEARN).filter(w=> w && raw.includes(w) && !ASK_LEARN_RULED.has(w) && ![...clsWords, ...prodWords].some(c=> c && (c.includes(w) || w.includes(c))))   /* build 513 (P261224-01): 분류 · 상품 이름에 쓰인 말은 배운 말로 바꾸지 않음 */.sort((a,b)=> b.length-a.length).forEach(w=>{ const L = ASK_LEARN[w]; if(!L || !L.set) return; const ap = [];
     Object.keys(L.set).forEach(k=>{ if(S[k]==null){ S[k] = L.set[k]; ap.push(askLearnLabel(k, L.set[k])); } });
     if(ap.length){ notes.push(`🧠 배운 말 '${w}' → ${ap.join(" · ")}`); L.hit = (L.hit||0)+1; } });
   // 이어서 묻기: "그럼 9월은?" · "인천점은?" · "카테고리별로" — 지표가 없고 짧거나 '그럼'으로 시작하면 앞 질문 칸을 이어받음
@@ -16440,7 +16440,7 @@ function deepIdxLoad(force){   // 날짜 목록(이 브라우저 + 서버). 1분
   })().finally(()=>{ _deepIdxP = null; });
 }
 function deepNamesAdd(list){ let n = 0; const have = deepNames().set; (list||[]).forEach(p=>{ if(p && !have.has(p) && !_deepExtra.has(p)){ _deepExtra.add(p); n++; } }); if(n) _deepNameIdx = null; return n; }
-function deepNorm(s){ return String(s||"").toLowerCase().replace(/[\s\/·_,()]+/g, ""); }
+function deepNorm(s){ return String(s||"").toLowerCase().replace(/[\s\/·_,()]+/g, "").replace(/[악엑액]세[사서]리/g, "액세서리"); }   // build 513: 악세사리 · 엑세서리 = 액세서리
 // 분류 이름 찾기표: 이름 → 경로들
 function deepNames(){
   if(_deepNameIdx) return _deepNameIdx; const set = new Set(), cur = [];
@@ -16465,7 +16465,7 @@ function deepFind(w, loose){   // → { paths, kind } | null
   return null;
 }
 // 질문 글에서 분류 이름 찾기 — 띄어 쓴 말('휴대폰 케이스')은 최대 5낱말까지 붙여 봄. → { cls:{q, paths, kind}, words:[쓴 낱말], rest }
-const DEEP_TAIL_RE = /(매출액|매출|판매금액|판매량|판매|금액|수량)$/;
+const DEEP_TAIL_RE = /(매출액|매출|판매금액|판매량|판매|금액|수량|기기)$/;   // build 513: '휴대폰기기' = 휴대폰
 function askClsFind(t){
   const T = String(t||"").replace(/\s*[>》]\s*/g, ">").split(/\s+/).filter(Boolean); if(!T.length) return null;
   const metric = w=> ASK_METRICS.some(([re])=>{ const m = w.match(re); return m && m[0]===w; });
@@ -30888,7 +30888,7 @@ const IMPROVE_PROPOSALS = [
   { id:"P261224-01", date:"2026-12-24", area:"물어보기", title:"🧠 배운 말 — 분류 · 상품 이름에 쓰인 말은 배우지 않기('케이스' = 카테고리별 잘못 배움)",
     why:"12/23 '휴대폰 케이스 …' 질문 5번 실패 기록(lo:'케이스'). 그날 카테고리별 칩을 누르자 '케이스' = 카테고리별로 배움(ASK_LEARN, hit 1). '휴대폰 케이스'는 이미 분류(휴대폰케이스)로 찾았는데도 '케이스'가 모르는 말로 남았기 때문. 이제 '케이스'가 들어간 모든 질문(예: '휴대폰 케이스 12월달 매출')이 묻지 않은 카테고리별로 바뀜.",
     what:"분류(cls) · 상품 이름 · 매장 이름으로 잡힌 말은 모르는 말(askLeftovers)에서 빼고, 배운 말 적용에서도 건너뜀. 이미 배운 '케이스'는 배운 말 목록에 '분류 이름과 겹침' 표시(지우기는 사용자가).",
-    risk:"낮음 — 물어보기 학습 범위만 줄어듦. 사용자가 일부러 상품 이름을 뜻으로 가르친 경우는 배우지 않게 됨." },
+    risk:"낮음 — 물어보기 학습 범위만 줄어듦. 사용자가 일부러 상품 이름을 뜻으로 가르친 경우는 배우지 않게 됨." , done:"build 513 (채팅 '다해' — 악세사리→액세서리 · 휴대폰기기→휴대폰 분류도 함께)"},
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
