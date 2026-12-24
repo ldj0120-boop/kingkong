@@ -2039,7 +2039,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 521 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 522 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -5378,7 +5378,7 @@ function renderBasedateOptions(selectIdx){
   basedateEl.innerHTML = STOCK_HISTORY.map((h,i)=>{
     const label = h.date ? h.date : h.label;
     return `<option value="${i}">${escHtml(label)}</option>`;
-  }).join("");
+  }).reverse().join("");
   basedateEl.value = String(selectIdx!=null ? selectIdx : STOCK_HISTORY.length-1);
 }
 function applyStockSnapshot(idx){
@@ -7494,7 +7494,7 @@ function renderSalesDetailDaySelect(){
   const month = eventMonth();
   const days = Array.from(new Set([...SALES_HISTORY, ...STORE_SALES_HISTORY].filter(h=>h.date.slice(0,7)===month).map(h=>h.date))).sort();
   if(selectedDetailDay!=="__all__" && !days.includes(selectedDetailDay)) selectedDetailDay="__all__";
-  sel.innerHTML = `<option value="__all__"${selectedDetailDay==="__all__"?' selected':''}>월 전체</option>` + days.map(d=>`<option value="${d}"${d===selectedDetailDay?' selected':''}>${d.slice(5).replace('-','/')}</option>`).join("");
+  sel.innerHTML = `<option value="__all__"${selectedDetailDay==="__all__"?' selected':''}>월 전체</option>` + days.slice().reverse().map(d=>`<option value="${d}"${d===selectedDetailDay?' selected':''}>${d.slice(5).replace('-','/')}</option>`).join("");
   sel.value = selectedDetailDay;
   sel.onchange = ()=>{ selectedDetailDay = sel.value; renderSalesDetail(); saveState(); };
 }
@@ -7916,7 +7916,7 @@ function renderSalesCatRankDaySelect(){
       .map(h=>h.date)
   )).sort();
   if(!selectedCatRankDay || (selectedCatRankDay!=="__all__" && !days.includes(selectedCatRankDay))) selectedCatRankDay = "__all__";
-  sel.innerHTML = `<option value="__all__">날짜: 월 전체 합계</option>` + days.map(d=>`<option value="${d}"${d===selectedCatRankDay?' selected':''}>${d} 하루</option>`).join("");
+  sel.innerHTML = `<option value="__all__">날짜: 월 전체 합계</option>` + days.slice().reverse().map(d=>`<option value="${d}"${d===selectedCatRankDay?' selected':''}>${d} 하루</option>`).join("");
   sel.value = selectedCatRankDay;
   sel.onchange = ()=>{ selectedCatRankDay = sel.value; renderSalesCatSelect(); renderSalesCatRank(); saveState(); };
 }
