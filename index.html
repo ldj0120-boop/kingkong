@@ -2038,7 +2038,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 514 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 515 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -24024,6 +24024,33 @@ function lsShiftRows(f, fn){
 }
 // 시트별 템플릿 셀 스타일 → 열별 스타일 (data 행 기준)
 function lsColStyles(spec, row){ var m={}; (spec.cells||[]).forEach(function(c){ if(c[0]===row) m[c[1]]=c[2]; }); return m; }
+// build 515: LOT 표 머리글 행 찾기 — 2행에 있으면 null(그대로), 3~11행이면 {d: 내려간 줄 수, c0: 표 첫 열(번호 열 포함)}
+function lsLotShift(iter){
+  var found=null, T=function(x){ return x==null?"":String(x).replace(/[\s\u00a0]+/g," ").trim().toUpperCase(); };
+  iter(function(ri,v){
+    if(ri<1) return; if(ri>10) return false;
+    var cs=[], no=false, plt=false;
+    for(var c=20;c<v.length;c++){ var u=T(v[c]); if(u==="NO."||u==="NO"){ no=true; cs.push(c); } else if(u==="PLT"){ plt=true; cs.push(c); } else if(u==="FC"||u==="BUY NOW"||u==="BUYNOW"||(/MIN/.test(u)&&/BID/.test(u))) cs.push(c); }
+    if(ri===1 ? no : (no&&plt)){ if(ri>1) found={ d:ri-1, c0:Math.max(20, Math.min.apply(null,cs)-1) }; return false; }
+  });
+  return found;
+}
+// 2행부터 c0 이후 칸만 d줄 위로 (상품 칸 A~T는 그대로) — 원본 배열은 건드리지 않음
+function lsShiftLot(iter, d, c0){
+  return function(fn){
+    var q=[], stop=false;
+    var out=function(e, src){ var w=e[1].slice(0,c0); if(src) for(var c=c0;c<src.length;c++) if(src[c]!=null) w[c]=src[c]; if(fn(e[0],w)===false) stop=true; };
+    iter(function(ri,v){
+      if(ri<1) return fn(ri,v);
+      while(q.length && q[0][0]+d<ri && !stop) out(q.shift(), null);   // 빈 줄이 빠진 원본(xlsb)
+      if(stop) return false;
+      if(q.length && q[0][0]+d===ri) out(q.shift(), v);
+      if(stop) return false;
+      q.push([ri,v]);
+    });
+    while(q.length && !stop) out(q.shift(), null);
+  };
+}
 // ── 2단계: 요약본 xlsx 만들기
 async function lsBuild(ff, u8, srcName, TPL, prog, opt){
   opt = opt || {}; var lsSkipLead=0;
@@ -24047,6 +24074,12 @@ async function lsBuild(ff, u8, srcName, TPL, prog, opt){
     iter(function(ri,v){ if(ri<1) return; if(ri>1) return false;
       for(var o=0;o<6;o++){ if(T(v[o])==="FC" && /^NO\.?$/.test(T(v[o+1]))){ off=o; break; } } return false; });
     if(off>0){ var it0=iter; iter=function(fn){ it0(function(ri,v){ return fn(ri, ri===0 ? v : v.slice(off)); }); }; lsSkipLead=off; }
+  })();
+  // build 515: 오른쪽 LOT 표(FC · NO. · PLT · MIN BID AMT · BUY NOW)가 상품 머리글(2행)보다 아래(예: 3행)에서 시작하는 원본 → 표를 위로 당겨 2행에 맞춤
+  (function(){
+    var sh=lsLotShift(iter); if(!sh) return;
+    iter=lsShiftLot(iter, sh.d, sh.c0);
+    (opt.conv=opt.conv||[]).push("오른쪽 LOT 표 머리글이 "+(2+sh.d)+"행에 있어 2행으로 맞춰 읽음");
   })();
   prog("원본 분석 중…"); await tick();
   var A=lsAnalyze(iter,opt.maxRows);
