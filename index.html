@@ -2039,7 +2039,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 519 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 520 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -25899,12 +25899,12 @@ function wireEsSum(){
    상한가 = Σ CATE4 판매가 × 요율. 요율 = 지난 전환율 ÷ 목표 배수(킹고가 하루 한 번 다시 계산).
      그 경매 종류의 CATE4 → 전체 CATE4 → 그 종류 CATE2 → 전체 CATE2 순서, 쿠팡판매가 기록 500만원 넘는 첫 값.
      (12/24 확인: 킹고 임박 4건 · FC파손 1건 3,391줄과 같음. 데드우드 · 이벤트는 킹고에 지난 경매가 없어 대조 못 함)
-   킹고는 다른 사이트에서 못 읽게 막혀 있음 → 북마크 「킹고 확인」을 킹고 화면에서 누르면 읽어서(보기만) 이 창으로 보냄.
+   킹고는 다른 사이트에서 못 읽게 막혀 있음 → build 520: 크롬 연결 프로그램(클로드 폴더 › 킹고연결_크롬)이 대신 읽어(보기만) 이 화면으로 넘김. 북마크 방식은 삭제(사용자).
    요율은 회사 자료라 코드 · 서버에 안 넣고 이 PC(localStorage)에만 저장. */
 const KG_LS = "kk_kinggo_v1", KG_URL = "https://erp.kinggo.ai/price/autopipe?v=event", KG_MIN = 5e6;
 const KG_KIND = { es:"imbak", fds:"fcdmg", dw:"deadwood", ev:"all" }, KG_KO = { imbak:"임박식품", fcdmg:"FC파손", deadwood:"데드우드", all:"전체" };
 let KG = null; try{ KG = JSON.parse(localStorage.getItem(KG_LS)||"null"); }catch(_){}
-const _kgCur = {};
+const _kgCur = {}; let _kgBusy = false, _kgMsg = null, _kgTimer = null;
 function kgAgg(lots, each){ lots.forEach(o=>{ const m = {}; each(o, (c2,c4,s)=>{ const k = (String(c2==null?"":c2).trim()||"[NULL]")+"|"+(String(c4==null?"":c4).trim()||"[NULL]"); m[k] = (m[k]||0) + (+s||0); }); o.kgC4 = m; }); }
 function kgRate(kind, key){ const R = KG && KG.rates; if(!R) return null; const c2 = key.split("|")[0], ok = x=> x && x[1] >= KG_MIN ? x[0] : null;
   const K = R[kind]||{ c4:{}, c2:{} }, A = R.all||{ c4:{}, c2:{} };
@@ -25915,10 +25915,12 @@ function kgFind(lots){ let best = null, n = 0; ((KG && KG.ev)||[]).forEach(e=>{ 
 function kgHtml(k){
   const r = _kgCur[k]; if(!r || !r.lots) return "";
   const won = v=> v==null ? "-" : Math.round(v).toLocaleString(), hm = t=>{ const d = new Date(t), p = x=> String(x).padStart(2,"0"); return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-  const btn = `<button type="button" class="act primary fi-mini" data-kg-open>킹고에서 확인</button> <button type="button" class="act fi-mini" data-kg-paste title="킹고 화면의 [복사]로 가져온 값 넣기">붙여넣기</button>`;
-  const help = `<details class="fi-mut" style="margin-top:6px"${KG?"":" open"}><summary style="cursor:pointer">처음 한 번 준비</summary><div style="margin-top:4px;line-height:1.7">① 이 버튼을 북마크바로 끌어다 놓기 → <a class="act fi-mini" data-kg-bm href="${escHtml(kgBookmark())}">🔖 킹고 확인</a><br>② [킹고에서 확인] → 열린 킹고 화면에서 그 북마크 누르기</div></details>`;
+  const has = document.documentElement.dataset.kkKg==="1", m = _kgMsg;
+  const btn = `<button type="button" class="act primary fi-mini" data-kg-open${_kgBusy?" disabled":""}>${_kgBusy ? "킹고 읽는 중…" : "킹고에서 확인"}</button>`;
+  const help = (m ? `<div style="margin-top:4px;color:#c62828">✖ ${escHtml(m.m)}${m.login ? ` <a href="${KG_URL}" target="_blank" rel="noopener">킹고 로그인 열기</a>` : ""}</div>` : "")
+    + (has ? "" : `<div class="fi-mut" style="margin-top:4px">이 크롬에 킹고 연결 프로그램이 없습니다 — 한 번만 설치: 주소창에 <b>chrome://extensions</b> → 오른쪽 위 [개발자 모드] 켜기 → [압축해제된 확장 프로그램을 로드합니다] → 바탕화면 › 클로드 › <b>킹고연결_크롬</b> 폴더 → 이 화면 새로고침</div>`);
   // 사용자 12/24: 요약본 만들 때마다 킹고에서 그때 수치를 받은 뒤에만 상한가를 보여 줌(옛 요율로 계산한 값은 안 보임)
-  if(!KG || !(KG.got >= r._kgT)) return `<div class="kg-hd"><b>킹고 상한가</b> <b style="color:var(--amber)">킹고 오늘 수치를 받으면 나옵니다</b> ${btn}</div><div class="fi-mut">[킹고에서 확인] → 열린 킹고 화면에서 북마크 「🔖 킹고 확인」 누르기</div>${help}`;
+  if(!KG || !(KG.got >= r._kgT)) return `<div class="kg-hd"><b>킹고 상한가</b> <b style="color:var(--amber)">킹고 오늘 수치를 받으면 나옵니다</b> ${btn}</div>${help}`;
   const td = new Date(Date.now()+9*36e5).toISOString().slice(0,10), old = KG.at.slice(0,10)!==td, e = kgFind(r.lots), kind = e && KG.rates[e.kind] ? e.kind : KG_KIND[k];
   let nOk = 0, nBad = 0, tC = 0, tK = 0, none = 0;
   const rows = r.lots.map(o=>{ const c = kgCap(kind, o), x = e && e.nos.find(y=> y.no===String(o.no) && Math.abs(y.sales-(+o.F||0))<=2); tC += c.cap; none += c.none;
@@ -25942,38 +25944,18 @@ function kgTake(d){
   if(Object.keys(rates.all.c4).length < 50) return false;
   KG = { got:Date.now(), at:String(d.at||"").slice(0,16), rates, ev:d.ev.slice(0,60).map(e=>({ kind:String(e.kind), man:!!e.man, nos:(e.nos||[]).map(x=>({ no:String(x.no), sales:+x.sales||0, bid:+x.bid||0, man:!!x.man })) })) };
   try{ localStorage.setItem(KG_LS, JSON.stringify(KG)); }catch(e){ console.warn("kg save", e); }
-  document.querySelectorAll(".kg-box").forEach(b=>{ b.innerHTML = kgHtml(b.dataset.kg); }); return true;
+  return true;
 }
-// 킹고 화면에서 도는 북마크 — 읽기(GET)만 함
-function kgGrab(){ (async()=>{
-  if(location.hostname!=="erp.kinggo.ai"){ alert("킹고 화면에서 누르세요. 여기서는 북마크바로 끌어다 놓기만 하면 됩니다."); return; }
-  const old = document.getElementById("kkKg"); if(old) old.remove();
-  const b = document.createElement("div"); b.id = "kkKg"; b.style.cssText = "position:fixed;right:20px;top:20px;z-index:2147483647;background:#111;color:#fff;padding:16px 20px;border-radius:12px;font:700 16px sans-serif"; b.textContent = "킹고 상한가 읽는 중…"; document.body.appendChild(b);
-  try{
-    const P = "/price/", J = async u=>{ const r = await fetch(P+u, { credentials:"same-origin" }); if(!r.ok) throw new Error("킹고 응답 "+r.status+" — 로그인 확인"); return r.json(); };
-    const rates = {}; let at = "";
-    await Promise.all([["all",""],["imbak","imbak"],["fcdmg","fcdmg"],["deadwood","deadwood"]].map(async([k,q])=>{ const o = rates[k] = { c4:{}, c2:{} };
-      await Promise.all(["cate4","cate2"].map(async l=>{ const j = await J("api/cateyield?level="+l+"&min=0&parent=&bot=&cm=&kind="+q); at = j.at || at; (j.rows||[]).forEach(x=>{ if(x.cap!=null) o[l==="cate4"?"c4":"c2"][x.path.join("|")] = [x.cap, x.retail]; }); })); }));
-    const ids = new Set(), D = new DOMParser();
-    await Promise.all([...Array(16)].map(async(_,i)=>{ const d = new Date(Date.now()+9*36e5-(i-1)*864e5).toISOString().slice(0,10); const h = await (await fetch(P+"autopipe?v=event&d="+d, { credentials:"same-origin" })).text();
-      D.parseFromString(h,"text/html").querySelectorAll("[data-id][data-lb],[data-id][data-admin]").forEach(e=> ids.add(e.dataset.id)); }));
-    const ev = []; await Promise.all([...ids].map(async id=>{ let m; try{ m = await J("api/bidrate?id="+encodeURIComponent(id)); }catch(_){ return; } if(!m || !m.ready) return;
-      const man = (m.cms||[]).some(c=> (c.c2||[]).some(z=> Array.isArray(z.c4) && z.c4.some(x=> x.rate!=null)));
-      ev.push({ kind:m.kind, man, nos:(m.nos||[]).map(n=>({ no:n.no, sales:n.sales, bid:n.bid==null ? n.draft : n.bid, man: n.fixed!=null || (n.cms||[]).some(c=> c.own!=null) })) }); }));
-    const out = { t:"kk-kg", at, rates, ev }, S = "https://ldj0120-boop.github.io";
-    let done = false; window.addEventListener("message", e=>{ if(e.origin===S && e.data && e.data.t==="kk-kg-ok"){ done = true; b.textContent = "✔ 킹콩 사이트로 보냈습니다. 이 창은 닫아도 됩니다."; } });
-    if(window.opener) try{ window.opener.postMessage(out, S); }catch(_){}
-    setTimeout(()=>{ if(done) return; b.textContent = "다 읽었습니다. "; const c = document.createElement("button"); c.textContent = "복사"; c.style.cssText = "font:700 16px sans-serif;padding:6px 14px"; c.onclick = async()=>{ await navigator.clipboard.writeText(JSON.stringify(out)); b.textContent = "✔ 복사됨 — 킹콩 사이트에서 [붙여넣기]를 누르세요."; }; b.appendChild(c); }, 1500);
-  }catch(e){ b.textContent = "✖ 못 읽었습니다: "+(e && e.message || e); }
-})(); }
-function kgBookmark(){ return "javascript:"+encodeURIComponent("("+kgGrab.toString()+")()"); }
-window.addEventListener("message", e=>{ if(e.origin!=="https://erp.kinggo.ai" || !e.data || e.data.t!=="kk-kg") return;
-  if(kgTake(e.data)){ try{ e.source.postMessage({ t:"kk-kg-ok" }, e.origin); }catch(_){} showNotice("✓ 킹고 상한가를 새로 받아 대조했습니다."); } });
-document.addEventListener("click", async e=>{ const t = e.target && e.target.closest ? e.target.closest("[data-kg-open],[data-kg-paste],[data-kg-bm]") : null; if(!t) return; e.preventDefault();
-  if(t.hasAttribute("data-kg-open")){ window.open(KG_URL, "kk_kinggo"); return; }
-  if(t.hasAttribute("data-kg-bm")){ showNotice("누르지 말고 북마크바로 끌어다 놓으세요."); return; }
-  let ok = false; try{ ok = kgTake(JSON.parse(await navigator.clipboard.readText())); }catch(_){}
-  showNotice(ok ? "✓ 킹고 상한가를 새로 받아 대조했습니다." : "✖ 복사된 킹고 값이 없습니다 — 킹고 화면에서 북마크를 누르고 [복사]부터 하세요."); });
+function kgDraw(){ document.querySelectorAll(".kg-box").forEach(b=>{ b.innerHTML = kgHtml(b.dataset.kg); }); }
+function kgAsk(){ if(_kgBusy) return; _kgMsg = null;
+  if(document.documentElement.dataset.kkKg!=="1"){ _kgMsg = { m:"킹고 연결 프로그램이 없습니다." }; kgDraw(); return; }
+  _kgBusy = true; clearTimeout(_kgTimer); _kgTimer = setTimeout(()=>{ if(_kgBusy) kgDone({ m:"킹고가 40초 동안 답이 없습니다. 다시 누르세요." }); }, 40000);
+  kgDraw(); window.postMessage({ t:"kk-kg-ask" }, location.origin); }
+function kgDone(err){ _kgBusy = false; clearTimeout(_kgTimer); _kgMsg = err||null; kgDraw(); }
+window.addEventListener("message", e=>{ if(e.source!==window || e.origin!==location.origin || !e.data || !_kgBusy) return;
+  if(e.data.t==="kk-kg") kgDone(kgTake(e.data) ? null : { m:"킹고 자료 모양이 바뀌었습니다 — 상한가를 계산하지 않았습니다." });
+  else if(e.data.t==="kk-kg-err") kgDone({ m:String(e.data.m||"킹고를 못 읽었습니다."), login:!!e.data.login }); });
+document.addEventListener("click", e=>{ if(e.target && e.target.closest && e.target.closest("[data-kg-open]")){ e.preventDefault(); kgAsk(); } });
 
 /* ================= build 368: 요약본 안 cate2 · cate5 시트 — 카테고리 매입% → 입찰금액 =================
    사용자 임박요약(20261124) cate2 · cate5 시트와 같은 모양: A 행 레이블(LOT > CATE2 > CATE5) · B 합계 : 수량 · C 합계 : 판매가 · E 판매가 · F 매입% · G 입찰금액(=F*E), LOT 줄 G = 합계.
