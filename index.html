@@ -2038,7 +2038,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 516 · 2026-12-24</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 517 · 2026-12-24</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -19275,23 +19275,21 @@ async function pltFetchAllRows(mk){
   return { data:out, error:null };
 }
 /* build 516 (사용자 12/24): 출고지(도착지) 고를 때 그 매장이 승현 사이트 재고 화면 '비고'에 쓴 글을 도착지 칸(직출 분배표는 '매장 비고' 칸)에 표시.
-   매장마다 가장 최근에 쓴 비고 + 쓴 날짜. 그 뒤 날짜 입력에서 비고가 비었으면 old(지난 비고)로 흐리게.
+   매장마다 가장 최근에 쓴 비고 + 쓴 날짜.   build 517: '지난 비고' 흐림 표시 삭제(승현 화면과 반대로 붙음) · 재고 참고표에도 표시 · 긴 글은 3줄까지(마우스 올리면 전체)
    화면에만 보임 — 출고요청서 엑셀 · 이미지 · 전달 문구의 비고에는 넣지 않음. PLT_LIVE_META.notes로 저장 · 공유. */
 let _kkNotesNew = null;
 function kkNotesBuild(rows){
-  const out = {}, last = {};
+  const out = {};
   (rows||[]).forEach(r=>{
     const d = String(r.date||"").slice(0,10), st = resolveStoreName(r.store), t = String(r.note==null?"":r.note).trim(); if(!d || !st) return;
-    if(!last[st] || d > last[st]) last[st] = d;
     if(t && (!out[st] || d > out[st].d)) out[st] = { t, d };
   });
-  Object.keys(out).forEach(st=>{ if(last[st] > out[st].d) out[st].old = 1; });
   return out;
 }
 function kkStoreNote(store){ const N = (PLT_LIVE_META && PLT_LIVE_META.notes) || {}; return Object.prototype.hasOwnProperty.call(N, store) ? N[store] : null; }
 function kkNoteInner(store){
   return String(store||"").split(", ").map(s=> [s, kkStoreNote(s)]).filter(x=> x[1]).map(([s,n],i,L)=>
-    `<div style="${n.old?"opacity:.55":""}">📝 <b>비고</b> ${L.length>1?`<b>${escHtml(s)}</b> `:""}${escHtml(n.t).replace(/\r?\n/g,"<br>")} <span style="color:var(--muted);font-size:12px;white-space:nowrap">${escHtml(String(n.d).slice(5))} ${n.old?"지난 비고":"적음"}</span></div>`).join("");
+    `<div title="${escHtml(n.t)}" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden">📝 <span style="color:var(--muted);font-size:12px">${escHtml(String(n.d).slice(5))}</span> ${L.length>1?`<b>${escHtml(s)}</b> `:""}${escHtml(n.t).replace(/\s*\r?\n\s*/g,"<br>")}</div>`).join("");
 }
 function kkNoteHtml(store){ return `<div class="kk-snote" data-kknote="${escHtml(store||"")}" style="font-size:13.5px;line-height:1.4;white-space:normal;text-align:left;min-width:150px;max-width:420px">${kkNoteInner(store)}</div>`; }
 function kkNoteRefresh(){ document.querySelectorAll("[data-kknote]").forEach(e=>{ e.innerHTML = kkNoteInner(e.dataset.kknote); }); }   // 표를 다시 그리지 않고 비고만(입력 중인 칸 유지)
@@ -20426,14 +20424,16 @@ function fiStockDateLabel(){ const s=fiLatestSnap(); if(!s||!s.date) return "재
 function fiRenderStockRef(){
   if(!_fiCur) return "";
   const el = fiEligMap(), sm = _fiCur.stockMap;
+  const TY = ["XLS","XLG"].filter(t=> (_fiCur.plan[t]||[]).length); if(!TY.length) return "";   // build 517 (사용자): 이번에 분배한 종류만 — XLG만 올리면 XLG 재고 · XLG 적은 순
+  const nm = { XLS:"XLS(생수/탄산수)", XLG:"XLG" };
   const got = { XLS:{}, XLG:{} };
   ["XLS","XLG"].forEach(t=> (_fiCur.plan[t]||[]).forEach(r=> r.alloc.forEach(a=> got[t][a.store]=(got[t][a.store]||0)+(+a.plt||0))));
-  const stores = Object.keys(el).filter(s=> s!==FI_JINCHEON && (fiEligible(s,"XLS",el)||fiEligible(s,"XLG",el)));
-  stores.sort((a,b)=> ((sm[a]||{}).XLS||0) - ((sm[b]||{}).XLS||0));
+  const stores = Object.keys(el).filter(s=> s!==FI_JINCHEON && TY.some(t=> fiEligible(s,t,el)));
+  stores.sort((a,b)=> ((sm[a]||{})[TY[0]]||0) - ((sm[b]||{})[TY[0]]||0));
   stores.splice(0, stores.length, ...kkClosedLast(stores));
-  return `<details class="fi-ref"><summary>매장별 재고 참고표 (재고 기준 ${escHtml((fiLatestSnap()||{}).date||"없음")} · XLS 재고 적은 순)</summary>
-    <table class="fi-tbl"><thead><tr><th>매장</th><th class="n">XLS(생수/탄산수) 재고</th><th class="n">오늘 XLS 배정</th><th class="n">XLG 재고</th><th class="n">오늘 XLG 배정</th><th class="n">창고외 야적</th></tr></thead><tbody>
-    ${stores.map(s=>{ const x=sm[s]||{}; return `<tr><td>${escHtml(s)}</td><td class="n">${x.XLS==null?"-":x.XLS}</td><td class="n">${got.XLS[s]?`<b style="color:var(--amber)">+${got.XLS[s]}</b>`:""}</td><td class="n">${x.XLG==null?"-":x.XLG}</td><td class="n">${got.XLG[s]?`<b style="color:var(--amber)">+${got.XLG[s]}</b>`:""}</td><td class="n">${x.yard?`<span style="color:var(--red)">${x.yard}</span>`:"-"}</td></tr>`; }).join("")}
+  return `<details class="fi-ref"><summary>매장별 재고 참고표 (재고 기준 ${escHtml((fiLatestSnap()||{}).date||"없음")} · ${TY[0]} 재고 적은 순)</summary>
+    <table class="fi-tbl"><thead><tr><th>매장</th>${TY.map(t=>`<th class="n">${nm[t]} 재고</th><th class="n">오늘 ${t} 배정</th>`).join("")}<th class="n">창고외 야적</th><th title="승현 사이트 재고 화면 비고 — 매장이 직접 쓴 글">매장 비고</th></tr></thead><tbody>
+    ${stores.map(s=>{ const x=sm[s]||{}; return `<tr><td>${escHtml(s)}</td>${TY.map(t=>`<td class="n">${x[t]==null?"-":x[t]}</td><td class="n">${got[t][s]?`<b style="color:var(--amber)">+${got[t][s]}</b>`:""}</td>`).join("")}<td class="n">${x.yard?`<span style="color:var(--red)">${x.yard}</span>`:"-"}</td><td>${kkNoteHtml(s)}</td></tr>`; }).join("")}
     </tbody></table></details>`;
 }
 function fiRender(){
@@ -20465,10 +20465,10 @@ function fiRender(){
   if(live && c.builds.length>1) h += `<button class="act fi-mini" id="fiDlAll" style="margin-top:8px">⬇ 낙찰파일 모두 다운로드</button>`;
   if(planEl){ h += `<div class="fi-mut" style="margin-top:8px">직출 분배표 · 카톡 문구 → 아래 <b>④ 배차요청 &amp; 직출 분배표</b></div>`; wrap.innerHTML = h; h = ""; }
   h += `<div class="fi-sec-t">직출 분배표 <span class="fi-mut">하차 매장·PLT를 바꾸면 카톡 문구와 히스토리가 바로 갱신됩니다</span></div>`;
-  const pu = ((c.stockMap||{}).__pending||[]).filter(u=>u.XLS||u.XLG);
+  const pTy = ["XLS","XLG"].filter(t=> (c.plan[t]||[]).length), pu = ((c.stockMap||{}).__pending||[]).filter(u=> pTy.some(t=> u[t]));   // build 517: 이번 종류만
   const sd = (fiLatestSnap()||{}).date || "";
   h += `<div class="fi-match ${pu.length?"bad":"ok"}" style="margin-bottom:10px">${pu.length
-    ? `ⓘ 매장재고는 ${escHtml(sd)} 파일 기준입니다. 그 이후 이 사이트에서 이미 배정한 출고 — ${pu.map(u=>`${u.date.slice(4,6)}/${u.date.slice(6)} XLS ${u.XLS}PLT · XLG ${u.XLG}PLT`).join(" / ")} — 는 매장재고·출고내역서가 아직 안 올라와도 <b>미반영 입고(파란 +숫자)</b>로 재고에 더해 하차지를 정했습니다. 해당 날짜 출고가 취소·변경됐다면 하차지를 직접 조정해 주세요.`
+    ? `ⓘ 매장재고는 ${escHtml(sd)} 파일 기준입니다. 그 이후 이 사이트에서 이미 배정한 출고 — ${pu.map(u=>`${u.date.slice(4,6)}/${u.date.slice(6)} ${pTy.map(t=>`${t} ${u[t]||0}PLT`).join(" · ")}`).join(" / ")} — 는 매장재고·출고내역서가 아직 안 올라와도 <b>미반영 입고(파란 +숫자)</b>로 재고에 더해 하차지를 정했습니다. 해당 날짜 출고가 취소·변경됐다면 하차지를 직접 조정해 주세요.`
     : `매장재고 ${escHtml(sd)} 기준 — 그 이후 이 사이트에서 배정한 출고 기록은 없습니다(이전 출고내역이 재고 파일에 반영됐는지 확인).`}</div>`;
   h += vfBox("결과 검산 — 낙찰파일 · 직출 분배표(하차지를 바꾸면 다시 확인)", fiResultChecks, c);   // build 228
   ["XLS","XLG","XLD"].forEach(t=> h += fiRenderPlanTable(t, c.plan[t], true));
