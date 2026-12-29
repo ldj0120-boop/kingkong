@@ -2040,7 +2040,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 527 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 528 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -12925,7 +12925,7 @@ function askClUrlOk(){ return false; }   // build 447: 중계 서버(Worker) 연
 // build 310: 중계 서버(Worker) 없이 — 이 PC 브라우저에만 API 키를 저장하고 Anthropic API를 바로 부름(서버 상태 · GitHub에는 안 들어감)
 function askClKey(){ try{ return localStorage.getItem("kk_askcl_key")||""; }catch(_){ return ""; } }
 
-function askClProv(){ const k = askClKey(); return /^(AIza|AQ\.)/.test(k) ? "gemini" : ""; }   // build 447: Gemini 키만   // build 313: 새 형식 Gemini 키 AQ.…   // build 311: Gemini 무료 키도
+function askClProv(){ const k = askClKey(); return /^sk-ant-/.test(k) ? "claude" : /^(AIza|AQ\.)/.test(k) ? "gemini" : ""; }   // build 528: Claude 키(sk-ant-…)면 최신 Claude   // build 447: Gemini 키만   // build 313: 새 형식 Gemini 키 AQ.…   // build 311: Gemini 무료 키도
 function askClReady(){ return askClUrlOk() || !!askClProv(); }
 function askClMode(){ return askClProv() ? "direct" : ""; }
 function askClAuto(){ try{ return localStorage.getItem("kk_askcl_auto")!=="0"; }catch(_){ return true; } }
@@ -13051,12 +13051,42 @@ async function askClFetch(url, init){ const ac = new AbortController(); const li
   try{ return await fetch(url, Object.assign({}, init, { signal: ac.signal })); }
   catch(e){ if(e && e.name==="AbortError"){ const x = new Error(`${Math.round(lim/1000)}초 안에 답이 없어 멈췄습니다`); x.status = 408; throw x; } throw e; }
   finally{ clearTimeout(tm); } }
-function askClName(){ return "Gemini"; }
+function askClName(){ return askClProv()==="claude" ? "Claude" : "Gemini"; }
+// build 528: 최신 Claude 직접 연결(이 PC 브라우저에만 키 저장) — 보통 질문 Sonnet 5.6, 분석 질문 Opus 5.6. 모델이 없으면(404) 다음 모델
+const ASK_CLD_MODELS = { fast:["claude-sonnet-5-6", "claude-haiku-5-5"], deep:["claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6"] };
+let _askCldModel = {}; const _askCldBad = new Set();
+async function askCldPost(body){
+  const tier = body.tier==="deep" ? "deep" : "fast"; const req = Object.assign({}, body); delete req.tier;
+  const tryModels = _askCldModel[tier] ? [_askCldModel[tier]] : ASK_CLD_MODELS[tier].filter(m=> !_askCldBad.has(m));
+  let last = null;
+  for(const model of tryModels){
+    const r = await askClFetch("https://api.anthropic.com/v1/messages", { method:"POST", headers:{ "content-type":"application/json", "x-api-key": askClKey(), "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" }, body: JSON.stringify(Object.assign(req, { model })) });
+    let j = null; try{ j = await r.json(); }catch(_){}
+    if(r.ok){ _askCldModel[tier] = model; return j; }
+    const msg = (j && j.error && (j.error.message || j.error.type)) || ("HTTP "+r.status);
+    if(r.status===404 || (r.status===400 && /model/i.test(msg) && !/credit|balance/i.test(msg))){ _askCldBad.add(model); last = Object.assign(new Error(msg), { status:404 }); continue; }
+    throw Object.assign(new Error(msg), { status: r.status });
+  }
+  throw last || new Error("Claude 연결 실패");
+}
+// build 528: AI(Claude)가 푼 질문 → 규칙이 몰랐던 말 1개의 뜻(지표 · 나눠 보기 · 순서 · 상위 N · 전월 대비)을 배운 말로 자동 저장 → 다음부터 AI 없이 바로
+const ASK_CL_LEARN_KEYS = ["metric","by","order","top","cmpPrev"];
+function askClAutoLearn(t, s){
+  if(askClProv()!=="claude" || !s) return null;
+  const P = askParseSlots(t, null); const lo = (P.leftovers||[]).filter(w=> w && w.length>=2 && !/^\d/.test(w));
+  if(lo.length!==1 || ASK_LEARN[lo[0]] || ASK_STOP.has(lo[0])) return null;
+  const R = P.slots||{}, diff = {};
+  ASK_CL_LEARN_KEYS.forEach(k=>{ if(s[k]!=null && s[k]!==false && JSON.stringify(s[k])!==JSON.stringify(R[k])) diff[k] = s[k]; });
+  if(!Object.keys(diff).length) return null;
+  const p = askLearnSet(lo[0], diff); if(!p) return null; ASK_LEARN[lo[0]].auto = "ai"; askLearnSave();
+  return `'${lo[0]}' = ${Object.keys(p).map(k=> askLearnLabel(k, p[k])).join(" · ")}`;
+}
 async function askClPost(body){
   if(typeof window.__askClMock==="function") return await window.__askClMock(body);
   let r;
+  if(askClProv()==="claude") return await askCldPost(body);   // build 528
   if(askClProv()==="gemini") return await askGemPost(body);   // build 447: Gemini 하나만
-  { const e = new Error("Gemini 키가 없습니다"); e.status = 0; throw e; }
+  { const e = new Error("AI 키가 없습니다"); e.status = 0; throw e; }
   let j = null; try{ j = await r.json(); }catch(_){}
   if(!r.ok){ const msg = (j && (j.error && (j.error.message || j.error))) || ("HTTP "+r.status); const e = new Error(String(msg)); e.status = r.status; throw e; }
   return j;
@@ -13085,6 +13115,7 @@ function askClCardHtml(r, opts){
   const tools = (r.tools||[]).map((t,i)=> t.slots ? `<button type="button" class="ask-opt${i+1===r.show?" on":""}" data-ask-cl-show="${i}">📊 ${escHtml((t.title||t.name).slice(0,40))}</button>` : `<span class="ask-chip">${escHtml(t.name)}${t.error?" ✗":""}</span>`).join("");
   return `<div class="ask-cl-card"><div class="ask-cl-hd">🤖 ${/^gemini/.test(r.model||"")?"Gemini":"Claude"} <span class="ask-sub">${escHtml(r.model||"")}${r.ms?` · ${(r.ms/1000).toFixed(1)}초`:""}${opts&&opts.cached?" · 저장된 답(같은 질문 · 같은 자료 날)":""}</span><button type="button" class="ask-x" data-ask-close title="닫기">✕</button></div>
     <div class="ask-cl-ans">${escHtml(r.answer||"").replace(/\n/g,"<br>")}</div>
+    ${r.learned?`<div class="ask-sub">🧠 자동으로 배움: ${escHtml(r.learned)} — 다음부터 AI 없이 바로 (🧠 배운 말에서 지울 수 있음)</div>`:""}
     ${tools?`<div class="ask-cl-tools"><span class="ask-rl">본 자료</span>${tools}</div>`:""}
     ${(r.followups||[]).length?`<div class="ask-cl-tools"><span class="ask-rl">이어서</span>${r.followups.map(f=>`<button type="button" class="ask-opt" data-ask-cl-q="${escHtml(f)}">${escHtml(f)}</button>`).join("")}</div>`:""}
     <div class="ask-sub">숫자는 사이트 계산 결과(아래 표)만 씁니다${r.tier!=="deep"?` · <a href="#" data-ask-cl-deep="1">🔬 자세히 분석(정밀 모델)</a>`:""}</div></div>`;
@@ -13105,7 +13136,7 @@ function askClSetupHtml(msg){
 }
 async function askClaude(text, opts){
   const t = String(text||"").trim(); const box = document.getElementById("askResult"); if(!t || !box) return null;
-  if(!askClReady()){ box.hidden = false; box.innerHTML = askClSetupHtml("AI 연결이 아직 없습니다 — 🧠 배운 말 패널의 '🤖 AI 연결'에 Gemini 키를 넣으면 됩니다."); return null; }
+  if(!askClReady()){ box.hidden = false; box.innerHTML = askClSetupHtml("AI 연결이 아직 없습니다 — 🧠 배운 말 패널의 '🤖 AI 연결'에 Claude 키(sk-ant-…) 또는 Gemini 키를 넣으면 됩니다."); return null; }
   if(ASK_CL.busy) return null;
   const fresh = opts && opts.fresh; const cached = fresh ? null : askClCacheGet(t);
   ASK_STATE.typed = t; const inp = document.getElementById("askInput"); if(inp && inp.value!==t) inp.value = t;
@@ -13148,14 +13179,16 @@ async function askClaude(text, opts){
   const r = Object.assign({ q:t, model, tier, ms: Date.now()-t0, tools:used }, final);
   ASK_CL.hist.push({ q:t, a:r.answer }); if(ASK_CL.hist.length > ASK_CL_MAXTURN) ASK_CL.hist.shift();
   const main = used[(r.show||0)-1] || used.find(x=> x.slots);
-  askLogEvent(t, "claude", { ai: main && main.slots ? askSlotsText(main.slots) : "(표 없음)", tools: used.length });   // 매주 화요일 예약 작업이 규칙으로 옮길 근거
+  try{ if(main && main.slots && !main.error) r.learned = askClAutoLearn(t, main.slots); }catch(_){ r.learned = null; }   // build 528
+  if(r.learned){ try{ askHistRender(); }catch(_){} }
+  askLogEvent(t, "claude", { ai: main && main.slots ? askSlotsText(main.slots) : "(표 없음)", tools: used.length, learned: r.learned || null });   // 매주 화요일 예약 작업이 규칙으로 옮길 근거
   askClCachePut(t, { answer:r.answer, show:r.show, followups:r.followups, tools:used, model:r.model, tier });
   askClRender(r);
   return r;
 }
 function askClPanelHtml(){   // build 447: Gemini 키 하나만(중계 서버 · 팀 코드 · Claude 키 삭제)
-  return `<div class="ask-teach"><span class="ask-rl">🤖 AI 연결</span>${askClProv()?`<b>켜짐(Gemini · 이 PC)</b>`:`<span class="ask-sub">꺼짐</span>`}
-    <span class="ask-rl">Gemini 키</span><input id="askClKeyIn" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" class="ask-secret" style="width:200px" placeholder="Gemini 키(AIza… / AQ.…)"><button type="button" class="ask-opt" data-ask-cl-key="1">키 저장</button>${askClKey()?`<b class="ask-sub">저장됨 (…${escHtml(askClKey().slice(-4))})</b><button type="button" class="ask-opt" data-ask-cl-keydel="1">키 지우기</button>`:""}<span class="ask-sub">이 브라우저에만 저장 · 서버 · 다른 PC로 안 감</span>
+  return `<div class="ask-teach"><span class="ask-rl">🤖 AI 연결</span>${askClProv()?`<b>켜짐(${askClName()} · 이 PC)</b>${askClProv()==="claude"?`<span class="ask-sub">보통 Sonnet 5.6 · 분석 Opus 5.6 · 푼 말 자동으로 배움</span>`:""}`:`<span class="ask-sub">꺼짐</span>`}
+    <span class="ask-rl">AI 키</span><input id="askClKeyIn" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" class="ask-secret" style="width:200px" placeholder="Claude 키(sk-ant-…) 또는 Gemini 키(AIza…)"><button type="button" class="ask-opt" data-ask-cl-key="1">키 저장</button>${askClKey()?`<b class="ask-sub">저장됨 (…${escHtml(askClKey().slice(-4))})</b><button type="button" class="ask-opt" data-ask-cl-keydel="1">키 지우기</button>`:""}<span class="ask-sub">이 브라우저에만 저장 · 서버 · 다른 PC로 안 감</span>
     <label class="ask-sub"><input type="checkbox" id="askClAuto" ${askClAuto()?"checked":""}> 못 알아들은 말 · 분석 질문은 자동으로 AI</label>
     ${ASK_CL.calls?`<span class="ask-sub">이번 창에서 ${ASK_CL.calls}번 호출</span>`:""}</div>`;
 }
@@ -13687,7 +13720,7 @@ function askWire(){
     if(e.target.closest("[data-ask-cl-deep]")){ e.preventDefault(); askClaude(ASK_CL.last ? ASK_CL.last.q : inp.value, { fresh:true, deep:true }); return; }   // build 308
     const clq = e.target.closest("[data-ask-cl-q]"); if(clq){ inp.value = clq.getAttribute("data-ask-cl-q"); askClaude(inp.value); return; }
     const cls = e.target.closest("[data-ask-cl-show]"); if(cls && ASK_CL.last){ askClRender(Object.assign({}, ASK_CL.last, { show:+cls.getAttribute("data-ask-cl-show")+1 })); return; }
-    if(e.target.closest("[data-ask-cl-key]")){ const k = ((document.getElementById("askClKeyIn")||{}).value||"").replace(/\s+/g,""); if(!/^AIza[\w-]{30,}$/.test(k) && !/^AQ\.[\w.-]{20,}$/.test(k)){ alert("Gemini 키(AIza… 또는 AQ.…)를 붙여넣어 주세요 — 브라우저가 저장된 비밀번호를 자동으로 채웠다면 지우고 키를 붙여넣어 주세요"); return; } try{ localStorage.setItem("kk_askcl_key", k); }catch(_){} askHistRender(); askLearnListRender(); return; }   // build 310
+    if(e.target.closest("[data-ask-cl-key]")){ const k = ((document.getElementById("askClKeyIn")||{}).value||"").replace(/\s+/g,""); if(!/^AIza[\w-]{30,}$/.test(k) && !/^AQ\.[\w.-]{20,}$/.test(k) && !/^sk-ant-[\w-]{20,}$/.test(k)){ alert("Claude 키(sk-ant-…) 또는 Gemini 키(AIza… / AQ.…)를 붙여넣어 주세요 — 브라우저가 저장된 비밀번호를 자동으로 채웠다면 지우고 키를 붙여넣어 주세요"); return; } try{ localStorage.setItem("kk_askcl_key", k); }catch(_){} askHistRender(); askLearnListRender(); return; }   // build 310
     if(e.target.closest("[data-ask-cl-keydel]")){ try{ localStorage.removeItem("kk_askcl_key"); }catch(_){} askHistRender(); askLearnListRender(); return; }
     if(e.target.id==="askClAuto"){ try{ localStorage.setItem("kk_askcl_auto", e.target.checked ? "1" : "0"); }catch(_){} return; }
     const ul = e.target.closest("[data-ask-unlearn]"); if(ul){ delete ASK_LEARN[ul.getAttribute("data-ask-unlearn")]; askLearnSave(); askLearnListRender(); askHistRender(); return; }
