@@ -2040,7 +2040,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 529 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 530 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -10750,6 +10750,7 @@ const KR_HOLIDAYS = {
   "2026-09-24":"추석 연휴", "2026-09-25":"추석", "2026-09-26":"추석 연휴", "2026-09-28":"추석 대체공휴일",
   "2026-10-03":"개천절", "2026-10-05":"개천절 대체공휴일", "2026-10-09":"한글날",
   "2026-12-25":"성탄절",
+  "2027-01-01":"신정", "2027-02-06":"설 연휴", "2027-02-07":"설날", "2027-02-08":"설 연휴", "2027-02-09":"설 대체공휴일", "2027-03-01":"삼일절",   // build 530
 };
 // 사용자가 추가로 넣는 휴일·행사일 {YYYY-MM: "2026-08-28, 2026-08-30"}
 let SPECIAL_DAYS = {};
@@ -16764,7 +16765,7 @@ function _mixShift(d, n){ const x = new Date(d+"T00:00:00"); x.setDate(x.getDate
 function mixPeriods(unit, base, end, ui){
   const all = Object.keys(SALES_MIX).sort(); if(!all.length) return null;
   if(!end || !SALES_MIX[end]) end = all[all.length-1];
-  const inR = (a,b)=> all.filter(d=> d>=a && d<=b);
+  const bad = gaBadDays(), inR = (a,b)=> all.filter(d=> d>=a && d<=b && !bad.has(d));   // build 530: 매장 매출과 안 맞는 날은 비교에서 뺌
   let B, A, bl, al;
   if(base==="custom"){   // build 235: 기간 직접 — 예) 1~6월 vs 9/1~10/22
     const c = mixCustomRange(ui||mixUi(), all);
@@ -16776,7 +16777,7 @@ function mixPeriods(unit, base, end, ui){
   if(unit==="day"){
     B = [end]; bl = end;
     if(base==="long"){ A = inR(_mixShift(end,-182), _mixShift(end,-1)).filter(d=> new Date(d+"T00:00:00").getDay()===new Date(end+"T00:00:00").getDay()); al = "직전 6개월 같은 요일 평균"; }
-    else { A = [28,21,14,7].map(n=>_mixShift(end,-n)).filter(d=>SALES_MIX[d]); al = "직전 4주 같은 요일 평균"; }
+    else { A = [28,21,14,7].map(n=>_mixShift(end,-n)).filter(d=>SALES_MIX[d] && !bad.has(d)); al = "직전 4주 같은 요일 평균"; }
   } else if(unit==="week"){
     const bs = _mixShift(end,-6); B = inR(bs, end); bl = `${bs} ~ ${end} (7일)`;
     if(base==="long"){ A = inR(_mixShift(bs,-182), _mixShift(bs,-1)); al = "직전 6개월"; }
@@ -16819,29 +16820,36 @@ function mixCustomRange(ui, all){
   return { aFrom: ok(ui.aFrom)?ui.aFrom:d.aFrom, aTo: ok(ui.aTo)?ui.aTo:d.aTo, bFrom: ok(ui.bFrom)?ui.bFrom:d.bFrom, bTo: ok(ui.bTo)?ui.bTo:d.bTo };
 }
 // ---- 집계 ----
+// build 530: "L쇼핑(202606)"처럼 달마다 코드가 바뀌는 사입은 이름으로 합침(안 그러면 지난달 코드가 늘 '끊김'으로 보임)
+function mixKey(k){ return String(k).replace(/\s*\(20\d{4}\)/g, ""); }
+const MIX_KG = "킹고프리";   // 상품 구성 자료에는 없고 카테고리 매출에만 있음 → 더해야 매장 매출과 맞음
+function mixKgOf(h, s){ const c = h && h.byStoreCat && h.byStoreCat[s] && h.byStoreCat[s][MIX_KG]; return c ? (+c.amount||0) : 0; }
 function mixAgg(dates, store){
   const n = dates.length || 1, c1 = {}, c2 = {}, st = {}, stc = {}, prod = {}, rc = {}, cnt = {};
   const ssh = {}; (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date) ssh[h.date] = h; });
   let cntDays = 0, noDetail = 0;
-  const add2 = (k, v)=>{ const a=c2[k]||(c2[k]=[0,0,0]); a[0]+=v[0]; a[1]+=v[1]; a[2]+=v[2]; const p=k.split(" > ")[0], b=c1[p]||(c1[p]=[0,0,0]); b[0]+=v[0]; b[1]+=v[1]; b[2]+=v[2]; };
+  const csh = {}; (SALES_HISTORY||[]).forEach(h=>{ if(h && h.date) csh[h.date] = h; });
+  const addKg = d=>{ const h = csh[d]; if(!h) return; (store ? [store] : Object.keys(h.byStoreCat||{})).forEach(s=>{ const v = mixKgOf(h, s); if(!v || (SALES_MIX[d].s[s]||{})[MIX_KG]) return;
+    const o = st[s] || (st[s] = {amt:0, days:0}); o.amt += v; const m = stc[s] || (stc[s] = {}), q = m[MIX_KG] || (m[MIX_KG] = [0,0]); q[0] += v; add2(MIX_KG, [v,0,0]); }); };
+  const add2 = (k0, v)=>{ const k = mixKey(k0); const a=c2[k]||(c2[k]=[0,0,0]); a[0]+=v[0]; a[1]+=v[1]; a[2]+=v[2]; const p=k.split(" > ")[0], b=c1[p]||(c1[p]=[0,0,0]); b[0]+=v[0]; b[1]+=v[1]; b[2]+=v[2]; };
   dates.forEach(d=>{
-    const m = SALES_MIX[d]; if(!m) return;
+    const m = SALES_MIX[d]; if(!m) return; addKg(d);
     if(store){   // build 234: 매장 하나만 — 매장별 2단계 분류·상품(sc·sp)
       const s1 = (m.s||{})[store]; let t = 0;
-      if(s1){ Object.keys(s1).forEach(k=>{ t += s1[k][0]; const q=(stc[store]||(stc[store]={}))[k]||((stc[store][k])=[0,0]); q[0]+=s1[k][0]; q[1]+=s1[k][2]; }); }
+      if(s1){ Object.keys(s1).forEach(k0=>{ const k = k0.split(" > ")[0]; t += s1[k0][0]; const q=(stc[store]||(stc[store]={}))[k]||((stc[store][k])=[0,0]); q[0]+=s1[k0][0]; q[1]+=s1[k0][2]; }); }
       const o = st[store] || (st[store] = {amt:0, days:0}); o.amt += t; if(t>0) o.days++;
       if(m.r && m.r[store]) rc[store] = (rc[store]||0) + m.r[store];
       const h = ssh[d]; if(h && h.cnt){ cntDays++; cnt[store] = (cnt[store]||0) + (+h.cnt[store]||0); }
       if(m.sc && m.ck){ const x = m.sc[store] || {}; Object.keys(x).forEach(i=>{ add2(m.ck[i], x[i]); });
-        ((m.sp||{})[store]||[]).forEach(r=>{ const cat = m.ck[r[1]]; const k = r[0]+"\u0001"+cat; const o2 = prod[k] || (prod[k] = {name:r[0], cat, amt:0, qty:0, days:0, stores:0}); o2.amt+=r[2]; o2.qty+=r[3]; o2.days++; o2.stores=1; }); }
+        ((m.sp||{})[store]||[]).forEach(r=>{ const cat = mixKey(m.ck[r[1]]); const k = r[0]+"\u0001"+cat; const o2 = prod[k] || (prod[k] = {name:r[0], cat, amt:0, qty:0, days:0, stores:0}); o2.amt+=r[2]; o2.qty+=r[3]; o2.days++; o2.stores=1; }); }
       else if(s1){ noDetail++; Object.keys(s1).forEach(k=>{ add2(k, [s1[k][0], s1[k][1], 0]); }); }
       return;
     }
-    Object.keys(m.c).forEach(k=>{ const v=m.c[k], a=c2[k]||(c2[k]=[0,0,0]); a[0]+=v[0]; a[1]+=v[1]; a[2]+=v[2]; const p=k.split(" > ")[0], b=c1[p]||(c1[p]=[0,0,0]); b[0]+=v[0]; b[1]+=v[1]; b[2]+=v[2]; });
-    Object.keys(m.s).forEach(s=>{ const o = st[s] || (st[s] = {amt:0, days:0}); let t=0; Object.keys(m.s[s]).forEach(k=>{ const v=m.s[s][k]; t+=v[0]; const q=(stc[s]||(stc[s]={}))[k]||((stc[s][k])=[0,0]); q[0]+=v[0]; q[1]+=v[2]; }); o.amt+=t; if(t>0) o.days++; });
+    Object.keys(m.c).forEach(k=> add2(k, m.c[k]));
+    Object.keys(m.s).forEach(s=>{ const o = st[s] || (st[s] = {amt:0, days:0}); let t=0; Object.keys(m.s[s]).forEach(k0=>{ const k = k0.split(" > ")[0], v=m.s[s][k0]; t+=v[0]; const q=(stc[s]||(stc[s]={}))[k]||((stc[s][k])=[0,0]); q[0]+=v[0]; q[1]+=v[2]; }); o.amt+=t; if(t>0) o.days++; });
     Object.keys(m.r||{}).forEach(s=>{ rc[s] = (rc[s]||0) + m.r[s]; });
     const h = ssh[d]; if(h && h.cnt){ cntDays++; Object.keys(h.cnt).forEach(s=>{ cnt[s] = (cnt[s]||0) + (+h.cnt[s]||0); }); }
-    (m.p||[]).forEach(r=>{ const k = r[0]+"\u0001"+r[1]; const o = prod[k] || (prod[k] = {name:r[0], cat:r[1], amt:0, qty:0, days:0, stores:0}); o.amt+=r[2]; o.qty+=r[3]; o.days++; o.stores=Math.max(o.stores, r[4]); });
+    (m.p||[]).forEach(r=>{ const pc = mixKey(r[1]), k = r[0]+"\u0001"+pc; const o = prod[k] || (prod[k] = {name:r[0], cat:pc, amt:0, qty:0, days:0, stores:0}); o.amt+=r[2]; o.qty+=r[3]; o.days++; o.stores=Math.max(o.stores, r[4]); });
   });
   return { n: dates.length, c1, c2, st, stc, prod, rc, cnt, cntDays, noDetail };
 }
@@ -16859,9 +16867,9 @@ function mixJudge(a, b, nA, nB){
   else if(d>=0){ tag = "늘어남"; cls = "up"; }
   else if(amtB<=0){ tag = "판매 끊김"; cls = "per"; }
   else if(skuA<=0 || skuB<=0){ tag = "감소"; cls = "small"; }   // build 235: 품목 수 자료 없음 → 금액만 보고 판정하지 않음
-  else if(ds<=-0.15 && dp>-0.10){ tag = "품목 수 부족"; cls = "sku"; }
-  else if(dp<=-0.15 && ds>-0.10){ tag = "품목당 판매 부진"; cls = "per"; }
-  else if(ds<=-0.10 && dp<=-0.10){ tag = "품목 수·판매 둘 다"; cls = "both"; }
+  else if(ds<=-0.15 && dp>-0.10){ tag = "가짓수 줄어듦"; cls = "sku"; }
+  else if(dp<=-0.15 && ds>-0.10){ tag = "품목당 덜 팔림"; cls = "per"; }
+  else if(ds<=-0.10 && dp<=-0.10){ tag = "둘 다 줄어듦"; cls = "both"; }
   else { tag = "소폭 감소"; cls = "small"; }
   return { amtA, amtB, d, pct: amtA>0 ? (amtB/amtA-1)*100 : null, skuA, skuB, perA, perB, ds, dp, tag, cls };
 }
@@ -16872,6 +16880,7 @@ function mixCatDay(d, cat, store){
   const m = SALES_MIX[d]; if(!m) return 0; let t = 0;
   const src = store ? ((m.s||{})[store]||{}) : (m.c||{});
   Object.keys(src).forEach(k=>{ if(k.split(" > ")[0]===cat) t += +src[k][0]||0; });
+  if(cat===MIX_KG && !t){ const h = (SALES_HISTORY||[]).find(x=>x && x.date===d); if(h) (store ? [store] : Object.keys(h.byStoreCat||{})).forEach(s=>{ t += mixKgOf(h, s); }); }
   return t;
 }
 function mixCatDailyHtml(cat, R){
@@ -16922,6 +16931,9 @@ function mixAnalyze(){
     const j = mixJudge(A.c1[k]||[0,0,0], B.c1[k]||[0,0,0], nA, nB);
     const subs = Array.from(new Set([...Object.keys(A.c2), ...Object.keys(B.c2)])).filter(x=> x.split(" > ")[0]===k)
       .map(x=> Object.assign({ cat:x }, mixJudge(A.c2[x]||[0,0,0], B.c2[x]||[0,0,0], nA, nB))).sort((x,y)=>x.d-y.d);
+    if(!store){   // build 530: 금액은 기존점끼리(폐점 · 신규 매장이 섞여 '감소'로 보이던 것). 가짓수 · 세부 분류는 전 매장 자료뿐
+      const of = X=> same.reduce((t,s)=> t + (((X.stc[s]||{})[k]||[0])[0]), 0); j.amtA = of(A)/nA; j.amtB = of(B)/nB; j.d = j.amtB-j.amtA; j.pct = j.amtA>0 ? (j.amtB/j.amtA-1)*100 : null;
+      if(j.d>=0){ j.tag = j.amtA<=0 ? "새로 생김" : "늘어남"; j.cls = "up"; } else if(j.cls==="up"){ j.tag = "소폭 감소"; j.cls = "small"; } }
     return Object.assign({ cat:k, subs }, j);
   }).filter(r=> Math.abs(r.d)>=1).sort((x,y)=>x.d-y.d);
   // 상품
@@ -16939,6 +16951,9 @@ function mixAnalyze(){
   }).filter(r=> r.aA>0 || r.aB>0).sort((x,y)=>x.d-y.d);
   // 시간대 · 요일 (카테고리별 매출의 결제 시각)
   const hrs = mixHourWeek(P.A, P.B, store);
+  // build 530: 두 기간의 요일 · 공휴일 구성 차이를 뺀 변화율
+  let calAdj = null; try{ const wf = goalsWeekdayFactors(), W = gaDayW(wf, goalsHolidayFactor(wf)), av = L=> L.reduce((t,d)=>t+W(d),0)/L.length; const fa = av(P.A), fb = av(P.B); if(wf.enough && fa>0 && fb>0 && tot.sA>0) calAdj = (tot.sB/fb)/(tot.sA/fa)-1; }catch(_){}
+  tot.calAdj = calAdj;
   return { P, A, B, nA, nB, tot, cats, down, up, stRows, hrs, same, store, openNote, noDetail: A.noDetail + B.noDetail };
 }
 function mixHourWeek(dA, dB, store){
@@ -17080,6 +17095,7 @@ function mixSupplyEval(R){
     const sa = mixSupplyRange(stores, o.cat, A[0], A[A.length-1]), sb = mixSupplyRange(stores, o.cat, B[0], B[B.length-1]);
     o.pA = sa.days >= Math.min(14, (new Date(A[A.length-1]) - new Date(A[0]))/864e5*0.3) ? sa.plt/sa.days : null; o.pAdays = sa.days;
     o.pB = sb.days >= Math.min(5, B.length) ? sb.plt/sb.days : null; o.pBdays = sb.days;
+    if(FRESH_BY_SALES && o.cat==="신선식품"){ o.pA = o.pB = null; o.noSup = true; }   // build 530: 신선 공급 자료는 더 이상 안 들어옴
     o.perA = o.pA ? o.sA/o.pA : null; o.perB = o.pB ? o.sB/o.pB : null;
     o.stock = mixStoreStockNow(stores, o.cat); o.dis = mixDismantlePerDay(stores, o.cat, B[0], B[B.length-1]);
     o.center = R.store ? mixCenterNow(o.cat) : mixCenterNow(o.cat);
@@ -17088,13 +17104,14 @@ function mixSupplyEval(R){
     o.sc = sc; o.pc = pc; o.kc = kc;
     const cen = o.center ? o.center.v : null, need = o.pB ? o.pB*14 : null;
     if(o.sA<=0 && o.sB>0){ o.tag = "새로 생김"; o.cls = "up"; o.say = `하루 ${Math.round(o.sB/10000).toLocaleString()}만원 새로 팔렸습니다.`; o.d = o.sB; o.sc = null; return o; }
-    const cenTx = cen==null ? "" : cen>0 ? ` 센터 재고 ${Math.round(cen).toLocaleString()} PLT${need && cen>=need ? " — 바로 보낼 수 있습니다" : need ? ` — 2주치(${Math.round(need)} PLT)에 못 미칩니다` : ""}.` : " 센터 재고도 0 PLT — 입찰·매입으로 물량부터 확보해야 합니다.";
-    if(sc<=-0.05 && pc!=null && pc<=-0.1){ o.tag = "공급 부족"; o.cls = "sku"; o.say = `공급이 ${Math.round(-pc*100)}% 줄어 매출도 ${Math.round(-sc*100)}% 줄었습니다.${cenTx}`; }
-    else if(sc<=-0.05 && pc!=null && pc>-0.1){ const heavy = o.cover!=null && o.cover>=30; o.tag = heavy ? "재고 정체" : "판매 부진"; o.cls = "per"; o.say = heavy ? `공급은 됐는데 덜 팔렸습니다 — 매장 재고 ${Math.round(o.stock.v)} PLT(약 ${Math.round(o.cover)}일치). 해체·진열·가격을 먼저 보세요.` : `공급은 ${pc>=0.1 ? "오히려 늘었는데" : "그대로인데"}(${pc>=0?"+":""}${Math.round(pc*100)}%) 매출이 ${Math.round(-sc*100)}% 줄었습니다 — 상품 구성·진열·가격을 점검하세요.`; }
-    else if(sc<=-0.05 && pc==null){ o.tag = kc!=null && kc<=-0.15 ? "품목 수 부족" : "감소"; o.cls = kc!=null && kc<=-0.15 ? "sku" : "small"; o.say = `${o.pA===0 && o.pB===0 ? "이 카테고리는 공급 PLT 기록이 없어" : "앞 기간 공급 자료가 없어"} 품목 수로만 봅니다${kc!=null ? ` — 팔린 품목 ${Math.round(kc*100)}%` : ""}.${cenTx}`; }
-    else if(sc>-0.05 && pc!=null && pc<=-0.1){ o.tag = "효율 좋음"; o.cls = "up"; o.say = `공급이 ${Math.round(-pc*100)}% 줄었는데도 매출은 ${sc>=0?"+":""}${Math.round(sc*100)}% — PLT당 매출이 좋아 더 보내면 더 팔 수 있습니다.${cenTx}`; }
-    else if(sc>=0.05){ o.tag = "늘어남"; o.cls = "up"; o.say = pc!=null ? `공급 ${pc>=0?"+":""}${Math.round(pc*100)}% · 매출 +${Math.round(sc*100)}%.` : `매출 +${Math.round(sc*100)}%.`; }
-    else { o.tag = "유지"; o.cls = "small"; o.say = "큰 변화 없음."; }
+    const cenTx = cen==null ? "" : cen>0 ? ` 센터 재고 ${Math.round(cen).toLocaleString()} PLT${need && cen>=need ? " — 최근 공급 속도로 2주치 이상" : need ? ` — 2주치(${Math.round(need)} PLT)에 못 미칩니다` : ""}.` : " 센터 재고는 0 PLT.";
+    // build 530: 공급과 매출이 같이 움직여도 원인이라고 쓰지 않는다(매장·월별로 재 보니 관계가 약함)
+    const P_ = v=> `${v>=0?"+":""}${Math.round(v*100)}%`, both = pc!=null ? `공급 ${P_(pc)}, 매출 ${P_(sc)}.` : `매출 ${P_(sc)}.`;
+    if(pc==null){ o.tag = sc<=-0.05 ? "매출 감소" : sc>=0.05 ? "매출 증가" : "유지"; o.cls = sc<=-0.05 ? "per" : sc>=0.05 ? "up" : "small"; o.say = `${both} ${o.noSup ? "신선은 공급 자료가 끝나 매출만 봅니다." : "비교할 공급 자료가 없습니다."}`; }
+    else if(sc<=-0.05 && pc<=-0.1){ o.tag = "공급 · 매출 같이 감소"; o.cls = "sku"; o.say = `${both} 물량이 모자랐는지 매장에서 확인하세요.${cenTx}`; }
+    else if(sc<=-0.05){ o.tag = "공급은 됐는데 매출 감소"; o.cls = "per"; o.say = `${both}${o.cover!=null ? ` 매장 재고 약 ${Math.round(o.cover)}일치.` : ""} 진열 · 가격 · 상품을 확인하세요.`; }
+    else if(sc>=0.05){ o.tag = "매출 증가"; o.cls = "up"; o.say = both; }
+    else { o.tag = "유지"; o.cls = "small"; o.say = both; }
     o.d = (o.sB-o.sA);
     return o;
   }).sort((a,b)=> a.d-b.d);
@@ -17106,7 +17123,7 @@ function mixSupplyEvalHtml(R){
   const pc = v=> v==null ? "" : ` <span style="color:${v<0?"var(--down)":"var(--up)"}">${v>=0?"+":""}${Math.round(v*100)}%</span>`;
   const cs = CENTER_STOCK && CENTER_STOCK.date ? `센터 재고 ${CENTER_STOCK.date} (${escHtml(CENTER_STOCK.file||"")})` : "센터 재고 없음 — 업로드용자료 › 이천센터재고현황 폴더(LOT재고현황)를 폴더 통째로 올리면 채워집니다";
   const ls = Array.isArray(STOCK_HISTORY) && STOCK_HISTORY.length ? `매장 재고 ${escHtml(STOCK_HISTORY[STOCK_HISTORY.length-1].label||STOCK_HISTORY[STOCK_HISTORY.length-1].date)}` : "매장 재고 없음";
-  return `<p class="mix-say">매출을 <b>공급 PLT(센터·본사 출고)</b>, <b>매장 재고</b>, <b>센터 재고</b>와 함께 봅니다. 공급은 월 합계를 날짜 비율로 나눈 하루 평균입니다(공급 자료는 ${(shipMonths()||[]).slice().sort()[0]||"-"}부터). · ${ls} · ${cs}</p>
+  return `<p class="mix-say">매출을 <b>공급 PLT(센터·본사 출고)</b>, <b>매장 재고</b>, <b>센터 재고</b>와 함께 봅니다. 같이 줄었다고 공급이 원인이라는 뜻은 아닙니다. 공급은 월 합계를 날짜 비율로 나눈 하루 평균입니다(공급 자료는 ${(shipMonths()||[]).slice().sort()[0]||"-"}부터). · ${ls} · ${cs}</p>
   <div class="tblbox"><table class="g-tbl mix-tbl"><thead><tr><th>카테고리</th><th>하루 매출 전 → 지금</th><th>하루 공급 PLT 전 → 지금</th><th>공급 1PLT당 매출</th><th>매장 재고</th><th>센터 재고</th><th>평가</th></tr></thead><tbody>
   ${rows.map(o=>`<tr><td><b>${escHtml(o.cat)}</b><div class="mix-pc">${escHtml(o.raw.slice(0,4).join(" · "))}</div></td>
     <td class="r">${won(o.sA)} → ${won(o.sB)}${pc(o.sc)}</td>
@@ -17137,20 +17154,20 @@ function mixReport(R){
   if(payChg<=-0.05 && unitChg>-0.05) lines.push(`<b>손님 수(${t.payLabel.split("(")[0]})가 ${Math.round(-payChg*100)}% 줄었습니다.</b> 객단가는 ${Math.abs(unitChg)<0.05?"거의 그대로":ps(Math.round(unitChg*100))}입니다.`);
   else if(unitChg<=-0.05) lines.push(`<b>객단가가 ${Math.round(-unitChg*100)}% 내려갔습니다.</b> 손님 수 변화는 ${ps(Math.round(payChg*100))}입니다.`);
   else lines.push(`손님 수(${ps(Math.round(payChg*100))})와 객단가(${ps(Math.round(unitChg*100))})는 거의 그대로입니다.`);
-  if(sku.length && share(sku)>=35) lines.push(`줄어든 매출의 <b>${share(sku)}%</b>는 <b>팔 물건 가짓수가 줄어든 분류</b>(${sku.slice(0,4).map(c=>E(c.cat)).join(", ")})에서 나왔습니다 — 찾는 손님은 있는데 물건이 없는 상태입니다.`);
-  else if(per.length && share(per)>=35) lines.push(`줄어든 매출의 <b>${share(per)}%</b>는 <b>물건은 있는데 덜 팔린 분류</b>(${per.slice(0,4).map(c=>E(c.cat)).join(", ")})에서 나왔습니다 — 가격·진열·상품 상태를 봐야 합니다.`);
+  if(sku.length && share(sku)>=35) lines.push(`줄어든 매출의 <b>${share(sku)}%</b>는 <b>팔 물건 가짓수가 줄어든 분류</b>(${sku.slice(0,4).map(c=>E(c.cat)).join(", ")})에서 나왔습니다. 물건이 적었는지, 덜 찾았는지는 매장 재고로 확인해야 합니다.`);
+  else if(per.length && share(per)>=35) lines.push(`줄어든 매출의 <b>${share(per)}%</b>는 <b>물건은 있는데 덜 팔린 분류</b>(${per.slice(0,4).map(c=>E(c.cat)).join(", ")})에서 나왔습니다. 가격 · 진열 · 상품 상태를 확인하세요.`);
   if(stop.length) lines.push(`매출이 0원이 된 분류: ${stop.slice(0,4).map(c=>`${E(c.cat)}(${won(c.amtA)}원 → 0)`).join(", ")}.`);
   const gap = (t.aB-t.aA)-(t.sB-t.sA); if(!R.store && Math.abs(gap)>=100000) lines.push(`폐점·신규 매장 영향은 하루 ${man(gap)}원으로 위 숫자에서 뺐습니다.`);
   const concl = `<div class="mix-concl"><div class="mix-concl-hd">결론</div>${lines.map(l=>`<p>${l}</p>`).join("")}</div>`;
   // 1. 카테고리 — 품목 수 줄어든 분류 묶음 문장
   const skuGrp = R.cats.filter(c=> c.d<=-100000 && c.skuA>0 && c.ds<=-0.2 && c.dp>-0.1).slice(0,6);
-  const s1 = skuGrp.length ? `<p class="mix-say">${skuGrp.map(c=>`<b>${E(c.cat)}</b>`).join(", ")}은(는) <b>품목 1개당 매출은 그대로인데 팔린 품목 수가 ${Math.round(-Math.max(...skuGrp.map(c=>c.ds))*100)}~${Math.round(-Math.min(...skuGrp.map(c=>c.ds))*100)}% 줄었습니다.</b> 찾는 손님은 있는데 물건이 없는 상태라 공급 물량이 원인입니다.</p>` : "";
+  const s1 = skuGrp.length ? `<p class="mix-say">${skuGrp.map(c=>`<b>${E(c.cat)}</b>`).join(", ")}: 품목 1개당 매출은 비슷한데 팔린 가짓수가 줄었습니다.</p>` : "";
   // 2. 상품별 원인
   const g = [];
   const daily = R.down.filter(r=> r.daily && !r.bulk && !r.season && (r.stop || r.aB < r.aA*0.3)).slice(0,5);
   if(daily.length){
     const top = daily[0], sub = R.cats.flatMap(c=>c.subs).find(x=>x.cat===top.cat);
-    g.push({ h:"매일 팔리던 상품이 끊겼습니다", w:"가장 중요", items: daily.map(r=>`<b>${E(r.name)}</b>: 앞 기간 ${nA}일 중 ${r.dA}일, ${r.stA}개 매장에서 팔리던 상품입니다. 하루 ${won(r.aA)}원 → ${r.aB>0?won(r.aB)+"원":"<b>0원</b>"}.`)
+    g.push({ h:"매일 팔리던 상품이 끊기거나 크게 줄었습니다", w:"먼저 확인", items: daily.map(r=>`<b>${E(r.name)}</b>: 앞 기간 ${nA}일 중 ${r.dA}일, ${r.stA}개 매장에서 팔리던 상품입니다. 하루 ${won(r.aA)}원 → ${r.aB>0?won(r.aB)+"원":"<b>0원</b>"}.`)
       .concat(sub ? [`이 상품이 속한 <b>${E(sub.cat)}</b> 전체는 하루 ${won(sub.amtA)} → ${won(sub.amtB)}원 (${ps(pct(sub.amtA,sub.amtB))}).`] : []) });
   }
   // 집객 분류의 영수증 (그 분류 상품이 들어간 영수증 수)
@@ -17175,44 +17192,193 @@ function mixReport(R){
   const s2 = g.map(x=>`<div class="mix-grp"><div class="mix-grp-h">${x.h}${x.w?` <span class="mix-f stop">${x.w}</span>`:""}</div><ul>${x.items.map(i=>`<li>${i}</li>`).join("")}</ul></div>`).join("");
   return { concl, s1, s2, lines };
 }
-function mixActions(R){
-  const out = [], man = v=> `${v<0?"−":(v>0?"+":"")}${Math.abs(Math.round(v/10000)).toLocaleString()}만`, lv = v=> `${Math.round(v/10000).toLocaleString()}만`;
-  const t = R.tot, payChg = t.pA>0 ? t.pB/t.pA-1 : 0, unitChg = t.uA>0 ? t.uB/t.uA-1 : 0, totChg = t.sA>0 ? t.sB/t.sA-1 : 0;
-  if(totChg<=-0.03 && payChg<=-0.05 && unitChg>-0.06){
-    const daily = R.down.filter(r=> r.daily && !r.bulk && (r.stop || r.aB < r.aA*0.3) && !r.season).slice(0,4);
-    out.push({ k:"손님 수", t:`매출이 줄어든 건 손님 수(${t.payLabel.split("(")[0]}) ${Math.round(payChg*100)}% 때문입니다 — 객단가는 ${Math.abs(unitChg)<0.06?"거의 그대로":"오히려 올랐습니다"}(${unitChg>=0?"+":""}${Math.round(unitChg*100)}%).`,
-      a: daily.length ? `매일 여러 매장에서 팔리던 상품이 끊겼습니다: ${daily.map(r=>`${escHtml(r.name)}(하루 ${lv(r.aA)}→${lv(r.aB)}원, ${r.stA}개 매장)`).join(", ")} → 다시 들이거나 같은 값의 대체 특가를 <b>매일·전 매장</b>에 운영하세요.` : `매일 오게 만드는 특가·생필품(계란·화장지·세제 등)이 빠지지 않았는지 확인하세요.` });
-  } else if(totChg<=-0.03 && unitChg<=-0.06){
-    out.push({ k:"객단가", t:`객단가가 ${Math.round(unitChg*100)}% 내려갔습니다(손님 수 ${payChg>=0?"+":""}${Math.round(payChg*100)}%).`, a:`고가 상품(가전·가구) 물량과 묶음 판매를 늘리세요.` });
-  }
-  // build 235: 공급·재고 평가에서 나온 할 일(공급 부족 · 재고 정체)
-  try{ mixSupplyEval(R).filter(o=> o.d<0 && (o.tag==="공급 부족" || o.tag==="재고 정체")).slice(0,3).forEach(o=>{
-    out.push({ k:o.tag, t:`<b>${escHtml(o.cat)}</b> 하루 ${man(o.d)}원 — ${o.say}`, a: o.tag==="공급 부족" ? (o.center && o.pB && o.center.v >= o.pB*14 ? `센터 재고(${Math.round(o.center.v)} PLT)에서 ${escHtml(o.cat)}를 먼저 출고하세요.` : `${escHtml(o.cat)} 물량 확보(입찰·매입)를 먼저 하세요${o.center ? ` — 센터 재고 ${Math.round(o.center.v)} PLT로는 부족합니다` : ""}.`) : `매장 재고를 먼저 해체·진열하고, 이 카테고리 출고는 잠시 줄이세요.` }); }); }catch(_){}
-  // 분류: 줄어든 금액이 큰 순서로 4개 — 원인 유형별 문구
-  R.cats.filter(r=> r.d<0 && r.amtA>=50000 && ["sku","per","both"].includes(r.cls)).slice(0,4).forEach(r=>{
-    const sub = r.subs.filter(x=>x.d<0).slice(0,3).map(x=>`${escHtml(x.cat.split(" > ")[1]||"(세부 없음)")} ${man(x.d)}`).join(", ");
-    const subTx = sub ? ` (많이 빠진 곳: ${sub})` : "";
-    const nm = `<b>${escHtml(r.cat)}</b> 하루 ${man(r.d)}원`;
-    if(r.tag==="판매 끊김") out.push({ k:"판매 끊김", t:`${nm} — ${lv(r.amtA)}원 → 0원.`, a:`분류 이름(상품분류 코드)이 바뀐 것인지, 물건이 안 들어온 것인지 확인하세요.` });
-    else if(r.cls==="sku") out.push({ k:"품목 수 부족", t:`${nm} — 팔린 품목 수 ${Math.round(r.skuA)}→${Math.round(r.skuB)}개(${Math.round(r.ds*100)}%), 품목당 매출은 ${Math.round(r.perA/1000)}→${Math.round(r.perB/1000)}천 원으로 유지.`, a:`찾는 손님은 있는데 물건 가짓수가 줄었습니다 → 공급 물량·진열 품목을 늘리세요${subTx}.` });
-    else if(r.cls==="per") out.push({ k:"판매 부진", t:`${nm} — 품목 수는 비슷한데 품목당 매출 ${Math.round(r.perA/1000)}→${Math.round(r.perB/1000)}천 원(${Math.round(r.dp*100)}%).`, a:`가격·진열 위치·유통기한(임박)·재고 상태를 점검하세요${subTx}.` });
-    else out.push({ k:"품목·판매 둘 다", t:`${nm} — 팔린 품목 수 ${Math.round(r.skuA)}→${Math.round(r.skuB)}개(${Math.round(r.ds*100)}%), 품목당 매출 ${Math.round(r.perA/1000)}→${Math.round(r.perB/1000)}천 원(${Math.round(r.dp*100)}%).`, a:`물량(가짓수)부터 늘리고, 남은 상품의 가격·진열·신선도도 함께 점검하세요${subTx}.` });
-  });
-  const stopBig = R.down.filter(r=> r.stop && !r.daily && !r.season && !r.bulk && r.aA>=200000).slice(0,4);
-  if(stopBig.length) out.push({ k:"끊긴 상품", t:`판매가 끊긴 큰 상품: ${stopBig.map(r=>`${escHtml(r.name)}(하루 ${lv(r.aA)}원)`).join(", ")}.`, a:`재입고가 되는지 확인하고, 안 되면 같은 분류의 대체 상품을 넣으세요.` });
-  const sea = R.down.filter(r=> r.season && r.d<=-100000).slice(0,4);
-  if(sea.length){ const m = +R.P.end.slice(5,7); const next = (m>=8 || m<=1) ? "난방·가습 가전, 겨울 과일(귤·딸기), 방한 의류" : "냉방 가전·선풍기, 여름 과일";
-    out.push({ k:"계절", t:`계절이 바뀌어 빠진 상품: ${sea.map(r=>escHtml(r.name.slice(0,22))).join(", ")} (하루 ${lv(-sea.reduce((t,r)=>t+r.d,0))}원 줄어듦).`, a:`다음 계절 상품(${next})을 미리 배정하세요.` }); }
-  const grow = R.cats.filter(r=> r.d>0).sort((x,y)=>y.d-x.d).slice(0,2);
-  if(grow.length) out.push({ k:"늘어난 곳", t:`늘어난 분류: ${grow.map(r=>`${escHtml(r.cat)} ${man(r.d)}`).join(", ")}원.`, a:`잘 팔리는 상품을 아직 적게 받는 매장으로 넓히세요.` });
-  const ws = R.store ? [] : R.stRows.filter(r=> r.same && r.d<0).slice(0,3);
-  if(ws.length) out.push({ k:"매장", t:`많이 빠진 매장: ${ws.map(r=>`${escHtml(r.s)} ${man(r.d)}(${r.down.map(x=>escHtml(x.c)).join("·")})`).join(", ")}.`, a:`이 매장들에 위 분류 물량을 먼저 배정하세요.` });
+/* ================= build 530: 목표 달성 알고리즘 (목표매출 › 카테고리 맨 위) =================
+   ① 믿을 날짜만: 카테고리 매출 합이 매장 매출과 5% 넘게 다른 날은 뺀다.
+   ② 예상: 매장마다 최근 28일 하루 매출을 요일·공휴일 계수로 고르게 만든 뒤 목표 달의 날짜에 다시 곱한다.
+      오차 = 지난 달들을 "그 달 시작 전 28일"만 보고 맞혀 본 결과(계수는 그 달을 빼고 다시 계산).
+   ③ 회복 여지: 매장×카테고리의 전사 몫(같은 매장들 합 대비)을 28일 단위로 재서, 평소(앞 5번의 가운데 값)보다
+      최근 2번 연속 낮은 곳만. 전사 몫으로 보므로 계절·전사 흐름은 빠진다.
+   ④ 과거 확인: 같은 규칙을 과거 여러 시점에 돌려, 다음 28일에 격차의 몇 %가 실제로 돌아왔는지 센다.
+      예상 효과 = 격차 × 그 비율. 최대 효과 = 평소 몫까지 전부 돌아올 때.
+   ⑤ 할 일: 매장 재고 → 센터 재고 → 매입 순서로 확인할 것을 적는다. 원인은 단정하지 않는다. */
+const GA_CATS = ["신선식품","가전","XLC","XLE","XLA","사입","대형가구","새상품"];
+const GA_WIN = 28, GA_NPAST = 5, GA_BAD = 0.05, GA_MIN_GAP = 100000;
+function gaBadDays(){   // 카테고리 매출 합 ≠ 매장 매출(5% 초과) — 업로드가 깨진 날
+  const S = {}, out = new Set(); (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date) S[h.date] = Object.values(h.byStore||{}).reduce((a,v)=>a+(+v||0),0); });
+  (SALES_HISTORY||[]).forEach(h=>{ const b = h && S[h.date]; if(!(b>0)) return; let a = 0;
+    Object.values(h.byStoreCat||{}).forEach(c=> Object.values(c).forEach(v=>{ a += +v.amount||0; })); if(Math.abs(a/b-1) > GA_BAD) out.add(h.date); });
   return out;
 }
+function gaDayW(wf, hf){ return d=> (wf.factors[new Date(d+"T00:00:00").getDay()]||1) * (hf.applied && holidayName(d) ? hf.factor : 1); }
+function gaLive(s, d){ const p = storeProfile(s); return !(p.open && d<p.open) && !(p.close && d>p.close); }
+function gaMed(a){ a = a.slice().sort((x,y)=>x-y); const n = a.length; return !n ? null : n%2 ? a[(n-1)/2] : (a[n/2-1]+a[n/2])/2; }
+function gaSpan(a, b){ const o = []; for(let d=a; d<=b; d=_mixShift(d,1)) o.push(d); return o; }
+function gaMonthEnd(ym){ return `${ym}-${String(goalsDaysInMonth(ym)).padStart(2,"0")}`; }
+function gaNextMonth(ym){ const y = +ym.slice(0,4), m = +ym.slice(5,7); return m===12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,"0")}`; }
+var _gaC = null;
+function gaBase(){
+  const S = {}; (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && h.byStore) S[h.date] = h; });
+  const dates = Object.keys(S).sort(); if(dates.length < 56) return null;
+  let sum = 0; dates.forEach(d=> Object.values(S[d].byStore).forEach(v=>{ sum += +v||0; }));
+  let cs = 0; (SALES_HISTORY||[]).forEach(h=> Object.values((h&&h.byStoreCat)||{}).forEach(c=> Object.values(c).forEach(v=>{ cs += +v.amount||0; })));
+  const key = [dates.length, dates[dates.length-1], Math.round(sum), Math.round(cs), JSON.stringify(SPECIAL_DAYS||{})].join("|");
+  if(_gaC && _gaC.key===key) return _gaC;
+  const bad = gaBadDays(), wf = goalsWeekdayFactors(), hf = goalsHolidayFactor(wf), W = gaDayW(wf, hf);
+  const first = dates[0], last = dates[dates.length-1], cal = gaSpan(first, last), ix = {}; cal.forEach((d,i)=>{ ix[d] = i; });
+  const stores = STORES.filter(s=> dates.some(d=> +S[d].byStore[s] > 0));
+  const CH = {}; (SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && !bad.has(h.date)) CH[h.date] = h.byStoreCat||{}; });
+  // 누적합: 금액 · 요일공휴일 가중치 ("*" = 매장 매출 전체, 그 외 = 카테고리)
+  const cum = {};
+  stores.forEach(s=>{ const o = cum[s] = {}; ["*"].concat(GA_CATS).forEach(c=>{ o[c] = [new Float64Array(cal.length+1), new Float64Array(cal.length+1)]; });
+    cal.forEach((d,i)=>{ const live = gaLive(s, d), w = live ? W(d) : 0, by = {};
+      if(CH[d] && CH[d][s]) Object.keys(CH[d][s]).forEach(k=>{ const g = salesCatGroup(k); by[g] = (by[g]||0) + (+CH[d][s][k].amount||0); });
+      Object.keys(o).forEach(c=>{ const ok = c==="*" ? !!S[d] : !!CH[d], v = !live||!ok ? 0 : c==="*" ? (+S[d].byStore[s]||0) : (by[c]||0);
+        o[c][0][i+1] = o[c][0][i] + v; o[c][1][i+1] = o[c][1][i] + (ok ? w : 0); }); }); });
+  const lvl = (s, c, a, b)=>{ if(b<first || a>last) return null; const i = ix[a<first?first:a], j = ix[b>last?last:b]+1, o = cum[s] && cum[s][c]; if(!o) return null; const w = o[1][j]-o[1][i]; return w>=10 ? (o[0][j]-o[0][i])/w : null; };
+  _gaC = { key, S, dates, bad, wf, hf, W, first, last, stores, lvl };
+  _gaC.back = gaBackForecast(_gaC); _gaC.cal = gaCalibrate(_gaC);
+  return _gaC;
+}
+// 한 달 앞 맞히기: 그 달 시작 전 28일만 보고 그 달 매출을 예상 → 실제와 비교
+function gaBackForecast(B){
+  const out = []; Array.from(new Set(B.dates.map(d=>d.slice(0,7)))).forEach(m=>{
+    const a = m+"-01", z = gaMonthEnd(m); if(z > B.last || _mixShift(a,-GA_WIN) < B.first) return;
+    const days = gaSpan(a, z).filter(d=>B.S[d]); if(days.length < goalsDaysInMonth(m)-2) return;
+    const wf = goalsWeekdayFactors(m), W = gaDayW(wf, goalsHolidayFactor(wf, m)), pre = gaSpan(_mixShift(a,-GA_WIN), _mixShift(a,-1)).filter(d=>B.S[d]);
+    let f = 0, t = 0; B.stores.forEach(s=>{ let v = 0, w = 0; pre.forEach(d=>{ if(gaLive(s,d)){ v += +B.S[d].byStore[s]||0; w += W(d); } }); const lv = w>0 ? v/w : 0;
+      days.forEach(d=>{ if(!gaLive(s,d)) return; f += lv*W(d); t += +B.S[d].byStore[s]||0; }); });
+    if(t>0) out.push({ m, err: f/t-1 }); });
+  const e = out.map(x=>Math.abs(x.err)); return { list: out, mape: e.length ? e.reduce((a,v)=>a+v,0)/e.length : null, max: e.length ? Math.max(...e) : null };
+}
+// 어느 시점(cut)에서 본 매장×카테고리 회복 여지. next=true면 다음 28일 실제 움직임도 잰다(과거 확인용)
+function gaOpps(B, cut, next){
+  const w = i=> [_mixShift(cut, -GA_WIN*(i+1)+1), _mixShift(cut, -GA_WIN*i)], rows = [], oldest = w(GA_NPAST)[0], end = _mixShift(cut, GA_WIN);
+  const st = B.stores.filter(s=> gaLive(s, oldest) && gaLive(s, next ? end : cut) && oldest >= B.first);
+  if(!st.length) return rows;
+  GA_CATS.forEach(c=>{
+    const L = (a,z)=>{ const m = {}; let t = 0; st.forEach(s=>{ const v = B.lvl(s,c,a,z); m[s] = v; t += v||0; }); return { m, t }; };
+    const P = []; for(let i=0;i<=GA_NPAST;i++) P.push(L(...w(i)));
+    const N = next ? L(_mixShift(cut,1), end) : null; if(!(P[0].t>0) || (next && !(N.t>0))) return;
+    st.forEach(s=>{ if(c==="신선식품" && freshStopped(s, cut.slice(0,7))) return;
+      const rel = P.map(p=> p.m[s]!=null && p.t>0 ? p.m[s]/p.t : null); if(rel[0]==null || rel[1]==null) return;
+      const past = rel.slice(1).filter(v=>v!=null); if(past.length<4) return;
+      const ref = gaMed(past), now = rel[0]*P[0].t, gap = (ref-rel[0])*P[0].t;
+      if(!(gap>=GA_MIN_GAP && gap>=now*0.1 && rel[0]<ref && rel[1]<ref)) return;
+      rows.push({ s, c, now, ref: ref*P[0].t, gap, mv: next ? (N.m[s]/N.t-rel[0])*P[0].t : null }); }); });
+  return rows.sort((a,b)=>b.gap-a.gap);
+}
+function gaCalibrate(B){
+  const all = []; let cuts = 0;
+  for(let cut=_mixShift(B.last,-GA_WIN); _mixShift(cut,-GA_WIN*(GA_NPAST+1)+1) >= B.first; cut=_mixShift(cut,-GA_WIN)){ all.push(...gaOpps(B, cut, true)); cuts++; }
+  const g = all.reduce((a,r)=>a+r.gap,0), m = all.reduce((a,r)=>a+r.mv,0), byCat = {};
+  all.forEach(r=>{ const o = byCat[r.c] || (byCat[r.c] = { n:0, up:0 }); o.n++; if(r.mv>0) o.up++; });
+  return { n: all.length, up: all.filter(r=>r.mv>0).length, cuts, rate: all.length>=20 && g>0 ? Math.max(0, Math.min(1, m/g)) : null, byCat };
+}
+function gaTargetMonths(B){ const cur = B.last.slice(0,7); return [cur, gaNextMonth(cur)]; }
+function gaForecast(B, ym, only){
+  const a = ym+"-01", z = gaMonthEnd(ym), rows = [];
+  B.stores.concat(STORES.filter(s=>!B.stores.includes(s))).forEach(s=>{ if(only && s!==only) return; const act = storeActiveDays(s, ym, null); if(!act.days) return;
+    const t0 = storeTargetOf(s, ym), target = t0>0 ? t0*act.days/act.dim : 0;
+    const lv = B.stores.includes(s) ? B.lvl(s,"*",_mixShift(B.last,-GA_WIN+1),B.last) : null; let done = 0, wR = 0, nR = 0, cnt = 0, nC = 0;
+    gaSpan(a, z).forEach(d=>{ if(!gaLive(s,d)) return; if(d<=B.last){ if(B.S[d]) done += +B.S[d].byStore[s]||0; } else { wR += B.W(d); nR++; } });
+    gaSpan(_mixShift(B.last,-GA_WIN+1), B.last).forEach(d=>{ const h = B.S[d]; if(h && h.cnt && h.cnt[s]!=null && gaLive(s,d)){ cnt += +h.cnt[s]||0; nC++; } });
+    if(!(target>0) && lv==null) return;
+    const rest = (lv||0)*wR, exp = done+rest; rows.push({ s, target, done, rest, exp, short: Math.max(0, target-exp), wR, nR, cnt: nC ? cnt/nC : null,
+      need: rest>0 && target>0 ? Math.max(0, target-done)/rest : null }); });
+  const S = k=> rows.reduce((x,r)=>x+r[k],0), tot = { target:S("target"), done:S("done"), rest:S("rest"), exp:S("exp"), cnt:S("cnt") };
+  tot.short = Math.max(0, tot.target-tot.exp); tot.err = B.back.mape==null ? null : B.back.mape*(tot.exp>0 ? tot.rest/tot.exp : 1);
+  tot.need = tot.rest>0 ? Math.max(0, tot.target-tot.done)/tot.rest : null;
+  return { rows: rows.sort((x,y)=>y.short-x.short), tot };
+}
+// 재고로 본 확인 순서 — 원인을 단정하지 않는다
+function gaDo(s, c, last){
+  if(c==="신선식품") return { st:"공급 자료 없음", todo:"결품 · 진열 · 폐기 현장 확인" };
+  const q = mixStoreStockNow([s], c), dis = mixDismantlePerDay([s], c, _mixShift(last,-GA_WIN+1), last), cen = mixCenterNow(c), v = q ? q.v : null;
+  const dd = v!=null && v>0 && dis>0 ? v/dis : null, cv = cen ? Math.round(cen.v) : null, n1 = x=> (Math.round(x*10)/10).toLocaleString();
+  const st = (v==null || (c==="사입" && !(v>0)) ? "매장 재고 자료 없음" : `매장 ${n1(v)} PLT${dd!=null?` · ${Math.round(dd)}일치`:""}`) + (cv!=null ? ` / 센터 ${cv.toLocaleString()}` : "");
+  if(v>0 && (dd==null ? v>=3 : dd>=14)) return { st, todo:"매장 재고 먼저 해체 · 진열" };
+  if(cv>=1) return { st, todo:"센터 재고 배정 검토" };
+  if(v==null || c==="사입" || c==="새상품") return { st, todo:"매장 물량 · 진열 현장 확인" };
+  return { st, todo:"물량 매입 검토" };
+}
+function gaRun(){
+  const B = gaBase(); if(!B) return null;
+  const ui = mixUi(), only = ui.store && STORES.includes(ui.store) ? ui.store : "", ms = gaTargetMonths(B);
+  let ym = ""; try{ ym = localStorage.getItem("kk_ga_ym")||""; }catch(_){}
+  if(!ms.includes(ym)) ym = (goalsDaysInMonth(ms[0]) - +B.last.slice(8)) <= 7 ? ms[1] : ms[0];   // 이번 달이 7일 이하 남으면 다음 달
+  const F = gaForecast(B, ym, only), fr = {}; F.rows.forEach(r=>{ fr[r.s] = r; });
+  const opps = gaOpps(B, B.last, false).filter(o=> fr[o.s] && fr[o.s].wR>0).map(o=> Object.assign(o, { max: o.gap*fr[o.s].wR, exp: B.cal.rate==null ? null : o.gap*fr[o.s].wR*B.cal.rate, bc: B.cal.byCat[o.c]||null }, gaDo(o.s, o.c, B.last), o.now < o.ref*0.5 ? { todo:"일부러 줄인 것인지 먼저 확인" } : {})).sort((a,b)=>b.max-a.max);
+  const sum = k=> opps.reduce((a,o)=>a+(o[k]||0),0);
+  return { B, ym, ms, only, F, opps, max: sum("max"), exp: B.cal.rate==null ? null : sum("exp") };
+}
+const gaWon = v=> v==null ? "-" : Math.abs(v)>=1e8 ? `${(v/1e8).toFixed(1)}억` : `${Math.round(v/1e4).toLocaleString()}만`;
+function gaHtml(){
+  let G = null; try{ G = gaRun(); }catch(e){ console.warn("ga", e); return ""; }
+  if(!G) return "";
+  const { B, F } = G, t = F.tot, mL = m=> `${+m.slice(5)}월`, E = escHtml, pct = v=> `${Math.round(v*100)}%`, left = Math.max(0, t.short-G.max);
+  const seg = `<span class="mix-seg">${G.ms.map(m=>`<button type="button" data-ga-ym="${m}" class="${m===G.ym?"on":""}">${mL(m)} 목표</button>`).join("")}</span>`;
+  const tile = (k, v, n)=> `<div class="bx-t bx-kpi"><span class="bx-k">${k}</span><span class="bx-v">${v}</span><span class="bx-n">${n}</span></div>`;
+  const say = !(t.target>0) ? "이 달 목표가 없습니다." : t.short<=0 ? `지금 속도면 ${mL(G.ym)} 목표를 채웁니다.`
+    : left>0 ? `지금 속도면 ${gaWon(t.short)}원 모자랍니다. 떨어진 곳을 전부 되돌려도 ${gaWon(left)}원이 남습니다.` : `지금 속도면 ${gaWon(t.short)}원 모자랍니다. 아래 할 일로 채울 수 있는 크기입니다.`;
+  const row = (o,i)=> `<tr><td class="r">${i+1}</td><td><b>${E(o.s)}</b></td><td>${E(o.c)}</td><td class="r">${gaWon(o.now)} / ${gaWon(o.ref)}</td><td class="r"><b>${gaWon(o.max)}</b></td><td class="r">${gaWon(o.exp)}</td><td>${E(o.st)}</td><td><b>${E(o.todo)}</b></td><td class="r">${o.bc && o.bc.n>=10 ? `${o.bc.n}번 중 ${o.bc.up}번` : "사례 부족"}</td></tr>`;
+  const oTbl = (L, k)=> `<div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>순서</th><th>매장</th><th>카테고리</th><th>하루 매출 지금 / 평소</th><th>전부 회복하면</th><th>과거 비율이면</th><th>재고</th><th>할 일</th><th>과거에 다시 오른 횟수</th></tr></thead><tbody>${L.map((o,i)=>row(o,i+k)).join("")}</tbody></table></div>`;
+  const fRow = r=> `<tr><td>${E(r.s)}</td><td class="r">${r.target>0?gaWon(r.target):"-"}</td><td class="r">${gaWon(r.exp)}</td><td class="r">${r.target>0?pct(r.exp/r.target):"-"}</td><td class="r"><b>${r.short>0?gaWon(r.short):"없음"}</b></td><td class="r">${r.cnt!=null && r.need!=null ? `${Math.round(r.cnt).toLocaleString()} → ${Math.round(r.cnt*r.need).toLocaleString()}건` : "-"}</td></tr>`;
+  const badL = [...B.bad].sort(), newS = F.rows.filter(r=> !gaLive(r.s, _mixShift(B.last, -GA_WIN*(GA_NPAST+1)+1))).map(r=>r.s);
+  const trust = [`예상 매출: 지난 ${B.back.list.length}개월을 미리 맞혀 봤을 때 평균 ${B.back.mape!=null?(B.back.mape*100).toFixed(1):"-"}%, 가장 크게 ${B.back.max!=null?(B.back.max*100).toFixed(1):"-"}% 틀렸습니다.`,
+    B.cal.rate!=null ? `할 일: 같은 규칙으로 과거 ${B.cal.cuts}번 뽑은 ${B.cal.n}건 중 ${B.cal.up}건이 다음 4주에 올랐고, 줄어든 금액의 ${pct(B.cal.rate)}가 돌아왔습니다. 일부러 챙긴 효과는 아직 잰 적이 없습니다.` : "할 일: 과거 사례가 20건이 안 돼 회복 비율을 내지 않았습니다.",
+    badL.length ? `뺀 날: ${badL.map(mixMd).join(", ")} — 카테고리 매출 합이 매장 매출과 5% 넘게 다릅니다. 이 날 파일을 다시 올려 주세요.` : "카테고리 매출 합이 매장 매출과 맞지 않는 날은 없습니다.",
+    `반영 못 한 것: 작년 같은 달 자료가 없어 계절 차이, 행사, 경쟁점, 가격은 빠져 있습니다.${newS.length?` ${newS.map(E).join(", ")}은 기간이 짧아 할 일에서 뺐습니다.`:""}`];
+  return `<div id="gaBox" data-cz-skip="1"><div class="g-tbl-title">목표까지 얼마 남았고, 어디부터 손댈까${G.only?` — ${E(G.only)}`:""}</div>
+    <div class="mix-bar">${seg}<span class="mix-lb">매출 자료 ${B.last}까지</span></div>
+    <div class="bx-grid"><div class="bx-t bx-hero"><span class="bx-k">${mL(G.ym)} 결론</span><span class="bx-big">${t.target>0?`${gaWon(t.short)}원 부족`:"목표 없음"}</span><div class="bx-hero-say"><p>${say}</p></div></div>
+      ${tile("목표", t.target>0?gaWon(t.target)+"원":"-", "매장 목표 합계")}
+      ${tile("지금 속도면", gaWon(t.exp)+"원", `목표의 ${t.target>0?pct(t.exp/t.target):"-"}${t.err!=null?` · 오차 약 ±${(t.err*100).toFixed(1)}%`:""}`)}
+      ${tile("떨어진 곳이 전부 회복하면", "+"+gaWon(G.max)+"원", G.exp==null ? "과거 사례가 모자라 확률은 모름" : `과거에는 이만큼 못 돌아왔음. 과거 비율이면 +${gaWon(G.exp)}원`)}
+      ${tile("그래도 남는 금액", gaWon(left)+"원", left>0 ? "새 물량 · 새 손님으로 채우거나 목표를 다시 봐야 할 몫" : "없음")}</div>
+    <section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>1</span>먼저 할 일 (금액 큰 순)</h3>
+      <p class="mix-say">평소보다 매출 몫이 8주째 낮은 매장 · 카테고리입니다. 원인은 자료로 확정할 수 없어, 재고를 보고 먼저 확인할 것을 적었습니다. 센터 재고는 여러 매장이 나눠 쓰는 전체 수량입니다.</p>
+      ${G.opps.length ? oTbl(G.opps.slice(0,10),0) + (G.opps.length>10 ? `<details class="g-store-more"><summary>나머지 ${G.opps.length-10}건</summary>${oTbl(G.opps.slice(10),10)}</details>` : "") : '<p class="mix-say">평소보다 뚜렷하게 떨어진 곳이 없습니다.</p>'}
+      <div class="mix-bar" style="margin-top:12px"><button type="button" data-ga-ai="1" style="border:0;border-radius:99px;background:var(--amber);color:var(--amber-ink);font:700 15px/1 inherit;font-family:inherit;padding:11px 18px;cursor:pointer">Claude에게 이 결과 검토받기</button><span class="mix-lb">위 매출 · 재고 숫자를 AI로 보냅니다</span></div><div id="gaAi"></div></section>
+    <section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>2</span>매장별 목표와 부족</h3>
+      <div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>매장</th><th>${mL(G.ym)} 목표</th><th>지금 속도면</th><th>달성률</th><th>부족</th><th>하루 결제 지금 → 필요</th></tr></thead><tbody>${F.rows.map(fRow).join("")}</tbody>
+      <tfoot><tr><td><b>합계</b></td><td class="r"><b>${gaWon(t.target)}</b></td><td class="r"><b>${gaWon(t.exp)}</b></td><td class="r">${t.target>0?pct(t.exp/t.target):"-"}</td><td class="r"><b>${gaWon(t.short)}</b></td><td class="r">${t.need!=null?`${Math.round(t.cnt).toLocaleString()} → ${Math.round(t.cnt*t.need).toLocaleString()}건`:"-"}</td></tr></tfoot></table></div>
+      <div class="mix-note">필요 결제건수 = 객단가가 지금 그대로일 때. 합계 부족은 넘치는 매장과 모자란 매장을 서로 뺀 값입니다.</div></section>
+    <section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>3</span>얼마나 믿을 수 있나</h3>${trust.map(x=>`<p class="mix-say">${x}</p>`).join("")}</section></div>`;
+}
+// AI 검토 — 계산은 사이트가 하고, Claude는 순서와 확인할 점만. 자료에 없는 숫자를 쓰면 표시한다
+function gaFacts(G){
+  const n = v=> v==null ? null : Math.round(v/1e4), t = G.F.tot;
+  return { 단위:"만원", 목표월:G.ym, 매장:G.only||"전체", 목표:n(t.target), 예상:n(t.exp), 부족:n(t.short), 전부회복:n(G.max), 과거비율회복:n(G.exp), 과거사례:G.B.cal.n, 오른사례:G.B.cal.up,
+    할일:G.opps.slice(0,15).map((o,i)=>({ 번호:i+1, 매장:o.s, 카테고리:o.c, 하루지금:n(o.now), 하루평소:n(o.ref), 전부회복하면:n(o.max), 재고:o.st, 할일:o.todo })),
+    매장별:G.F.rows.map(r=>({ 매장:r.s, 목표:n(r.target), 예상:n(r.exp), 부족:n(r.short) })) };
+}
+function gaNewNums(txt, facts){   // 답에만 있고 자료에 없는 숫자(1~31은 순서 · 날짜로 봄)
+  const pick = s=> (String(s).replace(/(\d),(?=\d{3})/g,"$1").match(/\d+(?:\.\d+)?/g)||[]).map(Number), have = new Set(pick(JSON.stringify(facts)));
+  const ok = v=> v<=31 || have.has(v) || [...have].some(h=> h>=1000 && Math.abs(h/1e4-v)<=0.051); return [...new Set(pick(txt).filter(v=>!ok(v)))];
+}
+let _gaAiBusy = false;
+async function gaAskAi(){
+  const box = document.getElementById("gaAi"); if(!box || _gaAiBusy) return;
+  if(!askClReady()){ box.innerHTML = `<p class="mix-say">AI 키가 이 PC에 없습니다. 🤖 물어보기의 🧠 배운 말 › AI 연결에 Claude 키(sk-ant-…)를 넣으면 됩니다.</p>`; return; }
+  const G = gaRun(); if(!G) return; const facts = gaFacts(G), keep = window.__askClTimeout; _gaAiBusy = true; window.__askClTimeout = 90000;
+  box.innerHTML = `<p class="mix-say">${E_(askClName())}가 보는 중입니다. 1분쯤 걸릴 수 있습니다.</p>`;
+  const sys = "너는 오프라인 할인 유통사의 매출 담당 참모다. 아래 자료는 사이트가 계산한 값이다. 자료에 없는 숫자를 만들지 말고, 원인을 단정하지 마라. 쉬운 한국어로 짧게 쓴다. 표와 마크다운 기호는 쓰지 마라. 순서: 1) 이번 주 먼저 할 일 3가지(매장, 카테고리, 할 일, 고른 이유) 2) 실행 전에 현장에서 확인할 것 3) 이 할 일로 채울 수 없는 부족분에 대해 대표가 정해야 할 것.";
+  let html = "";
+  try{ const r = await askClPost({ tier:"deep", system:[{ type:"text", text:sys }], messages:[{ role:"user", content:JSON.stringify(facts) }], max_tokens:4000 });
+    const txt = (r.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("\n").trim(), odd = gaNewNums(txt, facts);
+    html = txt ? `<div class="mix-concl"><div class="mix-concl-hd">${E_(askClName())} 검토 <span style="font-weight:400;font-size:13px">${E_(r.model||"")}</span></div>${txt.split(/\n+/).map(l=>`<p>${E_(l)}</p>`).join("")}${r.stop_reason==="max_tokens"?"<p><b>답이 길어 중간에 끊겼습니다.</b></p>":""}${odd.length?`<p><b>자료에 없는 숫자가 있습니다: ${odd.join(", ")} — 믿지 마세요.</b></p>`:""}</div>` : `<p class="mix-say">답이 비어 있습니다. 다시 눌러 주세요.</p>`;
+  }catch(e){ html = `<p class="mix-say">AI 답을 받지 못했습니다: ${E_(String(e && e.message || e).slice(0,160))}</p>`; }
+  finally{ _gaAiBusy = false; window.__askClTimeout = keep; }
+  const now = document.getElementById("gaAi"); if(now) now.innerHTML = html;
+}
+function E_(s){ return escHtml(s); }
+document.addEventListener("click", e=>{ const b = e.target && e.target.closest ? e.target.closest("[data-ga-ym],[data-ga-ai]") : null; if(!b) return;
+  if(b.dataset.gaAi){ gaAskAi(); return; } try{ localStorage.setItem("kk_ga_ym", b.dataset.gaYm); }catch(_){} mixRerender(); });
+
 // ---- 화면 ----
 function mixPanelHtml(){
   const days = Object.keys(SALES_MIX).sort();
-  const head = `<div class="g-tbl-title">매출 변화 원인 — 상품 구성으로 보기 (일별 · 주별 · 월별)</div>`;
+  const head = gaHtml() + `<div class="g-tbl-title" style="margin-top:34px">매출이 어디서 늘고 줄었나 (일별 · 주별 · 월별)</div>`;   // build 530
   if(!days.length) return head + `<div class="mix-empty">아직 상품 구성 자료가 없습니다. <b>⚡ 매출 요약본</b> 칸에 <b>매출구성_자료.json</b>을 올리거나, 카테고리별 매출(상품별 매출현황) 파일을 올리면 그날부터 자동으로 쌓입니다.</div>`;
   const ui = mixUi(), R = mixAnalyze();
   const seg = (k, opts)=> `<span class="mix-seg">${opts.map(([v,l])=>`<button type="button" data-mix-${k}="${v}" class="${ui[k]===v?"on":""}">${l}</button>`).join("")}</span>`;
@@ -17236,9 +17402,7 @@ function mixPanelHtml(){
   
   const gap = (t.aB-t.aA) - (t.sB-t.sA);
   
-  const per = `<div class="mix-per">비교: <b>${escHtml(R.P.bl)}</b> vs ${escHtml(R.P.al)} · 모두 <b>하루 평균</b> · ${R.store ? `<b>${escHtml(R.store)}</b>만` : "분류·상품은 전 매장 합계"}${R.openNote ? ` · ${escHtml(R.openNote)}` : ""}${R.noDetail ? ` · <span style="color:var(--down)">${R.noDetail}일은 매장별 세부 자료가 없어 대분류만 반영</span>` : ""}</div>`;
-  const acts = mixActions(R);
-  const actHtml = acts.length ? `<div class="mix-act"><div class="mix-act-hd">원인과 해결방안</div><ol>${acts.map(a=>`<li><span class="mix-tag">${escHtml(a.k)}</span> ${a.t}<div class="mix-do">→ ${a.a}</div></li>`).join("")}</ol></div>` : "";
+  const per = `<div class="mix-per">비교: <b>${escHtml(R.P.bl)}</b> vs ${escHtml(R.P.al)} · 모두 <b>하루 평균</b> · ${R.store ? `<b>${escHtml(R.store)}</b>만` : "분류 금액은 기존점끼리, 가짓수 · 세부 분류 · 상품은 전 매장(폐점 포함)"}${R.openNote ? ` · ${escHtml(R.openNote)}` : ""}${R.noDetail ? ` · <span style="color:var(--down)">${R.noDetail}일은 매장별 세부 자료가 없어 대분류만 반영</span>` : ""}</div>`;
   const catRow = (r, sub)=> `<tr class="${sub?"mix-sub":""}"><td>${escHtml(sub ? (r.cat.split(" > ")[1]||"(세부 없음)") : r.cat)}</td><td class="r">${won(r.amtA)}</td><td class="r">${won(r.amtB)}</td><td class="r" style="${col(r.d)}"><b>${man(r.d)}</b></td><td class="r" style="${col(r.pct)}">${pcs(r.pct)}</td><td class="r">${Math.round(r.skuA)}→${Math.round(r.skuB)}</td><td class="r">${Math.round(r.perA/1000)}→${Math.round(r.perB/1000)}천</td><td><span class="mix-j ${r.cls}">${r.tag}</span></td></tr>`;
   // build 257: 표마다 합계 줄(표에 나온 분류 합) + 전체 분류 합계
   const sumFoot = (list, label, cols)=>{ const a = list.reduce((x,r)=>x+(r.amtA||0),0), b = list.reduce((x,r)=>x+(r.amtB||0),0), p = a>0 ? (b/a-1)*100 : null;
@@ -17247,11 +17411,11 @@ function mixPanelHtml(){
   MIX_LAST_R = R;
   const rng = a=> !a || !a.length ? "-" : (a.length===1 ? mixMd(a[0]) : `${mixMd(a[0])}~${mixMd(a[a.length-1])}`) + ` · ${a.length}일`;
   const thS = t=> `<br><span style="font-weight:400;color:var(--muted2);font-size:11.5px;">${t}</span>`;
-  const catTbl = list=> `<div class="tblbox"><table class="g-tbl mix-tbl"><thead><tr><th>분류 (누르면 세부 · 일별)</th><th>전${thS(rng(R.P.A))}</th><th>지금${thS(rng(R.P.B))}</th><th>하루 차이${thS("지금 − 전 · 하루 평균")}</th><th>%${thS("전 대비")}</th><th>팔린 품목 수</th><th>품목당 매출</th><th>원인</th></tr></thead><tbody>${list.map(r=>
+  const catTbl = list=> `<div class="tblbox"><table class="g-tbl mix-tbl"><thead><tr><th>분류 (누르면 세부 · 일별)</th><th>전${thS(rng(R.P.A))}</th><th>지금${thS(rng(R.P.B))}</th><th>하루 차이${thS("지금 − 전 · 하루 평균")}</th><th>%${thS("전 대비")}</th><th>팔린 품목 수</th><th>품목당 매출</th><th>모양</th></tr></thead><tbody>${list.map(r=>
       `<tr class="mix-c1" data-mix-c1="${escHtml(r.cat)}">${catRow(r).replace(/^<tr[^>]*>/,"").replace(/<\/tr>$/,"")}</tr>` + r.subs.filter(x=>Math.abs(x.d)>=5000).slice(0,12).map(x=>catRow(x,true).replace('<tr class="mix-sub">', `<tr class="mix-sub" data-mix-of="${escHtml(r.cat)}" hidden>`)).join("")).join("")}</tbody>
       <tfoot>${sumFoot(list, `이 표 ${list.length}개 분류 합계`, 3)}${list.length < R.cats.length ? sumFoot(R.cats, `전체 ${R.cats.length}개 분류 합계`, 3) : ""}</tfoot></table></div>`;
   const dn = R.cats.filter(r=>r.d<0), upc = R.cats.filter(r=>r.d>0);
-  const catHtml = `<div class="mix-per" style="margin:2px 0 6px;">기준: <b>지금 ${escHtml(rng(R.P.B))}</b> 하루 평균 vs <b>전 ${escHtml(rng(R.P.A))}</b> 하루 평균 (${escHtml(R.P.al.split(" (")[0])})</div><div class="mix-h">분류별 변화 <span>· 원인: <b class="mix-j sku">품목 수 부족</b> = 품목당 매출은 그대로인데 가짓수가 줄어듦(공급·진열) · <b class="mix-j per">품목당 판매 부진</b> = 가짓수는 그대로인데 덜 팔림(가격·진열·임박)</span></div>
+  const catHtml = `<div class="mix-per" style="margin:2px 0 6px;">기준: <b>지금 ${escHtml(rng(R.P.B))}</b> 하루 평균 vs <b>전 ${escHtml(rng(R.P.A))}</b> 하루 평균 (${escHtml(R.P.al.split(" (")[0])})</div><div class="mix-h">분류별 변화 <span>· <b class="mix-j sku">가짓수 줄어듦</b> = 팔린 상품 종류가 줄어듦 · <b class="mix-j per">품목당 덜 팔림</b> = 종류는 비슷한데 하나당 덜 팔림</span></div>
     ${catTbl(dn.slice(0,10).concat(upc.slice(-0).sort((x,y)=>y.d-x.d).slice(0,4)))}
     ${dn.length>10 ? `<details class="g-store-more"><summary>나머지 분류 ${dn.length-10}개</summary>${catTbl(dn.slice(10))}</details>` : ""}`;
   const flag = r=> [r.stop?'<span class="mix-f stop">판매 끊김</span>':"", r.daily?'<span class="mix-f daily">매일 팔리던 상품</span>':"", r.season?'<span class="mix-f sea">계절</span>':"", r.isNew?'<span class="mix-f new">새 상품</span>':"", r.bulk?'<span class="mix-f" title="상품명이 분류 이름인 묶음 코드 — 코드가 바뀌면 끊기거나 새로 생긴 것처럼 보입니다">묶음 코드</span>':""].join("");
@@ -17262,7 +17426,8 @@ function mixPanelHtml(){
   const stHtml = `<details class="g-store-more" open><summary>매장별 변화 (기존점 ${R.same.length}곳 · 하루 평균 · 매장을 누르면 그 매장만 분석)</summary><div class="tblbox"><table class="g-tbl mix-tbl"><thead><tr><th>매장</th><th>전</th><th>지금</th><th>하루 차이</th><th>%</th><th>${escHtml(t.payLabel.split("(")[0])}</th><th>많이 빠진 분류</th><th>늘어난 분류</th></tr></thead><tbody>${R.stRows.map(r=>
       `<tr class="mix-pick" data-mix-pick="${escHtml(r.s)}" title="눌러서 ${escHtml(r.s)}만 보기"${r.same?"":' style="opacity:.6"'}><td>${escHtml(r.s)}${r.same?"":' <span class="mix-f">기간 일부만 영업</span>'}</td><td class="r">${won(r.aA)}</td><td class="r">${won(r.aB)}</td><td class="r" style="${col(r.d)}"><b>${man(r.d)}</b></td><td class="r" style="${col(r.pct)}">${pcs(r.pct)}</td><td class="r">${Math.round(r.pa)}→${Math.round(r.pb)}</td><td>${r.down.map(x=>`${escHtml(x.c)} ${man(x.d)}`).join(", ")}</td><td>${r.up?`${escHtml(r.up.c)} ${man(r.up.d)}`:""}</td></tr>`).join("")}</tbody>
       <tfoot>${(()=>{ const L = R.stRows, n = L.length||1, a = L.reduce((x,r)=>x+(r.aA||0),0), b = L.reduce((x,r)=>x+(r.aB||0),0), pa = L.reduce((x,r)=>x+(r.pa||0),0), pb = L.reduce((x,r)=>x+(r.pb||0),0), p = a>0 ? (b/a-1)*100 : null;
-        return `<tr><td><b>합계</b> (${L.length}곳)</td><td class="r"><b>${won(a)}</b></td><td class="r"><b>${won(b)}</b></td><td class="r" style="${col(b-a)}"><b>${man(b-a)}</b></td><td class="r" style="${p==null?"":col(p)}">${p==null?"-":pcs(p)}</td><td class="r">${Math.round(pa)}→${Math.round(pb)}</td><td></td><td></td></tr>
+        const sm = R.store ? "" : `<tr><td><b>기존점 합계</b> (${R.same.length}곳)</td><td class="r"><b>${won(t.sA)}</b></td><td class="r"><b>${won(t.sB)}</b></td><td class="r" style="${col(t.sB-t.sA)}"><b>${man(t.sB-t.sA)}</b></td><td class="r">${pcs(pc(t.sA,t.sB))}</td><td class="r">${Math.round(t.pA)}→${Math.round(t.pB)}</td><td></td><td></td></tr>`;
+        return sm + `<tr><td><b>합계</b> (${L.length}곳, 폐점 · 신규 포함)</td><td class="r"><b>${won(a)}</b></td><td class="r"><b>${won(b)}</b></td><td class="r" style="${col(b-a)}"><b>${man(b-a)}</b></td><td class="r" style="${p==null?"":col(p)}">${p==null?"-":pcs(p)}</td><td class="r">${Math.round(pa)}→${Math.round(pb)}</td><td></td><td></td></tr>
         <tr><td>매장 평균</td><td class="r">${won(a/n)}</td><td class="r">${won(b/n)}</td><td class="r" style="${col(b-a)}">${man((b-a)/n)}</td><td></td><td class="r">${Math.round(pa/n)}→${Math.round(pb/n)}</td><td></td><td></td></tr>`; })()}</tfoot></table></div></details>`;
   let hwHtml = "";
   if(R.hrs){
@@ -17277,25 +17442,15 @@ function mixPanelHtml(){
   const dPill = (a,b)=>{ const p = pc(a,b); if(p==null) return ""; const c = p<0 ? "down" : p>0 ? "up" : "flat"; return `<span class="bx-pill ${c}">${p<0?"▼":p>0?"▲":"–"} ${Math.abs(p).toFixed(p!==0&&Math.abs(p)<1?1:0)}%</span>`; };
   const tileKpi = (label, a, b, f, note)=> `<div class="bx-t bx-kpi"><span class="bx-k">${label}</span><span class="bx-v">${f(b)}</span><span class="bx-s">전 ${f(a)} ${dPill(a,b)}</span>${note?`<span class="bx-n">${note}</span>`:""}</div>`;
   const hero = `<div class="bx-t bx-hero"><span class="bx-k">${R.store ? `${escHtml(R.store)} 하루 매출` : `하루 매출 · 기존점 ${R.same.length}곳`}</span>
-      <span class="bx-big">${won(t.sB)}원</span><span class="bx-s">전 ${won(t.sA)}원 ${dPill(t.sA,t.sB)} <b>${man(t.sB-t.sA)}원</b></span>
+      <span class="bx-big">${won(t.sB)}원</span><span class="bx-s">전 ${won(t.sA)}원 ${dPill(t.sA,t.sB)} <b>${man(t.sB-t.sA)}원</b></span>${t.calAdj!=null ? `<span class="bx-s">요일 · 공휴일 차이를 빼면 <b>${t.calAdj>=0?"+":""}${(t.calAdj*100).toFixed(1)}%</b></span>` : ""}
       <div class="bx-hero-say">${(RP.lines||[]).slice(1).filter(l=>!/폐점·신규 매장 영향/.test(l)).map(l=>`<p>${l}</p>`).join("")}</div>
       <span class="bx-n">${escHtml(R.P.bl)} vs ${escHtml(R.P.al)} · 하루 평균${!R.store && Math.abs(gap)>=100000 ? ` · 폐점·신규 영향 ${man(gap)}원 제외` : ""}</span></div>`;
-  const todoT = (a, i)=> !a ? "" : `<div class="bx-t ${i===0?"bx-todo1":"bx-todo"}"><span class="bx-chip">할 일 ${i+1} · ${escHtml(a.k)}</span><div class="bx-todo-t">${a.t}</div><div class="bx-todo-a">→ ${a.a}</div></div>`;
-  
-  
-  
-  
-  
-  
   const kTile = t.kA>0 && t.kB>0 ? tileKpi("하루 팔린 품목 수", t.kA, t.kB, v=>Math.round(v).toLocaleString()+"개", R.store ? "이 매장 · 바코드 기준" : "전 매장 · 바코드 기준") : `<div class="bx-t bx-kpi"><span class="bx-k">하루 팔린 품목 수</span><span class="bx-v">-</span><span class="bx-n">매장별 세부 자료(v2)를 올리면 보입니다</span></div>`;
-  const basisT = `<div class="bx-t bx-kpi"><span class="bx-k">비교 기간</span>${mixBasisLines(ui, R.P).slice(3,6).map(x=>`<span class="bx-n" style="font-size:14.5px">${x}</span>`).join("")}</div>`;
   const bento = `<div class="bx-grid">
       ${hero}
       ${tileKpi(t.payLabel.split("(")[0], t.pA, t.pB, v=>Math.round(v).toLocaleString()+"건", t.payLabel.includes("(") ? t.payLabel.slice(t.payLabel.indexOf("(")+1, -1) : "")}
       ${tileKpi("객단가", t.uA, t.uB, v=>Math.round(v).toLocaleString()+"원", "실매출액 ÷ 건수")}
-      ${todoT(acts[0],0) || '<div class="bx-t bx-todo1"><span class="bx-chip">할 일</span><div class="bx-todo-t">따로 할 일이 없습니다.</div></div>'}
-      ${todoT(acts[1],1)}${todoT(acts[2],2)}
-      ${kTile}${basisT}
+      ${kTile}
     </div>`;   // build 361: 중복 정리 — 분류별 하루 변화 · 늘어난/줄어든 상품 · 매장 칩은 아래 1 · 2 · 3 표와 같은 자료라 뺌
   const tile = (n, title, body)=> `<section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>${n}</span>${title}</h3>${body}</section>`;
   return head + bar + per + bento
@@ -17303,9 +17458,8 @@ function mixPanelHtml(){
     /* build 361: '결론 한눈에'는 위 하루 매출 칸 문장과 같아 뺌 */
     + tile(1, "카테고리별 변화 (하루 평균)", RP.s1 + catHtml)
     + (()=>{ try{ const h = mixSupplyEvalHtml(R); return h ? tile("1-2", "공급 · 매장 재고 · 센터 재고로 본 평가", h) : ""; }catch(e){ console.warn("mix eval", e); return ""; } })()
-    + tile(2, "상품별 원인", (RP.s2 || '<p class="mix-say">눈에 띄는 상품 변화가 없습니다.</p>') + prodHtml)
+    + tile(2, "상품별 변화", (RP.s2 || '<p class="mix-say">눈에 띄는 상품 변화가 없습니다.</p>') + prodHtml)
     + (R.store ? "" : tile(3, "매장별", stHtml))
-    + tile(R.store ? 3 : 4, "해결방안 전체", actHtml || '<p class="mix-say">따로 할 일이 없습니다.</p>')
     + (hwHtml ? tile("+", "시간대 · 요일", hwHtml) : "") +
     `<div class="mix-note">상품 구성 자료: ${days[0]} ~ ${days[days.length-1]} (${days.length}일)${_mixCloudErr?` · <span style="color:var(--red)">서버 저장 실패(${escHtml(_mixCloudErr)}) — 이 PC에서만 보입니다</span>`:""}</div>`;
 }
@@ -17558,7 +17712,7 @@ function renderGoals(){
   { const m11 = document.getElementById("goals11Meta"); if(m11) m11.textContent = "매장을 안 고르면 전 매장 진단 · 고르면 그 매장의 솔루션 · 카테고리 · 월별 추이 · 재고"; }
   wireGoals11();
   if(metas["01"]) metas["01"].textContent = base;
-  if(metas["04"]) metas["04"].textContent = `매출 변화 원인은 고른 기준일·단위 기준 · 아래 전사 카테고리/매장 구조는 집계 기간 ${ctx.scopeLabel} · PLT당 매출 = 카테고리 매출 ÷ 출고 PLT`;
+  if(metas["04"]) metas["04"].textContent = `아래 전사 카테고리/매장 구조는 집계 기간 ${ctx.scopeLabel} · PLT당 매출 = 카테고리 매출 ÷ 출고 PLT`;
   if(metas["06"]) metas["06"].textContent = `${base} · 달성률 그룹 · 공급×매출 교차 · 월별 달성률 추이 (매장 한 곳 상세는 05 매장 분석)`;
   if(metas["07"]) metas["07"].textContent = `${ctx.months[0]} ~ ${ctx.curMonth} · 결측 월은 0%가 아니라 '결측'으로 표기`;
   if(metas["08"]) metas["08"].textContent = `${base} · 매출·출고·재고 3소스 교차 · 판정과 문구는 매 업로드마다 자동 재생성`;
