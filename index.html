@@ -2040,7 +2040,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 528 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 529 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -13069,10 +13069,10 @@ async function askCldPost(body){
   }
   throw last || new Error("Claude 연결 실패");
 }
-// build 528: AI(Claude)가 푼 질문 → 규칙이 몰랐던 말 1개의 뜻(지표 · 나눠 보기 · 순서 · 상위 N · 전월 대비)을 배운 말로 자동 저장 → 다음부터 AI 없이 바로
+// build 528: AI(Claude · build 529부터 Gemini도)가 푼 질문 → 규칙이 몰랐던 말 1개의 뜻(지표 · 나눠 보기 · 순서 · 상위 N · 전월 대비)을 배운 말로 자동 저장 → 다음부터 AI 없이 바로
 const ASK_CL_LEARN_KEYS = ["metric","by","order","top","cmpPrev"];
 function askClAutoLearn(t, s){
-  if(askClProv()!=="claude" || !s) return null;
+  if(!askClProv() || !s) return null;   // build 529: Gemini(무료)도 자동 배움 — 화·금 예약 작업이 점검
   const P = askParseSlots(t, null); const lo = (P.leftovers||[]).filter(w=> w && w.length>=2 && !/^\d/.test(w));
   if(lo.length!==1 || ASK_LEARN[lo[0]] || ASK_STOP.has(lo[0])) return null;
   const R = P.slots||{}, diff = {};
@@ -13187,7 +13187,7 @@ async function askClaude(text, opts){
   return r;
 }
 function askClPanelHtml(){   // build 447: Gemini 키 하나만(중계 서버 · 팀 코드 · Claude 키 삭제)
-  return `<div class="ask-teach"><span class="ask-rl">🤖 AI 연결</span>${askClProv()?`<b>켜짐(${askClName()} · 이 PC)</b>${askClProv()==="claude"?`<span class="ask-sub">보통 Sonnet 5.6 · 분석 Opus 5.6 · 푼 말 자동으로 배움</span>`:""}`:`<span class="ask-sub">꺼짐</span>`}
+  return `<div class="ask-teach"><span class="ask-rl">🤖 AI 연결</span>${askClProv()?`<b>켜짐(${askClName()} · 이 PC)</b><span class="ask-sub">${askClProv()==="claude"?"보통 Sonnet 5.6 · 분석 Opus 5.6 · ":""}푼 말 자동으로 배움</span>`:`<span class="ask-sub">꺼짐</span>`}
     <span class="ask-rl">AI 키</span><input id="askClKeyIn" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" class="ask-secret" style="width:200px" placeholder="Claude 키(sk-ant-…) 또는 Gemini 키(AIza…)"><button type="button" class="ask-opt" data-ask-cl-key="1">키 저장</button>${askClKey()?`<b class="ask-sub">저장됨 (…${escHtml(askClKey().slice(-4))})</b><button type="button" class="ask-opt" data-ask-cl-keydel="1">키 지우기</button>`:""}<span class="ask-sub">이 브라우저에만 저장 · 서버 · 다른 PC로 안 감</span>
     <label class="ask-sub"><input type="checkbox" id="askClAuto" ${askClAuto()?"checked":""}> 못 알아들은 말 · 분석 질문은 자동으로 AI</label>
     ${ASK_CL.calls?`<span class="ask-sub">이번 창에서 ${ASK_CL.calls}번 호출</span>`:""}</div>`;
