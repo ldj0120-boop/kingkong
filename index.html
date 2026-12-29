@@ -1516,6 +1516,28 @@
   .mix-j{display:inline-block;border-radius:4px;padding:1px 7px;font-size:13px;font-weight:700;white-space:nowrap;}
   .mix-j.sku{background:var(--down-dim);color:var(--down);} .mix-j.per{background:var(--down-dim);color:var(--down);} .mix-j.both{background:var(--down);color:#FFFFFF;}
   .mix-j.up{background:var(--up-dim);color:var(--up);} .mix-j.small{background:var(--panel2);color:var(--muted);}
+  /* build 531: 목표 화면 — 그림 위주 */
+  .ga-hd{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:6px 0 14px;} .ga-hd h2{margin:0;font-size:28px;font-weight:900;letter-spacing:-.03em;color:#111318;}
+  .ga-main{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px;} .ga-main .bx-t{justify-content:center;gap:12px;}
+  .ga-top{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;} .ga-big{font-size:64px;font-weight:900;letter-spacing:-.05em;line-height:1;} .ga-sub{font-size:22px;font-weight:600;} .ga-sub b{font-weight:900;}
+  .ga-bar{display:flex;gap:2px;height:30px;} .ga-sg{border-radius:4px;transition:width .15s;min-width:2px;}
+  .ga-sg.a,.ga-k i.a{background:#3B3FD8;} .ga-sg.b,.ga-k i.b{background:#8E92F2;} .ga-sg.c,.ga-k i.c{background:repeating-linear-gradient(135deg,#C3C7D1 0 5px,#E6E9EE 5px 10px);}
+  .ga-keys{display:flex;flex-wrap:wrap;gap:6px 18px;} .ga-k{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:#3F4354;} .ga-k b{color:#111318;} .ga-k i{width:12px;height:12px;border-radius:3px;}
+  .ga-sl{display:grid;grid-template-columns:74px minmax(0,1fr) 128px;align-items:center;gap:10px;font-size:15px;font-weight:700;padding:7px 0;} .ga-sl input{width:100%;accent-color:#3B3FD8;height:24px;cursor:pointer;} .ga-sl>span{font-size:15px !important;white-space:nowrap;} .ga-sl b{text-align:right;white-space:nowrap;font-size:15px !important;}
+  .ga-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;} .ga-btn{border:0;border-radius:99px;background:#3B3FD8;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;padding:11px 18px;cursor:pointer;} .ga-btn.g{background:#E6E9EE;color:#111318;}
+  .ga-sec{margin-bottom:14px;} .ga-sec h3{margin:0 0 12px;font-size:20px;font-weight:900;letter-spacing:-.02em;} .ga-sec h3 span{font-size:14px;font-weight:600;color:#5A5E70;margin-left:8px;letter-spacing:0;}
+  .ga-cds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;} .ga-cd{background:#F0F2F5;border-radius:20px;padding:16px 18px;min-width:0;}
+  .ga-cd-h{display:flex;align-items:center;gap:8px;font-size:17px;} .ga-cd-h i{font-style:normal;font-size:13px;font-weight:800;background:#15161A;color:#FFFFFF;border-radius:99px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;} .ga-cd-h b{font-weight:900;} .ga-cd-h span{color:#3F4354;font-weight:600;}
+  .ga-cd-m{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:12px 0;} .ga-cd-m>div{text-align:right;} .ga-cd-m em{display:block;font-style:normal;font-size:24px;font-weight:900;letter-spacing:-.03em;line-height:1.1;} .ga-cd-m small{font-size:13.5px;color:#5A5E70;} .ga-sp{height:44px;width:auto;flex:none;}
+  .ga-cd-d{font-size:15px;font-weight:700;border-top:1px solid #D5DAE2;padding-top:10px;}
+  .ga-sts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 28px;grid-auto-flow:row;} .ga-st{display:grid;grid-template-columns:104px minmax(0,1fr) 48px 74px;align-items:center;gap:10px;border:0;background:none;font-family:inherit;font-size:15px;color:#111318;text-align:left;padding:7px 6px;border-radius:10px;cursor:pointer;} .ga-st:hover,.ga-dv button:hover{background:#E6E9EE;}
+  .ga-st .st-close,.ga-st>span:first-child>span{display:none;} .ga-st>span:first-child{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .ga-tr{height:12px;background:#E0E4EA;border-radius:4px;overflow:hidden;} .ga-tr i{display:block;height:100%;background:#3B3FD8;border-radius:0 4px 4px 0;} .ga-st b,.ga-st em{text-align:right;font-style:normal;white-space:nowrap;} .ga-st em{color:#3F4354;}
+  .ga-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;} .ga-chip{background:#FAFBFC;border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700;color:#111318;} .ga-chip.w{background:#FFE9C7;}
+  .ga-dv{display:flex;flex-direction:column;} .ga-dv button{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr) 78px;align-items:center;border:0;background:none;font-family:inherit;font-size:15px;color:#111318;text-align:left;padding:6px;border-radius:10px;cursor:pointer;} .ga-dv button>span:first-child{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .ga-dv b{text-align:right;}
+  .ga-dv .l,.ga-dv .r{height:16px;display:flex;} .ga-dv .l{justify-content:flex-end;border-right:1px solid #8A90A0;} .ga-dv i{display:block;height:100%;} .ga-dv .l i{background:#1F5AE6;border-radius:4px 0 0 4px;} .ga-dv .r i{background:#C8232F;border-radius:0 4px 4px 0;}
+  .ga-kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 14px;} .ga-kp .bx-t{padding:18px 22px;}
+  @media(max-width:1100px){ .ga-main{grid-template-columns:minmax(0,1fr);} .ga-cds{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media(max-width:640px){ .ga-cds,.ga-sts,.ga-kp{grid-template-columns:minmax(0,1fr);} .ga-big{font-size:48px;} .ga-sl{grid-template-columns:50px minmax(0,1fr) 104px;font-size:14px;} .ga-sl b{font-size:14px !important;} .ga-st{grid-template-columns:86px minmax(0,1fr) 44px 66px;font-size:14px;} .ga-dv button{grid-template-columns:92px minmax(0,1fr) minmax(0,1fr) 66px;font-size:14px;} }
   /* ===== build 236: 02 카테고리 분석 — 벤토(시안 4) · 늘어남 빨강 / 줄어듦 파랑 ===== */
   #gsub-04{
     --ink:#EDEFF3; --panel:#FAFBFC; --panel2:#F0F2F5; --raise:#E6E9EE; --line:#D5DAE2; --line-soft:#E3E7ED;
@@ -2040,7 +2062,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 530 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 531 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -17264,7 +17286,7 @@ function gaOpps(B, cut, next){
       const past = rel.slice(1).filter(v=>v!=null); if(past.length<4) return;
       const ref = gaMed(past), now = rel[0]*P[0].t, gap = (ref-rel[0])*P[0].t;
       if(!(gap>=GA_MIN_GAP && gap>=now*0.1 && rel[0]<ref && rel[1]<ref)) return;
-      rows.push({ s, c, now, ref: ref*P[0].t, gap, mv: next ? (N.m[s]/N.t-rel[0])*P[0].t : null }); }); });
+      rows.push({ s, c, now, ref: ref*P[0].t, gap, mv: next ? (N.m[s]/N.t-rel[0])*P[0].t : null, tr: next ? null : rel.map(v=> v==null ? null : v*P[0].t).reverse() }); }); });
   return rows.sort((a,b)=>b.gap-a.gap);
 }
 function gaCalibrate(B){
@@ -17312,38 +17334,64 @@ function gaRun(){
   return { B, ym, ms, only, F, opps, max: sum("max"), exp: B.cal.rate==null ? null : sum("exp") };
 }
 const gaWon = v=> v==null ? "-" : Math.abs(v)>=1e8 ? `${(v/1e8).toFixed(1)}억` : `${Math.round(v/1e4).toLocaleString()}만`;
+// build 531: 글 대신 그림 — 목표 막대 · 계산기 · 할 일 카드 · 매장 막대. 숫자표와 근거는 접어 둠
+let GA_SIM = { c:0, u:0, r:0 }, _gaG = null;
+function gaSimCalc(G, S){ const t = G.F.tot, exp = t.done + t.rest*(1+S.c/100)*(1+S.u/100) + G.max*S.r/100; return { exp, left: t.target-exp, pct: t.target>0 ? exp/t.target : null, cnt: t.cnt*(1+S.c/100) }; }
+function gaSimNeed(G, S){ const t = G.F.tot, b = t.rest*(1+S.u/100); return b>0 && t.target>0 ? Math.max(0, Math.ceil(((t.target-t.done-G.max*S.r/100)/b-1)*1000)/10) : null; }   // 목표를 맞추는 손님 증가율(%)
+function gaBarHtml(G, S){
+  const t = G.F.tot, x = gaSimCalc(G, S), full = Math.max(t.target, x.exp, 1), w = v=> `${Math.max(0, v/full*100).toFixed(2)}%`, add = Math.max(0, x.exp-t.exp), left = Math.max(0, x.left);
+  const seg = (cls, v, lb)=> v>0 ? `<div class="ga-sg ${cls}" style="width:${w(v)}" title="${lb} ${gaWon(v)}원"></div>` : "";
+  const key = (cls, lb, v)=> `<span class="ga-k"><i class="${cls}"></i>${lb} <b>${gaWon(v)}</b></span>`;
+  return `<div class="ga-top"><span class="ga-big">${x.pct==null ? "-" : Math.floor(x.pct*100+1e-6)+"%"}</span><span class="ga-sub">${t.target>0 ? (x.left>5e5 ? `<b>${gaWon(x.left)}원</b> 부족` : "<b>목표 달성</b>") : "목표 없음"}</span></div>
+    <div class="ga-bar" role="img" aria-label="목표 ${gaWon(t.target)}원 중 ${gaWon(x.exp)}원">${seg("a", Math.min(t.exp, x.exp), "지금 속도")}${seg("b", add, "더한 몫")}${seg("c", left, "부족")}</div>
+    <div class="ga-keys">${key("a","지금 속도",t.exp)}${add>0?key("b","더한 몫",add):""}${left>0?key("c","부족",left):""}<span class="ga-k">목표 <b>${gaWon(t.target)}</b></span></div>`;
+}
+function gaSimHtml(G, S){
+  const mx = Math.max(60, Math.ceil((gaSimNeed(G,{c:0,u:0,r:0})||0)/10)*10), n = gaSimNeed(G, S), x = gaSimCalc(G, S);
+  const sl = (k, lb, v, lo, hi, tx)=> `<label class="ga-sl"><span>${lb}</span><input type="range" data-ga-sim="${k}" min="${lo}" max="${hi}" step="1" value="${v}"><b>${tx}</b></label>`, sg = v=> `${v>0?"+":""}${v}%`;
+  return `${sl("c","손님",S.c,-20,mx,`${sg(S.c)} · ${Math.round(x.cnt).toLocaleString()}건`)}${sl("u","객단가",S.u,-20,40,sg(S.u))}${sl("r","회복",S.r,0,100,`${S.r}%`)}
+    <div class="ga-btns">${n!=null?`<button type="button" class="ga-btn" data-ga-fit="1">목표 맞추기 · 손님 +${n}%</button>`:""}<button type="button" class="ga-btn g" data-ga-reset="1">처음으로</button></div>`;
+}
+function gaSpark(a){   // 28일씩 6번 — 마지막이 지금
+  const v = a.map(x=>x||0), m = Math.max(...v, 1), n = v.length; return `<svg class="ga-sp" viewBox="0 0 ${n*14-4} 34" role="img" aria-label="최근 24주 흐름">${v.map((x,i)=>{ const h = Math.max(2, x/m*34); return `<rect x="${i*14}" y="${(34-h).toFixed(1)}" width="10" height="${h.toFixed(1)}" rx="2" fill="${i===n-1?"#3B3FD8":"#C3C7D1"}"><title>${i===n-1?"최근 4주":`${(n-1-i)*4}주 전`} 하루 ${gaWon(x)}원</title></rect>`; }).join("")}</svg>`;
+}
 function gaHtml(){
   let G = null; try{ G = gaRun(); }catch(e){ console.warn("ga", e); return ""; }
-  if(!G) return "";
-  const { B, F } = G, t = F.tot, mL = m=> `${+m.slice(5)}월`, E = escHtml, pct = v=> `${Math.round(v*100)}%`, left = Math.max(0, t.short-G.max);
-  const seg = `<span class="mix-seg">${G.ms.map(m=>`<button type="button" data-ga-ym="${m}" class="${m===G.ym?"on":""}">${mL(m)} 목표</button>`).join("")}</span>`;
-  const tile = (k, v, n)=> `<div class="bx-t bx-kpi"><span class="bx-k">${k}</span><span class="bx-v">${v}</span><span class="bx-n">${n}</span></div>`;
-  const say = !(t.target>0) ? "이 달 목표가 없습니다." : t.short<=0 ? `지금 속도면 ${mL(G.ym)} 목표를 채웁니다.`
-    : left>0 ? `지금 속도면 ${gaWon(t.short)}원 모자랍니다. 떨어진 곳을 전부 되돌려도 ${gaWon(left)}원이 남습니다.` : `지금 속도면 ${gaWon(t.short)}원 모자랍니다. 아래 할 일로 채울 수 있는 크기입니다.`;
-  const row = (o,i)=> `<tr><td class="r">${i+1}</td><td><b>${E(o.s)}</b></td><td>${E(o.c)}</td><td class="r">${gaWon(o.now)} / ${gaWon(o.ref)}</td><td class="r"><b>${gaWon(o.max)}</b></td><td class="r">${gaWon(o.exp)}</td><td>${E(o.st)}</td><td><b>${E(o.todo)}</b></td><td class="r">${o.bc && o.bc.n>=10 ? `${o.bc.n}번 중 ${o.bc.up}번` : "사례 부족"}</td></tr>`;
-  const oTbl = (L, k)=> `<div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>순서</th><th>매장</th><th>카테고리</th><th>하루 매출 지금 / 평소</th><th>전부 회복하면</th><th>과거 비율이면</th><th>재고</th><th>할 일</th><th>과거에 다시 오른 횟수</th></tr></thead><tbody>${L.map((o,i)=>row(o,i+k)).join("")}</tbody></table></div>`;
-  const fRow = r=> `<tr><td>${E(r.s)}</td><td class="r">${r.target>0?gaWon(r.target):"-"}</td><td class="r">${gaWon(r.exp)}</td><td class="r">${r.target>0?pct(r.exp/r.target):"-"}</td><td class="r"><b>${r.short>0?gaWon(r.short):"없음"}</b></td><td class="r">${r.cnt!=null && r.need!=null ? `${Math.round(r.cnt).toLocaleString()} → ${Math.round(r.cnt*r.need).toLocaleString()}건` : "-"}</td></tr>`;
-  const badL = [...B.bad].sort(), newS = F.rows.filter(r=> !gaLive(r.s, _mixShift(B.last, -GA_WIN*(GA_NPAST+1)+1))).map(r=>r.s);
-  const trust = [`예상 매출: 지난 ${B.back.list.length}개월을 미리 맞혀 봤을 때 평균 ${B.back.mape!=null?(B.back.mape*100).toFixed(1):"-"}%, 가장 크게 ${B.back.max!=null?(B.back.max*100).toFixed(1):"-"}% 틀렸습니다.`,
-    B.cal.rate!=null ? `할 일: 같은 규칙으로 과거 ${B.cal.cuts}번 뽑은 ${B.cal.n}건 중 ${B.cal.up}건이 다음 4주에 올랐고, 줄어든 금액의 ${pct(B.cal.rate)}가 돌아왔습니다. 일부러 챙긴 효과는 아직 잰 적이 없습니다.` : "할 일: 과거 사례가 20건이 안 돼 회복 비율을 내지 않았습니다.",
-    badL.length ? `뺀 날: ${badL.map(mixMd).join(", ")} — 카테고리 매출 합이 매장 매출과 5% 넘게 다릅니다. 이 날 파일을 다시 올려 주세요.` : "카테고리 매출 합이 매장 매출과 맞지 않는 날은 없습니다.",
-    `반영 못 한 것: 작년 같은 달 자료가 없어 계절 차이, 행사, 경쟁점, 가격은 빠져 있습니다.${newS.length?` ${newS.map(E).join(", ")}은 기간이 짧아 할 일에서 뺐습니다.`:""}`];
-  return `<div id="gaBox" data-cz-skip="1"><div class="g-tbl-title">목표까지 얼마 남았고, 어디부터 손댈까${G.only?` — ${E(G.only)}`:""}</div>
-    <div class="mix-bar">${seg}<span class="mix-lb">매출 자료 ${B.last}까지</span></div>
-    <div class="bx-grid"><div class="bx-t bx-hero"><span class="bx-k">${mL(G.ym)} 결론</span><span class="bx-big">${t.target>0?`${gaWon(t.short)}원 부족`:"목표 없음"}</span><div class="bx-hero-say"><p>${say}</p></div></div>
-      ${tile("목표", t.target>0?gaWon(t.target)+"원":"-", "매장 목표 합계")}
-      ${tile("지금 속도면", gaWon(t.exp)+"원", `목표의 ${t.target>0?pct(t.exp/t.target):"-"}${t.err!=null?` · 오차 약 ±${(t.err*100).toFixed(1)}%`:""}`)}
-      ${tile("떨어진 곳이 전부 회복하면", "+"+gaWon(G.max)+"원", G.exp==null ? "과거 사례가 모자라 확률은 모름" : `과거에는 이만큼 못 돌아왔음. 과거 비율이면 +${gaWon(G.exp)}원`)}
-      ${tile("그래도 남는 금액", gaWon(left)+"원", left>0 ? "새 물량 · 새 손님으로 채우거나 목표를 다시 봐야 할 몫" : "없음")}</div>
-    <section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>1</span>먼저 할 일 (금액 큰 순)</h3>
-      <p class="mix-say">평소보다 매출 몫이 8주째 낮은 매장 · 카테고리입니다. 원인은 자료로 확정할 수 없어, 재고를 보고 먼저 확인할 것을 적었습니다. 센터 재고는 여러 매장이 나눠 쓰는 전체 수량입니다.</p>
-      ${G.opps.length ? oTbl(G.opps.slice(0,10),0) + (G.opps.length>10 ? `<details class="g-store-more"><summary>나머지 ${G.opps.length-10}건</summary>${oTbl(G.opps.slice(10),10)}</details>` : "") : '<p class="mix-say">평소보다 뚜렷하게 떨어진 곳이 없습니다.</p>'}
-      <div class="mix-bar" style="margin-top:12px"><button type="button" data-ga-ai="1" style="border:0;border-radius:99px;background:var(--amber);color:var(--amber-ink);font:700 15px/1 inherit;font-family:inherit;padding:11px 18px;cursor:pointer">Claude에게 이 결과 검토받기</button><span class="mix-lb">위 매출 · 재고 숫자를 AI로 보냅니다</span></div><div id="gaAi"></div></section>
-    <section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>2</span>매장별 목표와 부족</h3>
-      <div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>매장</th><th>${mL(G.ym)} 목표</th><th>지금 속도면</th><th>달성률</th><th>부족</th><th>하루 결제 지금 → 필요</th></tr></thead><tbody>${F.rows.map(fRow).join("")}</tbody>
-      <tfoot><tr><td><b>합계</b></td><td class="r"><b>${gaWon(t.target)}</b></td><td class="r"><b>${gaWon(t.exp)}</b></td><td class="r">${t.target>0?pct(t.exp/t.target):"-"}</td><td class="r"><b>${gaWon(t.short)}</b></td><td class="r">${t.need!=null?`${Math.round(t.cnt).toLocaleString()} → ${Math.round(t.cnt*t.need).toLocaleString()}건`:"-"}</td></tr></tfoot></table></div>
-      <div class="mix-note">필요 결제건수 = 객단가가 지금 그대로일 때. 합계 부족은 넘치는 매장과 모자란 매장을 서로 뺀 값입니다.</div></section>
-    <section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>3</span>얼마나 믿을 수 있나</h3>${trust.map(x=>`<p class="mix-say">${x}</p>`).join("")}</section></div>`;
+  if(!G) return ""; _gaG = G;
+  const { B, F } = G, t = F.tot, mL = m=> `${+m.slice(5)}월`, E = escHtml, pct = v=> `${Math.round(v*100)}%`;
+  const seg = `<span class="mix-seg">${G.ms.map(m=>`<button type="button" data-ga-ym="${m}" class="${m===G.ym?"on":""}">${mL(m)}</button>`).join("")}</span>`;
+  const card = (o,i)=> `<div class="ga-cd" data-tip="${E(`${o.s} ${o.c}\n하루 ${gaWon(o.now)} (평소 ${gaWon(o.ref)})\n${o.st}`)}"><div class="ga-cd-h"><i>${i+1}</i><b>${E(o.s)}</b><span>${E(o.c)}</span></div><div class="ga-cd-m">${gaSpark(o.tr)}<div><em>+${gaWon(o.max)}</em><small>평소의 ${pct(o.now/o.ref)}</small></div></div><div class="ga-cd-d">${E(o.todo)}</div></div>`;
+  const cards = (L,k)=> `<div class="ga-cds">${L.map((o,i)=>card(o,i+k)).join("")}</div>`;
+  const sb = r=>{ const p = r.target>0 ? r.exp/r.target : null; return `<button type="button" class="ga-st" data-mix-pick="${E(r.s)}" title="${E(r.s)} 목표 ${gaWon(r.target)} · 지금 속도 ${gaWon(r.exp)}"><span>${E(r.s)}</span><span class="ga-tr"><i style="width:${p==null?0:Math.min(100,p*100).toFixed(1)}%"></i></span><b>${p==null?"-":pct(p)}</b><em>${r.short>0?"−"+gaWon(r.short):p==null?"":"달성"}</em></button>`; };
+  const row = (o,i)=> `<tr><td class="r">${i+1}</td><td>${E(o.s)}</td><td>${E(o.c)}</td><td class="r">${gaWon(o.now)} / ${gaWon(o.ref)}</td><td class="r">${gaWon(o.max)}</td><td class="r">${gaWon(o.exp)}</td><td>${E(o.st)}</td><td>${E(o.todo)}</td><td class="r">${o.bc && o.bc.n>=10 ? `${o.bc.n}번 중 ${o.bc.up}번` : "사례 부족"}</td></tr>`;
+  const fRow = r=> `<tr><td>${E(r.s)}</td><td class="r">${r.target>0?gaWon(r.target):"-"}</td><td class="r">${gaWon(r.exp)}</td><td class="r">${r.short>0?gaWon(r.short):"-"}</td><td class="r">${r.cnt!=null && r.need!=null ? `${Math.round(r.cnt).toLocaleString()} → ${Math.round(r.cnt*r.need).toLocaleString()}건` : "-"}</td></tr>`;
+  const badL = [...B.bad].sort(), newS = F.rows.filter(r=> !gaLive(r.s, _mixShift(B.last, -GA_WIN*(GA_NPAST+1)+1))).map(r=>r.s), weak = B.cal.rate==null || B.cal.rate<0.3;
+  const trust = [`예상은 지난 ${B.back.list.length}개월을 맞혀 봤을 때 평균 ${B.back.mape!=null?(B.back.mape*100).toFixed(1):"-"}%, 최대 ${B.back.max!=null?(B.back.max*100).toFixed(1):"-"}% 틀렸습니다.`,
+    B.cal.rate!=null ? `할 일은 과거 ${B.cal.n}건 중 ${B.cal.up}건이 다음 4주에 올랐고, 떨어진 금액의 ${pct(B.cal.rate)}만 돌아왔습니다. 일부러 챙긴 효과는 잰 적이 없습니다.` : "할 일은 과거 사례가 모자라 회복 비율을 못 냈습니다.",
+    `원인은 자료로 확정할 수 없습니다. 센터 재고는 여러 매장이 나눠 쓰는 전체 수량입니다.`,
+    badL.length ? `뺀 날: ${badL.map(mixMd).join(", ")} (카테고리 매출이 매장 매출과 5% 넘게 다름)` : "", `계절, 행사, 경쟁점, 가격은 반영하지 못했습니다.${newS.length?` ${newS.map(E).join(", ")}은 기간이 짧아 할 일에서 뺐습니다.`:""}`].filter(Boolean);
+  return `<div id="gaBox" data-cz-skip="1"><div class="ga-hd"><h2>${mL(G.ym)} 목표${G.only?` · ${E(G.only)}`:""}</h2>${seg}${G.only?`<button type="button" class="ga-btn g" data-mix-pick="">전체 매장</button>`:""}<span class="mix-lb">${B.last.slice(5).replace("-","/")}까지 자료</span></div>
+    <div class="ga-main"><section class="bx-t" id="gaBar">${gaBarHtml(G, GA_SIM)}</section><section class="bx-t"><span class="bx-k">얼마나 늘리면 될까</span><div id="gaSim">${gaSimHtml(G, GA_SIM)}</div></section></div>
+    <section class="bx-t ga-sec"><h3>먼저 할 일 <span>막대 = 24주 흐름(전사 증감은 뺌) · 금액 = 전부 회복할 때 한 달</span></h3>${G.opps.length ? cards(G.opps.slice(0,6),0) + (G.opps.length>6 ? `<details class="g-store-more"><summary>나머지 할 일 ${G.opps.length-6}건</summary>${cards(G.opps.slice(6),6)}</details>` : "") : '<p class="mix-say">뚜렷하게 떨어진 곳 없음</p>'}
+      <div class="ga-btns"><button type="button" class="ga-btn" data-ga-ai="1">Claude에게 검토받기</button><span class="mix-lb">매출·재고 숫자를 AI로 보냄</span></div><div id="gaAi"></div></section>
+    <section class="bx-t ga-sec"><h3>매장별 달성 예상 <span>누르면 그 매장만</span></h3><div class="ga-sts">${F.rows.map(sb).join("")}</div></section>
+    <div class="ga-chips"><span class="ga-chip">예상 오차 ±${B.back.mape!=null?(B.back.mape*100).toFixed(0):"-"}%</span><span class="ga-chip${weak?" w":""}">${weak?"⚠ ":""}할 일 회복 ${B.cal.rate!=null?`과거 ${pct(B.cal.rate)}`:"사례 부족"}</span>${badL.length?`<span class="ga-chip w">⚠ 깨진 날 ${badL.length}일 뺌</span>`:""}</div>
+    <details class="g-store-more"><summary>숫자표와 근거</summary>${trust.map(x=>`<p class="mix-say">${x}</p>`).join("")}
+      <div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>순서</th><th>매장</th><th>카테고리</th><th>하루 지금 / 평소</th><th>전부 회복</th><th>과거 비율</th><th>재고</th><th>할 일</th><th>과거에 다시 오름</th></tr></thead><tbody>${G.opps.map(row).join("")}</tbody></table></div>
+      <div class="tblbox" style="margin-top:14px"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>매장</th><th>목표</th><th>지금 속도</th><th>부족</th><th>하루 결제 지금 → 필요</th></tr></thead><tbody>${F.rows.map(fRow).join("")}</tbody></table></div></details></div>`;
+}
+document.addEventListener("input", e=>{ const s = e.target; if(!s || !s.matches || !s.matches("[data-ga-sim]") || !_gaG) return; GA_SIM[s.dataset.gaSim] = +s.value; gaSimDraw(s.dataset.gaSim); });
+function gaSimDraw(keep){   // 끄는 중인 막대는 다시 만들지 않는다(손에서 놓치지 않게)
+  const b = document.getElementById("gaBar"), w = document.getElementById("gaSim"); if(!b || !w || !_gaG) return; b.innerHTML = gaBarHtml(_gaG, GA_SIM);
+  const tmp = document.createElement("div"); tmp.innerHTML = gaSimHtml(_gaG, GA_SIM); if(!keep){ w.innerHTML = tmp.innerHTML; return; }
+  w.querySelectorAll(".ga-sl b").forEach((x,i)=>{ x.textContent = tmp.querySelectorAll(".ga-sl b")[i].textContent; }); const o = w.querySelector("[data-ga-fit]"), n = tmp.querySelector("[data-ga-fit]"); if(o && n) o.textContent = n.textContent;
+}
+document.addEventListener("click", e=>{ const b = e.target && e.target.closest ? e.target.closest("[data-ga-fit],[data-ga-reset]") : null; if(!b || !_gaG) return;
+  if(b.dataset.gaReset) GA_SIM = { c:0, u:0, r:0 }; else GA_SIM.c = Math.ceil(gaSimNeed(_gaG, GA_SIM)||0); gaSimDraw(); });
+// 아래쪽 '어디서 늘고 줄었나' — 가운데 0 기준 좌우 막대
+function gaDivHtml(R){
+  const L = R.cats.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,10).sort((a,b)=>b.d-a.d), m = Math.max(...L.map(c=>Math.abs(c.d)), 1);
+  return `<div class="ga-dv">${L.map(c=>{ const w = (Math.abs(c.d)/m*100).toFixed(1), up = c.d>=0; return `<button type="button" data-mix-jump="${escHtml(c.cat)}" title="${escHtml(c.cat)} 하루 ${gaWon(c.amtA)} → ${gaWon(c.amtB)}"><span>${escHtml(c.cat)}</span><span class="l">${up?"":`<i style="width:${w}%"></i>`}</span><span class="r">${up?`<i style="width:${w}%"></i>`:""}</span><b>${up?"+":"−"}${gaWon(Math.abs(c.d))}</b></button>`; }).join("")}</div>`;
 }
 // AI 검토 — 계산은 사이트가 하고, Claude는 순서와 확인할 점만. 자료에 없는 숫자를 쓰면 표시한다
 function gaFacts(G){
@@ -17378,7 +17426,7 @@ document.addEventListener("click", e=>{ const b = e.target && e.target.closest ?
 // ---- 화면 ----
 function mixPanelHtml(){
   const days = Object.keys(SALES_MIX).sort();
-  const head = gaHtml() + `<div class="g-tbl-title" style="margin-top:34px">매출이 어디서 늘고 줄었나 (일별 · 주별 · 월별)</div>`;   // build 530
+  const head = gaHtml() + `<div class="g-tbl-title" style="margin-top:34px">어디서 늘고 줄었나</div>`;   // build 530
   if(!days.length) return head + `<div class="mix-empty">아직 상품 구성 자료가 없습니다. <b>⚡ 매출 요약본</b> 칸에 <b>매출구성_자료.json</b>을 올리거나, 카테고리별 매출(상품별 매출현황) 파일을 올리면 그날부터 자동으로 쌓입니다.</div>`;
   const ui = mixUi(), R = mixAnalyze();
   const seg = (k, opts)=> `<span class="mix-seg">${opts.map(([v,l])=>`<button type="button" data-mix-${k}="${v}" class="${ui[k]===v?"on":""}">${l}</button>`).join("")}</span>`;
@@ -17446,22 +17494,19 @@ function mixPanelHtml(){
       <div class="bx-hero-say">${(RP.lines||[]).slice(1).filter(l=>!/폐점·신규 매장 영향/.test(l)).map(l=>`<p>${l}</p>`).join("")}</div>
       <span class="bx-n">${escHtml(R.P.bl)} vs ${escHtml(R.P.al)} · 하루 평균${!R.store && Math.abs(gap)>=100000 ? ` · 폐점·신규 영향 ${man(gap)}원 제외` : ""}</span></div>`;
   const kTile = t.kA>0 && t.kB>0 ? tileKpi("하루 팔린 품목 수", t.kA, t.kB, v=>Math.round(v).toLocaleString()+"개", R.store ? "이 매장 · 바코드 기준" : "전 매장 · 바코드 기준") : `<div class="bx-t bx-kpi"><span class="bx-k">하루 팔린 품목 수</span><span class="bx-v">-</span><span class="bx-n">매장별 세부 자료(v2)를 올리면 보입니다</span></div>`;
-  const bento = `<div class="bx-grid">
-      ${hero}
-      ${tileKpi(t.payLabel.split("(")[0], t.pA, t.pB, v=>Math.round(v).toLocaleString()+"건", t.payLabel.includes("(") ? t.payLabel.slice(t.payLabel.indexOf("(")+1, -1) : "")}
-      ${tileKpi("객단가", t.uA, t.uB, v=>Math.round(v).toLocaleString()+"원", "실매출액 ÷ 건수")}
-      ${kTile}
-    </div>`;   // build 361: 중복 정리 — 분류별 하루 변화 · 늘어난/줄어든 상품 · 매장 칩은 아래 1 · 2 · 3 표와 같은 자료라 뺌
   const tile = (n, title, body)=> `<section class="bx-t bx-sec"><h3 class="mix-sec-h"><span>${n}</span>${title}</h3>${body}</section>`;
-  return head + bar + per + bento
-    + `<h2 class="bx-sub">자세한 분석</h2>`
+  const kp = `<div class="ga-kp" data-cz-skip="1">${tileKpi(`하루 매출${R.store?"":` · 기존점 ${R.same.length}곳`}`, t.sA, t.sB, v=>won(v)+"원", t.calAdj!=null?`요일·공휴일 빼면 ${t.calAdj>=0?"+":""}${(t.calAdj*100).toFixed(1)}%`:"")}${tileKpi("하루 결제", t.pA, t.pB, v=>Math.round(v).toLocaleString()+"건")}${tileKpi("객단가", t.uA, t.uB, v=>Math.round(v).toLocaleString()+"원")}</div>`;
+  return head + bar + `<div class="mix-per" data-cz-skip="1">${escHtml(rng(R.P.B))} vs ${escHtml(rng(R.P.A))} · 하루 평균${R.openNote ? ` · ${escHtml(R.openNote)}` : ""}</div>` + kp
+    + `<section class="bx-t ga-sec" data-cz-skip="1"><h3>카테고리별 하루 매출 증감 <span>파랑 감소 · 빨강 증가 · 누르면 상세</span></h3>${gaDivHtml(R)}</section>`
+    + `<details class="g-store-more"><summary>상세 분석 (카테고리 · 재고 · 상품 · 매장 · 시간대)</summary>` + per
+    + `<div class="bx-grid">${hero}${kTile}</div>`
     /* build 361: '결론 한눈에'는 위 하루 매출 칸 문장과 같아 뺌 */
     + tile(1, "카테고리별 변화 (하루 평균)", RP.s1 + catHtml)
     + (()=>{ try{ const h = mixSupplyEvalHtml(R); return h ? tile("1-2", "공급 · 매장 재고 · 센터 재고로 본 평가", h) : ""; }catch(e){ console.warn("mix eval", e); return ""; } })()
     + tile(2, "상품별 변화", (RP.s2 || '<p class="mix-say">눈에 띄는 상품 변화가 없습니다.</p>') + prodHtml)
     + (R.store ? "" : tile(3, "매장별", stHtml))
     + (hwHtml ? tile("+", "시간대 · 요일", hwHtml) : "") +
-    `<div class="mix-note">상품 구성 자료: ${days[0]} ~ ${days[days.length-1]} (${days.length}일)${_mixCloudErr?` · <span style="color:var(--red)">서버 저장 실패(${escHtml(_mixCloudErr)}) — 이 PC에서만 보입니다</span>`:""}</div>`;
+    `<div class="mix-note">상품 구성 자료: ${days[0]} ~ ${days[days.length-1]} (${days.length}일)${_mixCloudErr?` · <span style="color:var(--red)">서버 저장 실패(${escHtml(_mixCloudErr)}) — 이 PC에서만 보입니다</span>`:""}</div></details>`;
 }
 let _mixWired = false;
 function wireMixPanel(){
