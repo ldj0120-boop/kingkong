@@ -1516,6 +1516,21 @@
   .mix-j{display:inline-block;border-radius:4px;padding:1px 7px;font-size:13px;font-weight:700;white-space:nowrap;}
   .mix-j.sku{background:var(--down-dim);color:var(--down);} .mix-j.per{background:var(--down-dim);color:var(--down);} .mix-j.both{background:var(--down);color:#FFFFFF;}
   .mix-j.up{background:var(--up-dim);color:var(--up);} .mix-j.small{background:var(--panel2);color:var(--muted);}
+  /* build 533: 쉬운 화면 */
+  .ez-fold>*:not(.ez), .ez-fold4 #catTrendWrap, .ez-fold4 #goals04Wrap, .ez-fold4 #periodCard{display:none !important;}
+  .ez{--panel:#FAFBFC;--raise:#E6E9EE;color:#111318;margin-bottom:14px;} .ez p{margin:0;font-size:15px;} .ez .ga-main .bx-t{justify-content:flex-start;}
+  .ez .ga-hd select{background:#FAFBFC;color:#111318;border:0;border-radius:99px;padding:10px 16px;font:700 16px/1.2 inherit;font-family:inherit;}
+  .ez-k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:10px;} .ez-k4 .bx-t{padding:18px 20px;border-radius:24px;} .ez .bx-v{font-size:27px;white-space:nowrap;}
+  .ez .ez-note{font-size:13.5px;color:#5A5E70;margin:0 4px 14px;} .ez-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;} .ez-two>:only-child{grid-column:1/-1;}
+  .ga-sts.one{grid-template-columns:minmax(0,1fr);} .ga-tr{position:relative;} .ga-tr i.low{background:#D9480F;} .ga-tr u{position:absolute;top:0;bottom:0;width:2px;background:#111318;z-index:1;text-decoration:none;}
+  .ez .ga-st{grid-template-columns:112px minmax(0,1fr) 62px 84px;} .ez div.ga-st{cursor:default;} .ez div.ga-st:hover{background:none;} .ez .ga-st .bx-pill{font-size:13px;padding:2px 8px;} .ga-cd.w{background:#FFE9C7;}
+  .ez-cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:auto 0;text-align:center;} .ez-cnt div{background:#F0F2F5;border-radius:20px;padding:18px 6px;} .ez-cnt .w{background:#FFE9C7;} .ez-cnt b{display:block;font-size:38px;font-weight:900;line-height:1.1;} .ez-cnt span{font-size:14px;font-weight:600;color:#3F4354;}
+  .ez-cols{position:relative;display:flex;align-items:flex-end;gap:6px;height:170px;} .ez-cols>div{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-radius:8px;} .ez-cols>div[role=button]{cursor:pointer;} .ez-cols>div[role=button]:hover{background:#E6E9EE;}
+  .ez-cols b{position:relative;z-index:2;background:#FAFBFC;border-radius:4px;padding:0 2px;height:22px;line-height:22px;font-size:14px;font-weight:800;} .ez-cols i{display:block;width:100%;max-width:34px;background:#C3C7D1;border-radius:4px 4px 0 0;} .ez-cols i.on{background:#3B3FD8;} .ez-cols span{height:22px;line-height:22px;font-size:13px;color:#3F4354;white-space:nowrap;} .ez-cols span.red{color:#A3141E;font-weight:700;}
+  .ez-cols u{position:absolute;left:0;right:0;border-top:2px dashed #5A5E70;text-decoration:none;pointer-events:none;z-index:1;} .ez-cols s{position:absolute;right:0;top:-20px;font-size:12.5px;text-decoration:none;color:#3F4354;background:#FAFBFC;padding:0 4px;border-radius:4px;}
+  .ez-more{display:flex;justify-content:center;margin:6px 0 4px;}
+  @media(max-width:1100px){ .ez-k4{grid-template-columns:repeat(2,minmax(0,1fr));} .ez-two{grid-template-columns:minmax(0,1fr);} }
+  @media(max-width:640px){ .ez .ga-st{grid-template-columns:86px minmax(0,1fr) 56px 70px;} .ez .bx-v{font-size:22px;} .ez-k4 .bx-t{padding:14px 16px;} .ez-cols{gap:2px;} .ez-cols b{font-size:12px;} .ez-cols span{font-size:11px;} }
   /* build 531: 목표 화면 — 그림 위주 */
   .ga-hd{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:6px 0 14px;} .ga-hd h2{margin:0;font-size:28px;font-weight:900;letter-spacing:-.03em;color:#111318;}
   .ga-main{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px;} .ga-main .bx-t{justify-content:center;gap:12px;}
@@ -2062,7 +2077,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 532 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 533 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -17396,12 +17411,12 @@ function gaHtml(){
   return `<div id="gaBox" data-cz-skip="1"><div class="ga-hd"><h2>${mL(G.ym)} 목표${G.only?` · ${E(G.only)}`:""}</h2>${seg}${G.only?`<button type="button" class="ga-btn g" data-mix-pick="">전체 매장</button>`:""}<span class="mix-lb">${B.last.slice(5).replace("-","/")}까지 자료</span></div>
     <div class="ga-main"><section class="bx-t" id="gaBar">${gaBarHtml(G, GA_SIM)}</section><section class="bx-t"><span class="bx-k">얼마나 늘리면 될까</span><div id="gaSim">${gaSimHtml(G, GA_SIM)}</div></section></div>
     <section class="bx-t ga-sec"><h3>먼저 할 일 <span>막대 = 24주 흐름(전사 증감은 뺌) · 금액 = 전부 회복할 때 한 달</span></h3>${G.opps.length ? cards(G.opps.slice(0,6),0) + (G.opps.length>6 ? `<details class="g-store-more"><summary>나머지 할 일 ${G.opps.length-6}건</summary>${cards(G.opps.slice(6),6)}</details>` : "") : '<p class="mix-say">뚜렷하게 떨어진 곳 없음</p>'}
-      <div class="ga-btns"><button type="button" class="ga-btn" data-ga-ai="1">Claude에게 검토받기</button><span class="mix-lb">매출·재고 숫자를 AI로 보냄</span></div><div id="gaAi"></div></section>
+      <div class="ga-btns"><button type="button" class="ga-btn" data-ga-copy="1">무료 Claude용 복사</button>${askClReady()?`<button type="button" class="ga-btn g" data-ga-ai="1">${E(askClName())}로 바로 검토</button>`:""}<span class="mix-lb">매출·재고 숫자가 들어감</span></div><div id="gaAi"></div></section>
     <section class="bx-t ga-sec"><h3>매장별 달성 예상 <span>누르면 그 매장만</span></h3><div class="ga-sts">${F.rows.map(sb).join("")}</div></section>
     <div class="ga-chips"><span class="ga-chip">예상 오차 ±${B.back.mape!=null?(B.back.mape*100).toFixed(0):"-"}%</span><span class="ga-chip${weak?" w":""}">${weak?"⚠ ":""}할 일 회복 ${B.cal.rate!=null?`과거 ${pct(B.cal.rate)}`:"사례 부족"}</span>${badL.length?`<span class="ga-chip w">⚠ 깨진 날 ${badL.length}일 뺌</span>`:""}</div>
     <details class="g-store-more"><summary>숫자표와 근거</summary>${trust.map(x=>`<p class="mix-say">${x}</p>`).join("")}
-      <div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>순서</th><th>매장</th><th>카테고리</th><th>하루 지금 / 평소</th><th>전부 회복</th><th>과거 비율</th><th>재고</th><th>할 일</th><th>과거에 다시 오름</th></tr></thead><tbody>${G.opps.map(row).join("")}</tbody></table></div>
-      <div class="tblbox" style="margin-top:14px"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>매장</th><th>목표</th><th>지금 속도</th><th>부족</th><th>하루 결제 지금 → 필요</th></tr></thead><tbody>${F.rows.map(fRow).join("")}</tbody></table></div></details></div>`;
+      <div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>순서</th><th>매장</th><th>카테고리</th><th>하루 지금 / 평소</th><th>전부 회복</th><th>과거 비율</th><th>재고</th><th>할 일</th><th>과거에 다시 오름</th></tr></thead><tbody>${G.opps.map(row).join("")}</tbody><tfoot><tr><td></td><td><b>합계</b></td><td>${G.opps.length}건</td><td></td><td class="r"><b>${gaWon(G.max)}</b></td><td class="r"><b>${gaWon(G.exp)}</b></td><td></td><td></td><td></td></tr></tfoot></table></div>
+      <div class="tblbox" style="margin-top:14px"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>매장</th><th>목표</th><th>지금 속도</th><th>부족</th><th>하루 결제 지금 → 필요</th></tr></thead><tbody>${F.rows.map(fRow).join("")}</tbody><tfoot><tr><td><b>합계</b></td><td class="r"><b>${gaWon(t.target)}</b></td><td class="r"><b>${gaWon(t.exp)}</b></td><td class="r"><b>${gaWon(t.short)}</b></td><td class="r">${t.need!=null?`${Math.round(t.cnt).toLocaleString()} → ${Math.round(t.cnt*t.need).toLocaleString()}건`:"-"}</td></tr></tfoot></table></div></details></div>`;
 }
 document.addEventListener("input", e=>{ const s = e.target; if(!s || !s.matches || !s.matches("[data-ga-sim]") || !_gaG) return; GA_SIM[s.dataset.gaSim] = +s.value; gaSimDraw(s.dataset.gaSim); });
 function gaSimDraw(keep){   // 끄는 중인 막대는 다시 만들지 않는다(손에서 놓치지 않게)
@@ -17427,13 +17442,18 @@ function gaNewNums(txt, facts){   // 답에만 있고 자료에 없는 숫자(1~
   const pick = s=> (String(s).replace(/(\d),(?=\d{3})/g,"$1").match(/\d+(?:\.\d+)?/g)||[]).map(Number), have = new Set(pick(JSON.stringify(facts)));
   const ok = v=> v<=31 || have.has(v) || [...have].some(h=> h>=1000 && Math.abs(h/1e4-v)<=0.051); return [...new Set(pick(txt).filter(v=>!ok(v)))];
 }
+const GA_AI_SYS = "너는 오프라인 할인 유통사의 매출 담당 참모다. 아래 자료는 사이트가 계산한 값이다. 자료에 없는 숫자를 만들지 말고, 원인을 단정하지 마라. 쉬운 한국어로 짧게 쓴다. 표와 마크다운 기호는 쓰지 마라. 순서: 1) 이번 주 먼저 할 일 3가지(매장, 카테고리, 할 일, 고른 이유) 2) 실행 전에 현장에서 확인할 것 3) 이 할 일로 채울 수 없는 부족분에 대해 대표가 정해야 할 것.";
+async function gaCopyAi(){   // build 533: 유료 키 없이 — 무료 Claude에 붙여넣을 글
+  const box = document.getElementById("gaAi"), G = gaRun(); if(!box || !G) return; const t = GA_AI_SYS + "\n\n자료:\n" + JSON.stringify(gaFacts(G), null, 1); let ok = false;
+  try{ await navigator.clipboard.writeText(t); ok = true; }catch(_){}
+  box.innerHTML = ok ? `<p class="mix-say">복사했습니다. <a href="https://claude.ai/new" target="_blank" rel="noopener">무료 Claude 열기</a> → 붙여넣기(Ctrl+V)</p>` : `<p class="mix-say">아래 글을 복사해 Claude에 붙여넣으세요.</p><textarea readonly style="width:100%;height:160px">${escHtml(t)}</textarea>`;
+}
 let _gaAiBusy = false;
 async function gaAskAi(){
   const box = document.getElementById("gaAi"); if(!box || _gaAiBusy) return;
-  if(!askClReady()){ box.innerHTML = `<p class="mix-say">AI 키가 이 PC에 없습니다. 🤖 물어보기의 🧠 배운 말 › AI 연결에 Claude 키(sk-ant-…)를 넣으면 됩니다.</p>`; return; }
   const G = gaRun(); if(!G) return; const facts = gaFacts(G), keep = window.__askClTimeout; _gaAiBusy = true; window.__askClTimeout = 90000;
   box.innerHTML = `<p class="mix-say">${E_(askClName())}가 보는 중입니다. 1분쯤 걸릴 수 있습니다.</p>`;
-  const sys = "너는 오프라인 할인 유통사의 매출 담당 참모다. 아래 자료는 사이트가 계산한 값이다. 자료에 없는 숫자를 만들지 말고, 원인을 단정하지 마라. 쉬운 한국어로 짧게 쓴다. 표와 마크다운 기호는 쓰지 마라. 순서: 1) 이번 주 먼저 할 일 3가지(매장, 카테고리, 할 일, 고른 이유) 2) 실행 전에 현장에서 확인할 것 3) 이 할 일로 채울 수 없는 부족분에 대해 대표가 정해야 할 것.";
+  const sys = GA_AI_SYS;
   let html = "";
   try{ const r = await askClPost({ tier:"deep", system:[{ type:"text", text:sys }], messages:[{ role:"user", content:JSON.stringify(facts) }], max_tokens:4000 });
     const txt = (r.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("\n").trim(), odd = gaNewNums(txt, facts);
@@ -17443,7 +17463,8 @@ async function gaAskAi(){
   const now = document.getElementById("gaAi"); if(now) now.innerHTML = html;
 }
 function E_(s){ return escHtml(s); }
-document.addEventListener("click", e=>{ const b = e.target && e.target.closest ? e.target.closest("[data-ga-ym],[data-ga-ai]") : null; if(!b) return;
+document.addEventListener("click", e=>{ const b = e.target && e.target.closest ? e.target.closest("[data-ga-ym],[data-ga-ai],[data-ga-copy]") : null; if(!b) return;
+  if(b.dataset.gaCopy){ gaCopyAi(); return; }
   if(b.dataset.gaAi){ gaAskAi(); return; } try{ localStorage.setItem("kk_ga_ym", b.dataset.gaYm); }catch(_){} mixRerender(); });
 
 // ---- 화면 ----
@@ -18378,6 +18399,17 @@ function salesXlsxWorker(u8){
     }catch(e){ console.warn("xlsx worker", e); end(null); }
   });
 }
+/* build 533: 같은 날짜가 '하루짜리 파일'과 '여러 날 묶음 파일' 둘 다에 있으면 항상 하루짜리를 쓴다.
+   (7/24~31: 묶음 파일의 열이 밀려 깨졌는데 이름 순서상 나중에 읽혀 멀쩡한 자료를 덮고 있었다) */
+const CAT_DAILY = new Set();
+function catDayOf(name){ const m = String(name||"").match(/(?:^|\D)(20\d{2})-?(\d{2})-?(\d{2})(?![\d~\-])/); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; }
+function catDailyAdd(files){ (files||[]).forEach(f=>{ const d = f && catDayOf(f.name); if(d) CAT_DAILY.add(d); }); }
+function catRangeFirst(files){ return (files||[]).slice().sort((a,b)=> (catDayOf(a.name)?1:0) - (catDayOf(b.name)?1:0)); }
+function catDropDaily(name, aoa){
+  if(!CAT_DAILY.size || catDayOf(name)) return aoa; const c = findSalesDateCol((aoa[0]||[]).map(h=>String(h||"").trim())); if(c<0) return aoa;
+  const memo = new Map(), bad = v=>{ let x = memo.get(v); if(x===undefined){ x = CAT_DAILY.has(normalizeDateCell(v)); memo.set(v, x); } return x; };
+  return aoa.filter((q,i)=> !i || !q || !bad(q[c]));
+}
 function handleSalesFile(file, opts){   // build 509: opts.deepOnly = 5단계 분류만 채움(다른 매출 자료는 그대로)
   const DEEP_ONLY = !!(opts && opts.deepOnly);
   if(!file) return Promise.resolve();
@@ -18397,7 +18429,7 @@ function handleSalesFile(file, opts){   // build 509: opts.deepOnly = 5단계 �
       // dense:true — 시트를 배열 기반으로 저장해 셀 개수가 많은(수십만 행) 파일에서 파싱 속도를 크게 높인다.
       let got = await salesXlsxWorker(data);   // build 511
       if(!got){ const wb = XLSX.read(data, {type:"array", dense:true}); got = { sheetName: wb.SheetNames[0], aoa: XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:null, blankrows:false}) }; }
-      const sheetName = got.sheetName, aoa = got.aoa;
+      const sheetName = got.sheetName, aoa = catDropDaily(file.name, got.aoa);
       const header = (aoa[0]||[]).map(h=>String(h||"").trim());
 
       if(findSalesDateCol(header)>=0){
@@ -18415,7 +18447,7 @@ function handleSalesFile(file, opts){   // build 509: opts.deepOnly = 5단계 �
           return;
         }
         const dates = Object.keys(result.byDate).sort();
-        if(!dates.length){ alert("인식할 수 있는 거래 행이 없습니다."); return; }
+        if(!dates.length){ if(CAT_DAILY.size && !catDayOf(file.name)) return; alert("인식할 수 있는 거래 행이 없습니다."); return; }
         // 이 파일은 해당 날짜의 완전한 거래 내역이므로, 기존에 그 날짜에 들어있던 값(예: 예전 방식으로 잘못 쌓인 월누적치)에
         // 더하지 않고 통째로 덮어쓴다. 더하기를 하면 과거 오염된 값과 합쳐져 특정 날짜만 비정상적으로 부풀 수 있다.
         // 업데이트 전, 겹치는 날짜에 대해 이전 값과 비교해 "신규/변경/동일"로 분류한다(매일 업로드 시 실제로 뭐가 갱신됐는지 보여주기 위함).
@@ -18636,6 +18668,7 @@ async function handleCatSalesFiles(files){
     await handleStoreSalesFiles(toStore);
     showNotice(`${toStore.map(f=>f.name).join(", ")} — 매장별 매출(청구금액) 파일이라 '매장별 매출'로 자동 반영했습니다.`);
   }
+  catDailyAdd(list); list = catRangeFirst(list);
   for(const f of list){ await handleSalesFile(f); }
   if(list.length>1) showNotice(`카테고리별 매출 ${list.length}개 파일을 순서대로 반영했습니다. 누적 매출 스냅샷: ${SALES_HISTORY.length}개. 금액은 M열 실매출액 기준입니다.`);
 }
@@ -18687,6 +18720,7 @@ async function handleFolderBatch(fileList, opts){
   const unrouted=[];
   files.forEach(f=>{ const r=routeOf(pathOf(f)); if(r) buckets[r].push(f); else unrouted.push(f.name); });
   // 이미 처리한 파일은 건너뛴다(파일 지문 = 경로+크기+수정시각). 두 번째 불러오기부터 새/변경 파일만 처리 → 매우 빠름.
+  catDailyAdd(buckets.cat);   // build 533
   const fpOf = f => `${pathOf(f)}|${f.size}|${f.lastModified||0}`;
   // build 70: "이미 반영됨" 지문만 보고 건너뛰면, 공급 데이터가 사라졌을 때 폴더를 다시 올려도 복구가 안 됐다
   // ("새로 불러올 파일이 없습니다 — 371개 모두 반영"). 센터·가전·본사 파일은 **보관 원본이 없으면** 지문이 있어도 다시 읽는다
@@ -31971,6 +32005,136 @@ window.addEventListener("load", kkMarkClosedSoon); setTimeout(kkMarkClosed, 1200
   try{ const _aso = applyStateObject; applyStateObject = function(){ drop(); try{ return _aso.apply(this, arguments); }finally{ drop(); } }; }catch(e){ console.warn("build 300 aso", e); }
   try{ const _ss = saveState; saveState = function(){ drop(); return _ss.apply(this, arguments); }; }catch(e){ console.warn("build 300 ss", e); }
 })();
+/* ================= build 533: 쉬운 화면 — 탭마다 맨 위에 그림판 하나, 표는 '자세한 표 보기'를 눌렀을 때만 =================
+   그림판(#ez-키)은 기존 화면을 지우지 않고 앞에 놓는다. 숫자는 모두 기존 계산(goalsBuildContext · gaBase · goalsSupplyDetail · sxStore · convCells)을 그대로 쓴다.
+   숨긴 표로 가는 링크(scrollIntoView · kkFoldOpenFor)를 누르면 저절로 펴진다. 자동 검사에서는 늘 펴 둔다. */
+const EZ_LS = "kk_ez_open_v1", EZ_HOST = { sales:"view-sales", "01":"gsub-01", "10":"gsub-10", "11":"gsub-11", "12":"gsub-12" };
+let EZ_OPEN = {}, EZ_DATE = "", _ezT = null; try{ EZ_OPEN = JSON.parse(localStorage.getItem(EZ_LS)||"{}") || {}; }catch(_){}
+const EZ_TEST = (()=>{ try{ return !!navigator.webdriver && localStorage.getItem("kk_fold_test")!=="1"; }catch(_){ return false; } })();
+const ezE = s=> escHtml(String(s==null?"":s)), ezPc = v=> v==null || !isFinite(v) ? "-" : `${Math.floor(v*100+1e-6)}%`, ezM = m=> `${+m.slice(5)}월`;
+const ezN1 = v=> (Math.round((v||0)*10)/10).toLocaleString();
+function ezPill(p){ if(p==null || !isFinite(p)) return ""; const r = Math.round(p*100); return `<span class="bx-pill ${r>0?"up":r<0?"down":"flat"}">${r>0?"▲":r<0?"▼":"–"} ${Math.abs(r)}%</span>`; }
+function ezTile(k, v, p, n){ return `<div class="bx-t"><span class="bx-k">${k}</span><span class="bx-v">${v}</span><span class="bx-s">${p||""}${n?` ${n}`:""}</span></div>`; }
+function ezBars(L, o){   // 한 줄 = 이름 · 막대 · 값. L=[{k,v,txt,sub,mark,attr,tip,low}]
+  o = o || {}; const mx = o.max || Math.max(...L.map(x=>Math.max(x.v||0, x.mark||0)), 1e-9);
+  return `<div class="ga-sts${o.one?" one":""}">${L.map(x=> `<${x.attr?"button type=\"button\"":"div"} class="ga-st" ${x.attr||""} title="${ezE(x.tip||x.k)}"><span>${ezE(x.k)}</span><span class="ga-tr">${x.mark!=null?`<u style="left:${Math.min(100,x.mark/mx*100).toFixed(1)}%"></u>`:""}<i${x.low?' class="low"':""} style="width:${Math.max(0,Math.min(100,(x.v||0)/mx*100)).toFixed(1)}%"></i></span><b>${x.txt}</b><em>${x.sub||""}</em></${x.attr?"button":"div"}>`).join("")}</div>`;
+}
+function ezCols(L, o){   // 세로 막대(달 · 날짜). 기준선 하나
+  o = o || {}; const mx = Math.max(...L.map(x=>x.v||0), o.line||0, 1e-9);
+  return `<div class="ez-cols">${o.line?`<u style="bottom:calc(22px + (100% - 44px) * ${(o.line/mx).toFixed(4)})"><s>${o.lineTxt||""}</s></u>`:""}${L.map(x=>`<div title="${ezE(x.tip||"")}"${x.attr?` ${x.attr} role="button"`:""}><b>${x.txt||""}</b><i class="${x.on?"on":""}" style="height:calc((100% - 44px) * ${((x.v||0)/mx).toFixed(4)})"></i><span class="${x.red?"red":""}">${ezE(x.k)}</span></div>`).join("")}</div>`;
+}
+function ezHero(done, exp, target, label){
+  const rest = Math.max(0, exp-done), left = Math.max(0, target-exp), full = Math.max(target, exp, 1), sg = (c,v,l)=> v>0 ? `<div class="ga-sg ${c}" style="width:${(v/full*100).toFixed(2)}%" title="${l} ${gaWon(v)}원"></div>` : "";
+  const ky = (c,l,v)=> v>0 ? `<span class="ga-k"><i class="${c}"></i>${l} <b>${gaWon(v)}</b></span>` : "";
+  return `<section class="bx-t"><span class="bx-k">${label}</span><div class="ga-top"><span class="ga-big">${target>0?ezPc(exp/target):gaWon(exp)}</span><span class="ga-sub">${!(target>0)?"목표 없음":target-exp>5e5?`<b>${gaWon(target-exp)}원</b> 부족`:"<b>목표 달성</b>"}</span></div>
+    <div class="ga-bar">${sg("a",done,"지금까지")}${sg("b",rest,"남은 날 예상")}${sg("c",left,"부족")}</div><div class="ga-keys">${ky("a","지금까지",done)}${ky("b","남은 날 예상",rest)}${ky("c","부족",left)}${target>0?`<span class="ga-k">목표 <b>${gaWon(target)}</b></span>`:""}</div></section>`;
+}
+const ezSec = (t, n, body)=> `<section class="bx-t ga-sec"><h3>${t}${n?` <span>${n}</span>`:""}</h3>${body}</section>`;
+const ezHd = (t, x)=> `<div class="ga-hd"><h2>${t}</h2>${x||""}</div>`;
+function ezMonthTarget(s, m){ const T = groupMonthlyTarget(s, m); return T>0 ? storeMonthTarget(s, m, T, null).target : 0; }
+function ezMonths(ctx){ return Array.from(new Set((ctx.months||[]).concat(goalsAllMonths()))).sort().slice(-12); }
+// 달성률 막대: 끝난 달 = 매출÷목표, 진행 중인 달 = 월말 예상÷목표
+function ezMonthCols(ctx, stores, attr, on){
+  const B = gaBase(), cur = B ? B.last.slice(0,7) : "", L = ezMonths(ctx).map(m=>{ let t = 0, v = 0; const mt = g11MonthTotals(m).map;
+    if(m===cur){ const F = gaForecast(B, m, ""); F.rows.forEach(r=>{ if(stores.includes(r.s)){ t += r.target; v += r.target>0 ? r.exp : 0; } }); }
+    else stores.forEach(s=>{ const g = ezMonthTarget(s, m); if(g>0){ t += g; v += g11Num(mt[s]); } });
+    return { k:ezM(m), v:t>0?v/t*100:0, txt:t>0?Math.floor(v/t*100+1e-6):"", tip:`${m} 매출 ${gaWon(v)}원 · 목표 ${gaWon(t)}원${m===cur?" (월말 예상)":""}`, on:m===(on||cur), attr:attr?attr(m):"" }; });
+  return ezCols(L, { line:100, lineTxt:"목표" });
+}
+function ez01(ctx){
+  const B = gaBase(); if(!B) return ""; const cur = B.last.slice(0,7), m = ctx.curMonth, past = m!==cur;
+  const rows = past ? STORES.map(s=>{ const t = ezMonthTarget(s, m), v = g11Num(g11MonthTotals(m).map[s]); return { s, target:t, done:v, exp:v, short:Math.max(0,t-v) }; }).filter(r=>r.target>0||r.done>0) : gaForecast(B, m, "").rows;
+  const S = k=> rows.reduce((a,r)=>a+r[k],0), tr = rows.filter(r=>r.target>0), hi = tr.filter(r=>r.exp>=r.target).length, mid = tr.filter(r=>r.exp<r.target && r.exp>=r.target*0.8).length, low = tr.length-hi-mid;
+  const bad = tr.filter(r=>r.exp<r.target).sort((a,b)=>(b.target-b.exp)-(a.target-a.exp)).slice(0,8);
+  return ezHd(`${ezM(m)} 목표`, `<span class="mix-lb">${past?"끝난 달":B.last.slice(5).replace("-","/")+"까지 자료"}</span>`)
+    + `<div class="ga-main">${ezHero(S("done"), S("exp"), S("target"), past?"달성률":"월말 예상 달성률")}<section class="bx-t"><span class="bx-k">달성 예상 매장</span><div class="ez-cnt"><div><b>${hi}</b><span>목표 달성</span></div><div><b>${mid}</b><span>80% 이상</span></div><div class="w"><b>${low}</b><span>⚠ 80% 미만</span></div></div></section></div>`
+    + ezSec("달마다 달성률", "%", ezMonthCols(ctx, STORES, null, m))
+    + ezSec("부족 금액 큰 매장", "누르면 그 매장", bad.length ? ezBars(bad.map(r=>({ k:r.s, v:r.exp/r.target*100, txt:ezPc(r.exp/r.target), sub:"−"+gaWon(r.target-r.exp), low:r.exp<r.target*0.8, attr:`data-ez-store="${ezE(r.s)}"` })), { max:100 }) : "<p>모두 달성</p>");
+}
+function ezStock(s, env){ try{ const x = env.P && env.per ? sxStore(env.P, s, SX_COMPS, env.per) : null; return x && x.now!=null ? { now:x.now, days:x.avg>0 ? Math.max(0,x.now)/x.avg : null } : null; }catch(_){ return null; } }
+function ez11(ctx){
+  const B = gaBase(); if(!B) return ""; const cur = B.last.slice(0,7), { sel } = g11Selected(), env = g11Env(ctx), live = B.stores.filter(s=>gaLive(s,B.last));
+  const pick = `<select data-ez-pick data-keep-order="1"><option value="">전체 매장</option>${live.slice().sort((a,b)=>a.localeCompare(b,"ko")).map(s=>`<option value="${ezE(s)}"${sel.length===1&&sel[0]===s?" selected":""}>${ezE(s)}</option>`).join("")}</select>`;
+  if(sel.length!==1){
+    const F = gaForecast(B, cur, "").rows.filter(r=>live.includes(r.s)), st = live.map(s=>({ s, q:ezStock(s, env) })).filter(x=>x.q && x.q.days!=null).sort((a,b)=>a.q.days-b.q.days);
+    return ezHd("전체 매장", pick) + ezSec(`${ezM(cur)} 달성 예상`, "누르면 그 매장", ezBars(F.map(r=>({ k:r.s, v:r.target>0?r.exp/r.target*100:0, txt:r.target>0?ezPc(r.exp/r.target):"-", sub:r.short>5e5?"−"+gaWon(r.short):r.target>0?"달성":"", low:r.target>0&&r.exp<r.target*0.8, attr:`data-ez-store="${ezE(r.s)}"` })), { max:100 }))
+      + (st.length ? ezSec("재고가 곧 떨어지는 매장", "지금 재고 ÷ 하루 해체", ezBars(st.slice(0,8).map(x=>({ k:x.s, v:Math.min(30,x.q.days), txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, low:x.q.days<=7, attr:`data-ez-store="${ezE(x.s)}"` })), { max:30 })) : "");
+  }
+  const s = sel[0], ms = ezMonths(ctx), m = GOALS11_MONTH && ms.includes(GOALS11_MONTH) ? GOALS11_MONTH : ctx.curMonth, now = m===cur && gaLive(s,B.last);
+  let done, exp, target; if(now){ const r = gaForecast(B, m, s).rows[0] || { done:0, exp:0, target:0 }; ({ done, exp, target } = r); } else { done = exp = g11Num(g11MonthTotals(m).map[s]); target = ezMonthTarget(s, m); }
+  const a1 = _mixShift(B.last,-27), b0 = _mixShift(B.last,-55), b1 = _mixShift(B.last,-28);
+  const sm = (f,t)=>{ let v = 0, c = 0, n = 0, w = 0; gaSpan(f,t).forEach(d=>{ const h = B.S[d]; if(!h || !gaLive(s,d)) return; v += +h.byStore[s]||0; w += B.W(d); if(h.cnt && h.cnt[s]!=null){ c += +h.cnt[s]||0; n++; } }); return { v, w, c, n }; };
+  const X = sm(a1,B.last), Y = sm(b0,b1), rt = (a,b)=> b>0 ? a/b-1 : null, dX = X.w?X.v/X.w:0, dY = Y.w?Y.v/Y.w:0, uX = X.c?X.v/X.c:0, uY = Y.c?Y.v/Y.c:0, q = ezStock(s, env);
+  const ops = gaOpps(B, B.last, false).filter(o=>o.s===s).slice(0,3), nx = gaSpan(_mixShift(B.last,1), _mixShift(B.last,30)).reduce((t,d)=>t+(gaLive(s,d)?B.W(d):0),0);
+  const cards = (q && q.days!=null && q.days<=7 ? [`<div class="ga-cd w"><div class="ga-cd-h"><b>⚠ 재고 ${Math.round(q.days)}일치</b></div><div class="ga-cd-m"><div style="text-align:left"><em>${ezN1(q.now)} PLT</em><small>지금 매장 재고</small></div></div><div class="ga-cd-d">이번 주 출고 먼저 확인</div></div>`] : [])
+    .concat(ops.map(o=>{ const d = gaDo(o.s,o.c,B.last); return `<div class="ga-cd" data-tip="${ezE(`${o.c}\n하루 ${gaWon(o.now)} (평소 ${gaWon(o.ref)})\n${d.st}`)}"><div class="ga-cd-h"><b>${ezE(o.c)}</b></div><div class="ga-cd-m">${gaSpark(o.tr)}<div><em>+${gaWon(o.gap*nx)}</em><small>평소의 ${ezPc(o.now/o.ref)}</small></div></div><div class="ga-cd-d">${ezE(o.now<o.ref*0.5?"일부러 줄인 것인지 먼저 확인":d.todo)}</div></div>`; }));
+  const mg = g11Merged(m)[s]||{}, G = {}; Object.keys(mg).forEach(k=>{ const g = salesCatGroup(k); G[g] = (G[g]||0) + ((mg[k]&&mg[k].amount)||0); });
+  const tot = Object.values(G).reduce((a,v)=>a+v,0), cats = Object.keys(G).filter(g=>G[g]>tot*0.01).sort((a,b)=>G[b]-G[a]).slice(0,8);
+  const chg = g=>{ if(!now || !GA_CATS.includes(g)) return null; const x = B.lvl(s,g,a1,B.last), y = B.lvl(s,g,b0,b1); return x!=null && y>0 ? x/y-1 : null; };
+  let plan = []; try{ const SD = env.SD, r = SD && SD.month===m && SD.rows.find(z=>z.store===s || (z.r.members||[]).includes(s)); plan = r && r.cats ? r.cats.filter(c=>c.planPLTFull>0).map(c=>({ k:G11_PLAN_LABEL[c.cat]||c.cat, v:c.actualPLT/c.planPLTFull*100, mark:SD.prorate*100, txt:ezPc(c.actualPLT/c.planPLTFull), sub:`${ezN1(c.actualPLT)} / ${ezN1(c.planPLTFull)}`, low:c.actualPLT<c.planPLT*0.7 })) : []; }catch(_){}
+  return ezHd(ezE(s), `${pick}<button type="button" class="ga-btn g" data-ez-store="">전체 매장</button>`)
+    + `<div class="ga-main">${ezHero(done, exp, target, `${ezM(m)} ${now?"월말 예상 달성률":"달성률"}`)}<section class="bx-t"><span class="bx-k">달마다 달성률 (누르면 그 달)</span>${ezMonthCols(ctx, [s], x=>`data-ez-month="${x}"`, m)}</section></div>`
+    + `<div class="ez-k4">${ezTile("하루 매출", gaWon(X.v/28)+"원", ezPill(rt(dX,dY)))}${ezTile("하루 결제", X.n?Math.round(X.c/X.n).toLocaleString()+"건":"-", X.n&&Y.n?ezPill(rt(X.c/X.w,Y.c/Y.w)):"")}${ezTile("객단가", uX?Math.round(uX).toLocaleString()+"원":"-", uY?ezPill(rt(uX,uY)):"")}${ezTile("매장 재고", q?ezN1(q.now)+" PLT":"-", "", q&&q.days!=null?`${Math.round(q.days)}일치`:"")}</div><p class="ez-note">최근 4주, ▲▼는 그 앞 4주와 비교 (요일 · 공휴일 차이는 뺌)</p>`
+    + ezSec("할 일", ops.length?"금액 = 평소로 돌아올 때 30일":"", cards.length ? `<div class="ga-cds">${cards.join("")}</div>` : "<p>평소보다 뚜렷하게 떨어진 곳 없음</p>")
+    + `<div class="ez-two">${ezSec("카테고리 매출", now?"▲▼ 최근 4주":"", ezBars(cats.map(g=>({ k:g, v:G[g], txt:gaWon(G[g]), sub:ezPill(chg(g)) })), { one:1 }))}${plan.length?ezSec("받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(plan, { one:1, max:100 })):""}</div>`;
+}
+function ez10(ctx){
+  const m = ctx.curMonth, env = g11Env(ctx), SD = env.SD && env.SD.month===m ? env.SD : goalsSupplyDetail(ctx, m), B = gaBase();
+  const C = SD.catTotals.filter(c=>c.planPLTFull>0).sort((a,b)=>b.planPLTFull-a.planPLTFull), P = C.reduce((a,c)=>a+c.planPLTFull,0), A = C.reduce((a,c)=>a+c.actualPLT,0);
+  const st = STORES.filter(s=>!isNonDirectStore(s) && (!B || gaLive(s,B.last))).map(s=>({ s, q:ezStock(s, env) })).filter(x=>x.q && x.q.days!=null).sort((a,b)=>a.q.days-b.q.days), lo = st.filter(x=>x.q.days<=7), hi = st.filter(x=>x.q.days>=30);
+  let cen = null; try{ cen = centerStockTable("cat"); }catch(_){}
+  return ezHd(`${ezM(m)} 물량`, `<span class="mix-lb">신선 제외</span>`)
+    + `<div class="ez-k4">${ezTile("받은 물량", ezN1(A)+" PLT", "", `계획의 ${P>0?ezPc(A/P):"-"}`)}${ezTile("오늘까지 받아야 할 양", ezN1(P*SD.prorate)+" PLT", "", `계획의 ${ezPc(SD.prorate)}`)}${ezTile("⚠ 재고 7일 이하", lo.length+"곳", "", "먼저 출고")}${ezTile("센터 재고", cen?ezN1(cen.tot)+" PLT":"-", "", cen&&CENTER_STOCK.date?`${CENTER_STOCK.date.slice(5).replace("-","/")} 기준`:"")}</div>`
+    + ezSec("카테고리별 받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(C.map(c=>({ k:G11_PLAN_LABEL[c.cat]||c.cat, v:c.actualPLT/c.planPLTFull*100, mark:SD.prorate*100, txt:ezPc(c.actualPLT/c.planPLTFull), sub:`${ezN1(c.actualPLT)} / ${ezN1(c.planPLTFull)}`, low:c.actualPLT<c.planPLT*0.7 })), { max:100 }))
+    + `<div class="ez-two">${ezSec("재고 적은 매장", "누르면 그 매장", ezBars(st.slice(0,8).map(x=>({ k:x.s, v:Math.min(30,x.q.days), txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, low:x.q.days<=7, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1, max:30 }))}${hi.length?ezSec("재고 많은 매장", "30일치 이상", ezBars(hi.reverse().slice(0,8).map(x=>({ k:x.s, v:x.q.days, txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1 })):""}</div>`
+    + (cen && cen.list.length ? ezSec("센터에 있는 물량", "", ezBars(cen.list.slice(0,10).map(o=>({ k:o.name, v:o.tot, txt:ezN1(o.tot), sub:"PLT" })))) : "");
+}
+function ez12(){
+  const D = convData(); if(!D || !D.have || !D.months.length) return ""; const P = convPeriods(D).find(p=>p.key==="__3m__") || convPeriods(D).slice(-1)[0], C = convCells(D, P.ms, null), T = convSum(C);
+  const L = Object.keys(C).filter(g=>C[g].a>=1e7 && !/미확인/.test(g)).map(g=>({ g, a:C[g].a, s:C[g].s, c:C[g].s/C[g].a*100 })).sort((a,b)=>b.a-a.a).slice(0,10);
+  const S = STORES.map(s=>({ s, x:convSum(convCells(D, P.ms, [s])) })).filter(o=>o.x.a>=1e7 && o.x.conv!=null && (!storeProfile(o.s).close)).sort((a,b)=>b.x.conv-a.x.conv);
+  const cols = D.months.slice(-12).map(m=>{ const x = convSum(convCells(D,[m],null)); return { k:ezM(m), v:x.conv||0, txt:x.conv!=null?Math.round(x.conv):"", tip:`${m} 공급액 ${gaWon(x.a)}원 · 매출 ${gaWon(x.s)}원`, on:P.ms.includes(m) }; });
+  return ezHd("받은 만큼 팔렸나", `<span class="mix-lb">${ezE(P.label)} · 신선 제외</span>`)
+    + `<div class="ga-main"><section class="bx-t"><span class="bx-k">전환율 = 매출 ÷ 받은 물건값</span><div class="ga-top"><span class="ga-big">${T.conv!=null?Math.round(T.conv)+"%":"-"}</span></div><div class="ga-keys"><span class="ga-k">받은 물건값 <b>${gaWon(T.a)}</b></span><span class="ga-k">매출 <b>${gaWon(T.s)}</b></span></div></section><section class="bx-t"><span class="bx-k">달마다 전환율 (%)</span>${ezCols(cols)}</section></div>`
+    + `<div class="ez-two">${ezSec("카테고리", "세로선 = 전체 평균", ezBars(L.map(x=>({ k:x.g, v:Math.min(x.c,150), mark:Math.min(T.conv||0,150), txt:Math.round(x.c)+"%", sub:gaWon(x.a), low:x.c<T.conv*0.7 })), { one:1, max:150 }))}${ezSec("매장", "누르면 그 매장", ezBars(S.map(o=>({ k:o.s, v:Math.min(o.x.conv,150), mark:Math.min(T.conv||0,150), txt:Math.round(o.x.conv)+"%", sub:gaWon(o.x.a), low:o.x.conv<T.conv*0.7, attr:`data-ez-store="${ezE(o.s)}"` })), { one:1, max:150 }))}</div><p class="ez-note">오른쪽 금액 = 받은 물건값. 지난달 재고가 섞이므로 참고값입니다.</p>`;
+}
+function ezSales(){
+  const B = gaBase(); if(!B) return ""; const d = EZ_DATE && B.S[EZ_DATE] ? EZ_DATE : B.last, W = "일월화수목금토", wd = x=> new Date(x+"T00:00:00").getDay(), tot = x=> Object.values(B.S[x].byStore).reduce((a,v)=>a+(+v||0),0), cnt = x=> B.S[x].cnt ? Object.values(B.S[x].cnt).reduce((a,v)=>a+(+v||0),0) : null;
+  const base = [7,14,21,28].map(n=>_mixShift(d,-n)).filter(x=>B.S[x] && !holidayName(x)), av = f=>{ const L = base.map(f).filter(v=>v!=null); return L.length ? L.reduce((a,v)=>a+v,0)/L.length : null; };
+  const t = tot(d), tA = av(tot), c = cnt(d), cA = av(cnt), m = d.slice(0,7), md = B.dates.filter(x=>x.slice(0,7)===m && x<=d).reduce((a,x)=>a+tot(x),0), pm = B.dates.filter(x=>x.slice(0,7)===_mixShift(m+"-01",-1).slice(0,7) && +x.slice(8)<=+d.slice(8)).reduce((a,x)=>a+tot(x),0);
+  const days = B.dates.filter(x=>x<=d).slice(-21).map(x=>({ k:`${+x.slice(8)}`, v:tot(x), txt:"", tip:`${x} (${W[wd(x)]})${holidayName(x)?" "+holidayName(x):""} ${gaWon(tot(x))}원`, on:x===d, red:wd(x)===0||!!holidayName(x), attr:`data-ez-day="${x}"` }));
+  const L = Object.keys(B.S[d].byStore).filter(s=>STORES.includes(s) && +B.S[d].byStore[s]>0).map(s=>{ const v = +B.S[d].byStore[s], b = av(x=>gaLive(s,x) && B.S[x].byStore[s]!=null ? +B.S[x].byStore[s] : null); return { k:s, v, txt:gaWon(v), sub:ezPill(b>0?v/b-1:null), attr:`data-ez-store="${ezE(s)}"` }; }).sort((a,b)=>b.v-a.v);
+  const sel = `<select data-ez-date data-keep-order="1">${B.dates.slice(-62).reverse().map(x=>`<option value="${x}"${x===d?" selected":""}>${+x.slice(5,7)}/${+x.slice(8)} (${W[wd(x)]})</option>`).join("")}</select>`;
+  return ezHd("매출", sel) + `<div class="ez-k4">${ezTile("이날 매출", gaWon(t)+"원", ezPill(tA?t/tA-1:null))}${ezTile("결제", c!=null?Math.round(c).toLocaleString()+"건":"-", ezPill(c!=null&&cA?c/cA-1:null))}${ezTile("객단가", c?Math.round(t/c).toLocaleString()+"원":"-", ezPill(c&&cA&&tA?(t/c)/(tA/cA)-1:null))}${ezTile(`${ezM(m)} 누적`, gaWon(md)+"원", ezPill(pm>0?md/pm-1:null), "지난달 같은 날까지")}</div><p class="ez-note">${holidayName(d)?`${ezE(holidayName(d))}입니다. `:""}▲▼는 앞 4주 같은 요일 평균과 비교</p>`
+    + ezSec("최근 3주", "누르면 그날", ezCols(days)) + ezSec("매장", "누르면 그 매장", ezBars(L));
+}
+function ez04(){   // 카테고리 탭: 위 그림판(#mixWrap)만 두고 월별 추이 · 전사 표 · 기간 비교는 접음
+  const h = document.getElementById("gsub-04"), m = document.getElementById("mixWrap"); if(!h || !m || !m.querySelector("#gaBox")) return; let b = document.getElementById("ez4more");
+  if(!b){ b = document.createElement("div"); b.id = "ez4more"; b.className = "ga-btns ez-more"; b.innerHTML = '<button type="button" class="ga-btn g" data-ez-more="04"></button>'; m.after(b); }
+  const open = EZ_TEST || !!EZ_OPEN["04"]; h.classList.toggle("ez-fold4", !open); b.firstChild.textContent = open ? "자세한 표 접기" : "자세한 표 보기";
+}
+function ezApply(k){ if(k==="04"){ ez04(); return; } const h = document.getElementById(EZ_HOST[k]); if(!h) return; const open = EZ_TEST || !!EZ_OPEN[k]; h.classList.toggle("ez-fold", !open && !!h.querySelector(":scope > .ez .ga-hd")); const b = h.querySelector(":scope > .ez [data-ez-more]"); if(b) b.textContent = open ? "자세한 표 접기" : "자세한 표 보기"; }
+function ezSet(k, on){ EZ_OPEN[k] = on ? 1 : 0; try{ localStorage.setItem(EZ_LS, JSON.stringify(EZ_OPEN)); }catch(_){} ezApply(k); if(on) try{ window.dispatchEvent(new Event("resize")); }catch(_){} }
+function ezDraw(){
+  const vs = document.getElementById("view-sales"), vg = document.getElementById("view-goals"), k = vs && !vs.hidden ? "sales" : vg && !vg.hidden && EZ_HOST[goalsSubTab] ? goalsSubTab : ""; if(vg && !vg.hidden && goalsSubTab==="04"){ ez04(); return; } if(!k) return;
+  const h = document.getElementById(EZ_HOST[k]); let w = h.querySelector(":scope > .ez"); if(!w){ w = document.createElement("div"); w.className = "ez"; w.id = "ez-"+k; w.setAttribute("data-cz-skip","1"); h.insertBefore(w, h.firstChild); }
+  let html = ""; try{ if(k==="sales") html = ezSales(); else if(k==="12") html = ez12(); else { const ctx = goalsBuildContext(); html = ctx ? (k==="01"?ez01:k==="10"?ez10:ez11)(ctx) : ""; } }catch(e){ console.warn("ez "+k, e); html = ""; }
+  if(html) html += `<div class="ga-btns ez-more"><button type="button" class="ga-btn g" data-ez-more="${k}"></button></div>`;
+  if(w._h!==html){ w._h = html; w.innerHTML = html; } ezApply(k);
+}
+function ezLater(){ if(_ezT) return; _ezT = setTimeout(()=>{ _ezT = null; ezDraw(); }, 40); }
+["afterChange","renderGoals","selectGoalsSub","selectTab","renderSalesAgg","g11Rerender","renderConv","renderCenterStock"].forEach(fn=>{ const f = window[fn]; if(typeof f!=="function" || f._ez) return; const w = function(){ const r = f.apply(this, arguments); ezLater(); return r; }; w._ez = true; window[fn] = w; });
+{ const f = kkFoldOpenFor; kkFoldOpenFor = el=>{ if(el && el.closest && !el.closest(".ez")) Object.keys(EZ_HOST).forEach(k=>{ const h = document.getElementById(EZ_HOST[k]); if(h && h!==el && h.contains(el) && h.classList.contains("ez-fold")) ezSet(k, true); }); if(el && el.closest && el.closest("#catTrendWrap,#goals04Wrap,#periodCard") && el.closest(".ez-fold4")) ezSet("04", true); return f(el); }; }
+document.addEventListener("click", e=>{ const t = e.target; if(!t || !t.closest) return;
+  if(t.closest("#kfAll")){ setTimeout(()=>{ const b = document.getElementById("kfAll"), on = !!b && /접기/.test(b.textContent); Object.keys(EZ_HOST).concat("04").forEach(k=>ezSet(k, on)); }, 0); return; }
+  const b = t.closest("[data-ez-more],[data-ez-store],[data-ez-month],[data-ez-day]"); if(!b) return;
+  if(b.dataset.ezMore){ ezSet(b.dataset.ezMore, !EZ_OPEN[b.dataset.ezMore]); return; }
+  if(b.dataset.ezDay){ EZ_DATE = b.dataset.ezDay; ezDraw(); return; }
+  if(b.dataset.ezMonth){ GOALS11_MONTH = b.dataset.ezMonth; g11Rerender(); return; }
+  ezGo(b.dataset.ezStore); });
+document.addEventListener("change", e=>{ const s = e.target; if(!s || !s.matches) return; if(s.matches("[data-ez-pick]")) ezGo(s.value); else if(s.matches("[data-ez-date]")){ EZ_DATE = s.value; ezDraw(); } });
+function ezGo(s){ G11_SEL = { mode:"single", sel:s?[s]:[] }; g11Save(); const vg = document.getElementById("view-goals"); if(vg.hidden){ goalsSubTab = "11"; selectTab("goals"); } else if(goalsSubTab!=="11") selectGoalsSub("11"); else g11Rerender(); ezDraw(); const w = document.getElementById("ez-11"); if(w) w.scrollIntoView({ block:"start" }); }
+ezLater(); window.addEventListener("load", ezLater);
 </script>
 <script>/* build 319: 물어보기 예시 칩은 2개만 + "+N" */
 (function(){ const fix=()=>{ const r=document.getElementById("askEx"); if(!r) return; const kids=[...r.children].filter(c=>!c.classList.contains("kk-more")); let b=r.querySelector(".kk-more");
