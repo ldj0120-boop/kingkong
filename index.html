@@ -705,7 +705,8 @@
   .fi-xprev table.fi-trk td.pl{white-space:pre-line}
   .fi-xprev table.fi-trk td.bd{font-weight:700}
   .fi-xprev table.fi-trk td.rd{color:#C00000!important}
-  .fi-xprev table.fi-trk td.alt{background:#F7F7F7!important}
+  /* build 526 (사용자): 호차 줄 바탕 흰색 통일 · 합적/단독 상관없이 줄 높이 같게(--trkh = 표에서 가장 긴 줄 기준) */
+  .fi-xprev table.fi-trk tbody tr:not(.gap) td{height:var(--trkh,32px)!important;box-sizing:border-box;white-space:pre!important;line-height:20px;padding-top:0!important;padding-bottom:0!important;vertical-align:middle}
   .fi-xprev table.fi-trk tr.gap td{border:none!important;height:10px!important;padding:0!important;background:transparent!important}
   .fi-elig{max-width:520px;} .fi-elig td:not(:first-child),.fi-elig th:not(:first-child){text-align:center;}
   .agg-card .p-hd{padding:14px 18px;}
@@ -2039,7 +2040,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 524 · 2026-12-28</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 526 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -23567,7 +23568,7 @@ function fiTruckHtml(rows){   // build 422 (사용자): 엑셀 배차 블록과 
   const T = fiTruckPlan(rows); if(!T.length) return "";
   const R = fiTruckRows(T), nM = R.filter(o=> /^합적/.test(o.합적)).length, tot = T.reduce((s,t)=>s+t.plt,0);
   const H = ["차량","출고시간","상차지(FC)","입차CODE","도착지","Group Number","PLT","차량 합계","합적","카테.","비고 ※ Group No별 구분 하차"];
-  let body = "";
+  let body = "", trkLn = 1;   // build 526: 가장 긴 칸 줄 수 → 모든 줄 같은 높이
   T.forEach((t,ti)=>{
     if(ti > 0) body += `<tr class="gap"><td colspan="${H.length}"></td></tr>`;
     const o = R[ti], amMix = t.items.some(x=> x.fromAm), n = t.items.length;
@@ -23587,13 +23588,14 @@ function fiTruckHtml(rows){   // build 422 (사용자): 엑셀 배차 블록과 
       const v = [o.차량, tm, x.r._fc||"", String(x.r.bidcode||"").trim(), t.drops ? `${dIdx+1}차 ${x.r.dest}` : o.도착지, gno, x.unk ? "" : x.plt, t.plt, o.합적, cat, note];
       body += `<tr>` + v.map((val,ci)=>{
         if(span.has(ci) && xi > 0) return "";
-        const sp = span.has(ci), cls = [ti%2 ? "alt" : "", xi===0 ? "tt" : "", (xi===n-1 || sp) ? "tb" : "", ci===10 ? "l" : "pl", (ci===0||ci===7) ? "bd" : "", ci===10 && /※/.test(note) ? "rd" : ""].filter(Boolean).join(" ");
+        const sp = span.has(ci); trkLn = Math.max(trkLn, Math.ceil(String(val==null?"":val).split("\n").length / (sp ? n : 1)));   // build 526
+        const cls = [xi===0 ? "tt" : "", (xi===n-1 || sp) ? "tb" : "", ci===10 ? "l" : "pl", (ci===0||ci===7) ? "bd" : "", ci===10 && /※/.test(note) ? "rd" : ""].filter(Boolean).join(" ");
         return `<td${sp ? ` rowspan="${n}"` : ""} class="${cls}">${ci===1 ? fiAmPmHtml(String(val)) : escHtml(val==null?"":String(val))}</td>`;
       }).join("") + `</tr>`;
     });
   });
   return `<div class="fi-sec-t">🚚 배차요청서 (합적) — 총 ${T.length}대 · ${tot}PLT <span class="fi-mut">(합적 ${nM}대 · 1대 최대 ${FI_TRUCK_MAX}PLT · 대형 ${FI_LARGE_CATS.join('·')} ${FI_LARGE_TRUCK_PLT}PLT · 같은 출고일 · 시간 · 도착지 + 상차 FC 같거나 근처 ${FI_NEAR_KM}km 안)</span>${rows.some(r=> r && r.lot) ? ` <label class="act fi-mini" style="cursor:pointer" title="임박 낙찰파일(xlsx, 원본 시트)을 고르면 센터별 쌀 · 물 · 음료 · 액체세제 PLT를 계산해 비고에 '중량물 …'로 넣음 (낙찰파일 기록이 없을 때)">⚖ 낙찰파일로 쌀·음료 찾기<input type="file" class="fi-heavy-file" accept=".xlsx,.xlsm,.xls" multiple hidden></label> <span class="fi-heavy-msg fi-mut"></span>` : ""}</div>
-  <div class="fi-xprev"><table class="fi-trk"><thead><tr>${H.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  <div class="fi-xprev"><table class="fi-trk" style="--trkh:${trkLn*20+12}px"><thead><tr>${H.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function fiTruckText(rows){
   const T = fiTruckPlan(rows); if(!T.length) return "";
@@ -23632,6 +23634,8 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
   H.forEach((tx,i)=>{ const c = ws.getCell(r, C0+i); c.value = tx; c.font = F(10,true); c.alignment = { horizontal:"center", vertical:"middle", wrapText:true }; c.border = border; c.fill = fill("FFD9D9D9"); });   // build 489: 배차요청서 제목줄만 회색
   ws.getRow(r).height = 30;   // build 404: 좁은 칸 머리글(Group Number) 두 줄
   ws.mergeCells(r, C0+10, r, C0+11); ws.getCell(r, C0+11).border = border; r++;
+  const hRows = []; let hLn = 1;   // build 526 (사용자): 합적이든 단독이든 줄 높이 같게 — 가장 긴 칸의 줄 수로 모든 줄을 맞춤
+  const lnOf = (tx, w)=> String(tx==null?"":tx).split("\n").reduce((s,l)=> s + Math.max(1, Math.ceil(Array.from(l).reduce((a,ch)=> a + (ch.charCodeAt(0) > 0x2E7F ? 2 : 1.05), 0) / Math.max(4, w - 1))), 0);
   T.forEach((t,ti)=>{
     if(ti > 0) r++;   // build 422 (사용자 양식): 차마다 빈 줄 한 칸 (예전 build 390: 상차지 바뀔 때만)
     if(t.drops) t.items.sort((a,b)=> t.drops.indexOf(String(a.r.dest||"").trim()) - t.drops.indexOf(String(b.r.dest||"").trim()));   // build 369: 1차 하차부터
@@ -23677,7 +23681,11 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
         else c.value = val===""||val==null ? null : val;
         c.alignment = { horizontal: ci===10 ? "left" : "center", vertical:"middle", wrapText:true }; c.border = border; if(band) c.fill = band; });
       ws.mergeCells(r, C0+10, r, C0+11);
-      if(x === t.items[0]){ const nl = String(note||"").split("\n").length + Math.floor(String(note||"").length/45); if(nl > 1) ws.getRow(r).height = Math.min(120, 15*nl+3); }   // build 372
+      { const n = t.items.length, vs = n > 1 ? (t.drops ? [0,7,8] : [0,4,7,8]).concat(amMix ? [] : [1]) : [];   // build 526: 세로로 합친 칸은 줄 수를 나눠 셈
+        v.forEach((val,ci)=>{ if(ci===11 || (vs.includes(ci) && x !== t.items[0])) return;
+          const w = (ws.getColumn(C0+ci).width||9) + (ci===10 ? (ws.getColumn(C0+11).width||9) : 0);
+          hLn = Math.max(hLn, Math.ceil(lnOf(val && val.result!=null ? val.result : val, w) / (vs.includes(ci) ? n : 1))); });
+        hRows.push(r); }
       r++;
     });
     { const pc = fiColL(C0+6), c7 = ws.getCell(top, C0+7); c7.value = fx(`SUM(${pc}${top}:${pc}${r-1})`, t.plt); }   // build 394: 차량 합계 = 이 차 PLT 합
@@ -23688,9 +23696,9 @@ function fiTruckBlock(ws, rows, r0, border, upRef){
         const vMaster = rr===top && r-top>1 && c.isMerged && c.master===c && ci!==10 && ci!==11;   // 세로로 합친 칸의 맨 위 칸
         c.style = Object.assign({}, c.style);   // build 411: 합친 칸은 ExcelJS가 style을 같이 써서 맨 아래 칸 선이 맨 위 칸 굵은 선을 덮음 → 칸마다 따로
         c.border = { left:thin, right:thin, top: rr===top ? thick : thin, bottom: (rr===r-1 || vMaster) ? thick : thin }; }
-      if(r - top === 1 && !(ws.getRow(top).height > 30) && (String(o.합적||"").length > 7 || String(o.출고시간||"").length > 10)) ws.getRow(top).height = 30;
     }
   });
+  hRows.forEach(n=>{ ws.getRow(n).height = Math.min(200, Math.max(20, hLn*16.5+4)); });   // build 526
   { const pc = fiColL(C0+6), hd = tRow+2; t0.value = fx(`"${q(t0txt.split(" — ")[0])} — 총 "&COUNTIF($${fiColL(C0)}$${hd}:$${fiColL(C0)}$${BOT},"*호차")&"대 · "&SUM(${pc}${hd}:${pc}${BOT})&"PLT  ${q(t0txt.split("PLT  ")[1]||"")}"`, t0txt); }   // build 394: 총 PLT = 아래 PLT 칸 합
   if(upRef && UR("입차CODE") && UR("PLT")){   // build 427: 위 표에 나중에 넣은 건 · PLT가 아래 배차표와 다르면 제목 위 줄에 빨간 경고(엑셀은 합적을 다시 못 함 → 사이트에서 다시 받기)
     const pc = fiColL(C0+6), hd = tRow+2, ec = fiColL(C0+3), uc = URw("입차CODE"), up_ = URw("PLT");   // build 455: 위 표 범위 자동 · 아래 BOT행까지
