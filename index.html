@@ -2040,7 +2040,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 526 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 527 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -11845,7 +11845,9 @@ function askStoreResolve(text){
       if(askStoreClosed(ex) && openOthers.length){ ambig.push({ token:w, cands:[ex, ...openOthers] }); usedWords.push(w0); return; }
       picked.push(ex); usedWords.push(w0); return; }
     if(inc.length===1){ picked.push(inc[0]); usedWords.push(w0); return; }
-    if(inc.length>1){ ambig.push({ token:w, cands:inc }); usedWords.push(w0); return; }
+    if(inc.length>1){ const al = (typeof STORE_ALIASES!=="undefined" && STORE_ALIASES[w+"점"]) || "";   // build 527: 주간 개선 — '파주'(파주가맹점·파주가맹점2) → 별칭 '파주점' = 파주가맹점(build 91 사용자 확인)이면 그 매장
+      if(al && inc.includes(al) && !askStoreClosed(al)){ fuzzy.push({ token:w0, store:al }); picked.push(al); usedWords.push(w0); return; }
+      ambig.push({ token:w, cands:inc }); usedWords.push(w0); return; }
     if(w.length>=3 && !ASK_METRIC_WORDS[w] && !/[a-z]/i.test(w)){ const cands = all.filter(s=> (askLev(w, s)<=1 || askLev(w, s.replace(/점$/,""))<=1) && w[0]===s[0] && !/점$/.test(w));   // build 445: 지역 글자가 바뀐 이름(시흥점→기흥점 · 안양점→안중점)은 오타로 안 봄
       if(cands.length===1){ fuzzy.push({ token:w0, store:cands[0] }); picked.push(cands[0]); usedWords.push(w0); return; } }
   }
