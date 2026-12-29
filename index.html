@@ -2077,7 +2077,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 533 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 534 · 2026-12-30</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -32021,7 +32021,7 @@ function ezBars(L, o){   // 한 줄 = 이름 · 막대 · 값. L=[{k,v,txt,sub,m
 }
 function ezCols(L, o){   // 세로 막대(달 · 날짜). 기준선 하나
   o = o || {}; const mx = Math.max(...L.map(x=>x.v||0), o.line||0, 1e-9);
-  return `<div class="ez-cols">${o.line?`<u style="bottom:calc(22px + (100% - 44px) * ${(o.line/mx).toFixed(4)})"><s>${o.lineTxt||""}</s></u>`:""}${L.map(x=>`<div title="${ezE(x.tip||"")}"${x.attr?` ${x.attr} role="button"`:""}><b>${x.txt||""}</b><i class="${x.on?"on":""}" style="height:calc((100% - 44px) * ${((x.v||0)/mx).toFixed(4)})"></i><span class="${x.red?"red":""}">${ezE(x.k)}</span></div>`).join("")}</div>`;
+  return `<div class="ez-cols">${o.line?`<u style="bottom:calc(22px + (100% - 44px) * ${(o.line/mx).toFixed(4)})"><s>${o.lineTxt||""}</s></u>`:""}${L.map(x=>`<div${x.tip?` title="${ezE(x.tip)}"`:""}${x.attr?` ${x.attr} role="button"`:""}><b>${x.txt||""}</b><i class="${x.on?"on":""}" style="height:calc((100% - 44px) * ${((x.v||0)/mx).toFixed(4)})"></i><span class="${x.red?"red":""}">${ezE(x.k)}</span></div>`).join("")}</div>`;
 }
 function ezHero(done, exp, target, label){
   const rest = Math.max(0, exp-done), left = Math.max(0, target-exp), full = Math.max(target, exp, 1), sg = (c,v,l)=> v>0 ? `<div class="ga-sg ${c}" style="width:${(v/full*100).toFixed(2)}%" title="${l} ${gaWon(v)}원"></div>` : "";
@@ -32102,12 +32102,31 @@ function ezSales(){
   const B = gaBase(); if(!B) return ""; const d = EZ_DATE && B.S[EZ_DATE] ? EZ_DATE : B.last, W = "일월화수목금토", wd = x=> new Date(x+"T00:00:00").getDay(), tot = x=> Object.values(B.S[x].byStore).reduce((a,v)=>a+(+v||0),0), cnt = x=> B.S[x].cnt ? Object.values(B.S[x].cnt).reduce((a,v)=>a+(+v||0),0) : null;
   const base = [7,14,21,28].map(n=>_mixShift(d,-n)).filter(x=>B.S[x] && !holidayName(x)), av = f=>{ const L = base.map(f).filter(v=>v!=null); return L.length ? L.reduce((a,v)=>a+v,0)/L.length : null; };
   const t = tot(d), tA = av(tot), c = cnt(d), cA = av(cnt), m = d.slice(0,7), md = B.dates.filter(x=>x.slice(0,7)===m && x<=d).reduce((a,x)=>a+tot(x),0), pm = B.dates.filter(x=>x.slice(0,7)===_mixShift(m+"-01",-1).slice(0,7) && +x.slice(8)<=+d.slice(8)).reduce((a,x)=>a+tot(x),0);
-  const days = B.dates.filter(x=>x<=d).slice(-21).map(x=>({ k:`${+x.slice(8)}`, v:tot(x), txt:"", tip:`${x} (${W[wd(x)]})${holidayName(x)?" "+holidayName(x):""} ${gaWon(tot(x))}원`, on:x===d, red:wd(x)===0||!!holidayName(x), attr:`data-ez-day="${x}"` }));
+  const days = B.dates.filter(x=>x<=d).slice(-21).map(x=>({ k:`${+x.slice(8)}`, v:tot(x), txt:"", on:x===d, red:wd(x)===0||!!holidayName(x), attr:`data-ez-day="${x}" aria-label="${x} ${gaWon(tot(x))}원"` }));
   const L = Object.keys(B.S[d].byStore).filter(s=>STORES.includes(s) && +B.S[d].byStore[s]>0).map(s=>{ const v = +B.S[d].byStore[s], b = av(x=>gaLive(s,x) && B.S[x].byStore[s]!=null ? +B.S[x].byStore[s] : null); return { k:s, v, txt:gaWon(v), sub:ezPill(b>0?v/b-1:null), attr:`data-ez-store="${ezE(s)}"` }; }).sort((a,b)=>b.v-a.v);
   const sel = `<select data-ez-date data-keep-order="1">${B.dates.slice(-62).reverse().map(x=>`<option value="${x}"${x===d?" selected":""}>${+x.slice(5,7)}/${+x.slice(8)} (${W[wd(x)]})</option>`).join("")}</select>`;
   return ezHd("매출", sel) + `<div class="ez-k4">${ezTile("이날 매출", gaWon(t)+"원", ezPill(tA?t/tA-1:null))}${ezTile("결제", c!=null?Math.round(c).toLocaleString()+"건":"-", ezPill(c!=null&&cA?c/cA-1:null))}${ezTile("객단가", c?Math.round(t/c).toLocaleString()+"원":"-", ezPill(c&&cA&&tA?(t/c)/(tA/cA)-1:null))}${ezTile(`${ezM(m)} 누적`, gaWon(md)+"원", ezPill(pm>0?md/pm-1:null), "지난달 같은 날까지")}</div><p class="ez-note">${holidayName(d)?`${ezE(holidayName(d))}입니다. `:""}▲▼는 앞 4주 같은 요일 평균과 비교</p>`
-    + ezSec("최근 3주", "누르면 그날", ezCols(days)) + ezSec("매장", "누르면 그 매장", ezBars(L));
+    + ezSec("최근 3주", "올리면 비교, 누르면 그날", ezCols(days)) + ezSec("매장", "누르면 그 매장", ezBars(L));
 }
+/* build 534: '최근 3주' 막대에 마우스를 올리면 전주 · 전월 대비 — 날짜 고르는 법은 아래 일별 매출 막대와 같음(전주 = 7일 전, 전월 = 전월에서 같은 요일 중 가장 가까운 날) */
+function ezPrevMonthDay(d){
+  const pe = _mixShift(d.slice(0,7)+"-01", -1), n = +pe.slice(8), dd = +d.slice(8), base = Math.min(dd, n), dow = new Date(d+"T00:00:00").getDay(); let best = null;
+  for(let k=1; k<=n; k++){ const x = `${pe.slice(0,8)}${String(k).padStart(2,"0")}`; if(new Date(x+"T00:00:00").getDay()!==dow) continue; const g = Math.abs(k-base); if(!best || g<best.g || (g===best.g && k<=dd)) best = { x, g }; }
+  return best ? best.x : null;
+}
+function ezDayTipHtml(d){
+  const B = gaBase(); if(!B || !B.S[d]) return "";
+  const tot = x=> x && B.S[x] ? Object.values(B.S[x].byStore).reduce((a,v)=>a+(+v||0),0) : null, won = v=> Math.round(v).toLocaleString("ko-KR")+"원", lb = x=> `${+x.slice(5,7)}/${+x.slice(8)}(${"일월화수목금토"[new Date(x+"T00:00:00").getDay()]})`, cur = tot(d);
+  const row = (k, x)=>{ const v = tot(x); if(!(v>0)) return `<tr><td class="k">${k} <span class="na">${x?lb(x):""}</span></td><td class="v na">자료 없음</td></tr>`;
+    const f = cur-v; return `<tr><td class="k">${k} <span class="na">${lb(x)}</span><br><span class="na">${won(v)}</span></td><td class="v ${f>0?"up":f<0?"dn":""}">${f>0?"▲":f<0?"▼":"－"} ${Math.abs(f/v*100).toFixed(1)}%<br>${f>=0?"+":"−"}${won(Math.abs(f))}</td></tr>`; };
+  return `<div class="t">${lb(d)}${holidayName(d)?" · "+ezE(holidayName(d)):""}</div><div class="a">${won(cur)}</div><table>${row("전주 대비", _mixShift(d,-7))}${row("전월 대비", ezPrevMonthDay(d))}</table>`;
+}
+{ let tip = null, day = ""; const hide = ()=>{ if(tip && day){ tip.style.display = "none"; day = ""; } };
+  document.addEventListener("mousemove", e=>{ const c = e.target && e.target.closest ? e.target.closest(".ez [data-ez-day]") : null; if(!c){ hide(); return; }
+    if(!tip){ tip = document.createElement("div"); tip.id = "ezDayTip"; tip.className = "sd-tip"; document.body.appendChild(tip); }
+    if(day!==c.dataset.ezDay){ const h = ezDayTipHtml(c.dataset.ezDay); if(!h){ hide(); return; } tip.innerHTML = h; day = c.dataset.ezDay; tip.style.display = "block"; }
+    const w = tip.offsetWidth, t = tip.offsetHeight; let x = e.clientX+14, y = e.clientY+14; if(x+w>innerWidth-8) x = e.clientX-w-14; if(y+t>innerHeight-8) y = e.clientY-t-14; tip.style.left = Math.max(8,x)+"px"; tip.style.top = Math.max(8,y)+"px"; });
+  document.addEventListener("scroll", hide, true); document.addEventListener("mouseleave", hide); }
 function ez04(){   // 카테고리 탭: 위 그림판(#mixWrap)만 두고 월별 추이 · 전사 표 · 기간 비교는 접음
   const h = document.getElementById("gsub-04"), m = document.getElementById("mixWrap"); if(!h || !m || !m.querySelector("#gaBox")) return; let b = document.getElementById("ez4more");
   if(!b){ b = document.createElement("div"); b.id = "ez4more"; b.className = "ga-btns ez-more"; b.innerHTML = '<button type="button" class="ga-btn g" data-ez-more="04"></button>'; m.after(b); }
