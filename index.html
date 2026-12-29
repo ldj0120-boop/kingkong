@@ -2062,7 +2062,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 531 · 2026-12-29</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 532 · 2026-12-29</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -12971,6 +12971,8 @@ function askClTools(){   // build 308: 설명 짧게
         hours:{ type:"array", items:{ type:"integer" } }, cmpPrev:{ type:"boolean", description:"전월 대비" }, top:{ type:"integer" }, order:{ type:"string", enum:["desc","asc"] } }, required:["metric"] } },
     { name:"product_sales", description:"상품 이름(오타 허용) 매출/수량",
       input_schema:{ type:"object", properties:{ name:{ type:"string" }, from:D, to:D, stores:{ type:"array", items:{ type:"string" } }, by:{ type:"string", enum:["month","day","cat","none"] }, metric:{ type:"string", enum:["sales","count"] } }, required:["name"] } },
+    { name:"goal_plan", description:"목표 달성 계획: 이번 달 · 다음 달 목표, 지금 속도 예상, 부족액, 회복 여지가 큰 매장×카테고리 할 일(만원). 목표 · 부족 · 어떻게 채우나 · 뭐부터 하나 질문에 쓴다",
+      input_schema:{ type:"object", properties:{ month:{ type:"string", description:"YYYY-MM" }, store:{ type:"string" } } } },
     { name:"calc", description:"사칙연산", input_schema:{ type:"object", properties:{ expr:{ type:"string" } }, required:["expr"] }, cache_control:{ type:"ephemeral" } }
   ];
 }
@@ -13002,6 +13004,9 @@ async function askClTool(name, input){
       s.product = { q:o.name, names:P.names, fuzzy:P.fuzzy }; if(o.by) s.by = o.by;
       if(s.stores){ try{ await mixFetchStoreDetail(askDates(askFinalize(s))); }catch(_){} }
       const out = askClRunSlots(s); out.products = P.names.slice(0,10); out.fuzzy = !!P.fuzzy; return { out, slots:s }; }
+    if(name==="goal_plan"){ const o = input||{}, st = o.store ? resolveSalesStoreName(o.store) : ""; if(o.store && !STORES.includes(st)) return { error:`모르는 매장: ${o.store}` };
+      const G = gaRun({ ym:o.month||"", only:st }); if(!G) return { error:"매출 자료가 모자라 계획을 못 냅니다" }; if(o.month && G.ym!==o.month) return { error:`${o.month}은 볼 수 없습니다. 볼 수 있는 달: ${G.ms.join(", ")}` };
+      return { out: Object.assign({ title:`${G.ym} 목표 계획`, 주의:"전부회복 = 다 돌아올 때 값. 과거비율회복이 현실에 가깝다. 원인은 단정하지 않는다" }, gaFacts(G)) }; }
     if(name==="calc") return { out: askClCalc((input||{}).expr) };
     return { out:{ error:"없는 도구" } };
   }catch(e){ return { out:{ error:String(e && e.message || e).slice(0,200) } }; }
@@ -13070,7 +13075,7 @@ async function askGemPost(body){
 }
 // build 314: 한 번 부를 때 25초 넘으면 멈춤(멈춘 채 '읽는 중'만 보이던 것)
 const ASK_CL_TIMEOUT = 25000;
-async function askClFetch(url, init){ const ac = new AbortController(); const lim = window.__askClTimeout || ASK_CL_TIMEOUT; const tm = setTimeout(()=> ac.abort(), lim);
+async function askClFetch(url, init, wait){ const ac = new AbortController(); const lim = window.__askClTimeout || wait || ASK_CL_TIMEOUT; const tm = setTimeout(()=> ac.abort(), lim);
   try{ return await fetch(url, Object.assign({}, init, { signal: ac.signal })); }
   catch(e){ if(e && e.name==="AbortError"){ const x = new Error(`${Math.round(lim/1000)}초 안에 답이 없어 멈췄습니다`); x.status = 408; throw x; } throw e; }
   finally{ clearTimeout(tm); } }
@@ -13078,17 +13083,31 @@ function askClName(){ return askClProv()==="claude" ? "Claude" : "Gemini"; }
 // build 528: 최신 Claude 직접 연결(이 PC 브라우저에만 키 저장) — 보통 질문 Sonnet 5.6, 분석 질문 Opus 5.6. 모델이 없으면(404) 다음 모델
 const ASK_CLD_MODELS = { fast:["claude-sonnet-5-6", "claude-haiku-5-5"], deep:["claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6"] };
 let _askCldModel = {}; const _askCldBad = new Set();
+/* build 532: 최신 규격 — 생각 깊이(effort) · 답 모양 고정(output_config.format) · 앞부분 저장(cache_control) · 생각할 자리(max_tokens) · 바쁠 때 한 번 더.
+   모델이나 계정이 새 칸을 안 받으면(400) 그 칸을 빼고 옛 방식으로 다시 부른다 → 예전보다 나빠지지 않음 */
+const ASK_CLD_OPT = { fast:{ effort:"low", tokens:1500, wait:40000 }, deep:{ effort:"medium", tokens:6000, wait:90000 } };
+let _askCldPlain = false;
+function askCldReq(body, model, tier, plain){
+  const req = Object.assign({}, body, { model }); delete req.tier; delete req.schema; if(plain) return req;
+  req.output_config = Object.assign({ effort: ASK_CLD_OPT[tier].effort }, body.schema ? { format:{ type:"json_schema", schema:body.schema } } : {});
+  req.cache_control = { type:"ephemeral" }; return req;
+}
 async function askCldPost(body){
-  const tier = body.tier==="deep" ? "deep" : "fast"; const req = Object.assign({}, body); delete req.tier;
+  const tier = body.tier==="deep" ? "deep" : "fast", O = ASK_CLD_OPT[tier]; body = Object.assign({}, body, { max_tokens: Math.max(O.tokens, body.max_tokens||0) });
   const tryModels = _askCldModel[tier] ? [_askCldModel[tier]] : ASK_CLD_MODELS[tier].filter(m=> !_askCldBad.has(m));
   let last = null;
   for(const model of tryModels){
-    const r = await askClFetch("https://api.anthropic.com/v1/messages", { method:"POST", headers:{ "content-type":"application/json", "x-api-key": askClKey(), "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" }, body: JSON.stringify(Object.assign(req, { model })) });
-    let j = null; try{ j = await r.json(); }catch(_){}
-    if(r.ok){ _askCldModel[tier] = model; return j; }
-    const msg = (j && j.error && (j.error.message || j.error.type)) || ("HTTP "+r.status);
-    if(r.status===404 || (r.status===400 && /model/i.test(msg) && !/credit|balance/i.test(msg))){ _askCldBad.add(model); last = Object.assign(new Error(msg), { status:404 }); continue; }
-    throw Object.assign(new Error(msg), { status: r.status });
+    for(let busy=0;;){
+      const plain = _askCldPlain;
+      const r = await askClFetch("https://api.anthropic.com/v1/messages", { method:"POST", headers:{ "content-type":"application/json", "x-api-key": askClKey(), "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" }, body: JSON.stringify(askCldReq(body, model, tier, plain)) }, O.wait);
+      let j = null; try{ j = await r.json(); }catch(_){}
+      if(r.ok){ _askCldModel[tier] = model; return j; }
+      const msg = (j && j.error && (j.error.message || j.error.type)) || ("HTTP "+r.status);
+      if(!plain && r.status===400 && /output_config|effort|format|schema|cache_control/i.test(msg)){ _askCldPlain = true; continue; }
+      if((r.status===529 || r.status===503) && !busy){ busy = 1; await new Promise(ok=> setTimeout(ok, window.__askClBusyWait || 2000)); continue; }
+      if(r.status===404 || (r.status===400 && /model/i.test(msg) && !/credit|balance/i.test(msg))){ _askCldBad.add(model); last = Object.assign(new Error(msg), { status:404 }); break; }
+      throw Object.assign(new Error(msg), { status: r.status });
+    }
   }
   throw last || new Error("Claude 연결 실패");
 }
@@ -13122,6 +13141,7 @@ function askClLocalFinal(o){   // build 308: 표 하나로 끝나는 질문 — 
   if(top.length > 1 && !/월별|일별/.test(o.title)) a += `\n상위: ${top.map(x=> `${x[0]} ${sh(x[1])||askFmt(x[1],u)}`).join(" · ")}`;
   return { answer:a, show:1, followups:["전월 대비", "카테고리별로"], local:true };
 }
+const ASK_CL_SCHEMA = { type:"object", properties:{ answer:{ type:"string" }, show:{ type:"integer" }, followups:{ type:"array", items:{ type:"string" } } }, required:["answer","show","followups"], additionalProperties:false };
 function askClParseFinal(txt){
   const m = String(txt||"").match(/\{[\s\S]*\}/); let o = null; if(m){ try{ o = JSON.parse(m[0]); }catch(_){ o = null; } }
   if(!o || typeof o.answer!=="string") return { answer: String(txt||"").replace(/```[\s\S]*?```/g,"").trim().slice(0,600), show:0, followups:[] };
@@ -13173,14 +13193,17 @@ async function askClaude(text, opts){
     askClStatus(`🤖 ${askClName()}가 질문을 읽는 중…${tier==="deep"?" (분석 질문 — 조금 더 걸림)":""}`);
     clearInterval(ASK_CL.tick); ASK_CL.tick = setInterval(()=>{ const el = document.querySelector("#askResult .ask-cl-sec"); if(el) el.textContent = `${((Date.now()-t0)/1000).toFixed(0)}초`; }, 500);
     for(let turn=0; turn<8; turn++){
-      const resp = await askClPost({ tier, system:sys, tools, messages, max_tokens: tier==="deep" ? 900 : 400 }); ASK_CL.calls++;   // build 308: 답 길이 제한(토큰 · 속도)
+      const resp = await askClPost({ tier, system:sys, tools, messages, max_tokens: tier==="deep" ? 900 : 400, schema: ASK_CL_SCHEMA }); ASK_CL.calls++;   // build 308: 답 길이 제한(토큰 · 속도)
       model = resp.model || model; const content = resp.content || [];
       const uses = content.filter(c=> c.type==="tool_use");
-      if(resp.stop_reason!=="tool_use" || !uses.length){ final = askClParseFinal(content.filter(c=> c.type==="text").map(c=> c.text).join("\n")); break; }
+      if(resp.stop_reason!=="tool_use" || !uses.length){ final = askClParseFinal(content.filter(c=> c.type==="text").map(c=> c.text).join("\n"));
+        if(resp.stop_reason==="refusal") final = { answer:"AI가 이 질문에는 답하지 않았습니다 — 다르게 물어봐 주세요", show:0, followups:[] };
+        else if(resp.stop_reason==="max_tokens") final.answer = (final.answer.replace(/^\s*\{\s*"answer"\s*:\s*"/,"") || "답이 너무 길어졌습니다") + " (답이 길어 중간에 끊김)";
+        break; }
       messages.push({ role:"assistant", content });
       const results = [];
       for(const u of uses){
-        askClStatus(`🤖 사이트 자료 보는 중… (${used.length+1}) ${u.name==="site_query" ? askSlotsLabel(askLLMToSlots(JSON.stringify(u.input||{}))||{}) : u.name==="product_sales" ? "🛒 "+((u.input||{}).name||"") : "계산"}`);
+        askClStatus(`🤖 사이트 자료 보는 중… (${used.length+1}) ${u.name==="site_query" ? askSlotsLabel(askLLMToSlots(JSON.stringify(u.input||{}))||{}) : u.name==="product_sales" ? "🛒 "+((u.input||{}).name||"") : u.name==="goal_plan" ? "목표 계획" : "계산"}`);
         const R = await askClTool(u.name, u.input); const out = R.out || { error:R.error };
         used.push({ name:u.name, slots:R.slots||null, title: out && out.title, error: !!(out && out.error) || !!R.error });
         results.push({ type:"tool_result", tool_use_id:u.id, content: JSON.stringify(R.error ? { error:R.error } : out) });
@@ -13192,7 +13215,7 @@ async function askClaude(text, opts){
     }
   }catch(e){
     ASK_CL.busy = false; clearInterval(ASK_CL.tick); ASK_CL.keepRule = false;
-    const st = e && e.status; const msg = st===401 && askClMode()==="direct" ? "API 키가 맞지 않습니다 — 🧠 패널에서 키를 다시 저장해 주세요" : st===401 ? "Claude 연결 권한이 없습니다 — 뷰어는 팀 코드를 넣어 주세요(관리자는 로그인 상태 확인)" : st===400 && /credit|balance/i.test(String(e && e.message)) ? "Claude 계정 잔액(크레딧)이 없습니다 — Claude Platform › Billing에서 충전해 주세요" : st===408 ? `${askClName()} 답이 늦어 멈췄습니다(${ASK_CL_TIMEOUT/1000}초) — 아래는 규칙 검색 결과` : st===429 && askClProv()==="gemini" && !askClUrlOk() ? "Gemini 무료 한도(분당/하루 횟수)를 넘었습니다 — 1분쯤 뒤에 다시 해 주세요(규칙 검색은 그대로)" : st===429 ? "오늘 Claude 질문 한도를 다 썼습니다 — 규칙 검색은 그대로 됩니다" : `${askClName()} 연결 실패${e && e.gemTry ? ` (방식 ${e.gemTry}/${ASK_GEM_LV_MAX+1}까지 해 봄)` : ""}: ${String(e && e.message || e).slice(0,120)}`;   // build 385: Gemini면 'Gemini 연결 실패'
+    const st = e && e.status; const msg = st===401 && askClMode()==="direct" ? "API 키가 맞지 않습니다 — 🧠 패널에서 키를 다시 저장해 주세요" : st===401 ? "Claude 연결 권한이 없습니다 — 뷰어는 팀 코드를 넣어 주세요(관리자는 로그인 상태 확인)" : st===400 && /credit|balance/i.test(String(e && e.message)) ? "Claude 계정 잔액(크레딧)이 없습니다 — Claude Platform › Billing에서 충전해 주세요" : st===408 ? `${askClName()} 답이 늦어 멈췄습니다 — 아래는 규칙 검색 결과` : st===429 && askClProv()==="gemini" && !askClUrlOk() ? "Gemini 무료 한도(분당/하루 횟수)를 넘었습니다 — 1분쯤 뒤에 다시 해 주세요(규칙 검색은 그대로)" : st===429 ? "오늘 Claude 질문 한도를 다 썼습니다 — 규칙 검색은 그대로 됩니다" : `${askClName()} 연결 실패${e && e.gemTry ? ` (방식 ${e.gemTry}/${ASK_GEM_LV_MAX+1}까지 해 봄)` : ""}: ${String(e && e.message || e).slice(0,120)}`;   // build 385: Gemini면 'Gemini 연결 실패'
     askLogEvent(t, "claude", { err: msg.slice(0,80) });
     box.hidden = false; box.innerHTML = askClSetupHtml(msg + " — 아래는 규칙 검색 결과");
     try{ const P = askParseSlots(t, null); const keep = box.innerHTML; ASK_STATE.leftovers = []; askClShowQuiet(P.slots, P.notes, t); box.querySelectorAll(".ask-res-hd .ask-x").forEach(x=> x.remove()); box.insertAdjacentHTML("afterbegin", keep); }catch(_){}
@@ -17323,10 +17346,10 @@ function gaDo(s, c, last){
   if(v==null || c==="사입" || c==="새상품") return { st, todo:"매장 물량 · 진열 현장 확인" };
   return { st, todo:"물량 매입 검토" };
 }
-function gaRun(){
+function gaRun(opt){
   const B = gaBase(); if(!B) return null;
-  const ui = mixUi(), only = ui.store && STORES.includes(ui.store) ? ui.store : "", ms = gaTargetMonths(B);
-  let ym = ""; try{ ym = localStorage.getItem("kk_ga_ym")||""; }catch(_){}
+  const ui = mixUi(), only = opt ? (opt.only||"") : ui.store && STORES.includes(ui.store) ? ui.store : "", ms = gaTargetMonths(B);
+  let ym = opt ? (opt.ym||"") : ""; if(!opt) try{ ym = localStorage.getItem("kk_ga_ym")||""; }catch(_){}
   if(!ms.includes(ym)) ym = (goalsDaysInMonth(ms[0]) - +B.last.slice(8)) <= 7 ? ms[1] : ms[0];   // 이번 달이 7일 이하 남으면 다음 달
   const F = gaForecast(B, ym, only), fr = {}; F.rows.forEach(r=>{ fr[r.s] = r; });
   const opps = gaOpps(B, B.last, false).filter(o=> fr[o.s] && fr[o.s].wR>0).map(o=> Object.assign(o, { max: o.gap*fr[o.s].wR, exp: B.cal.rate==null ? null : o.gap*fr[o.s].wR*B.cal.rate, bc: B.cal.byCat[o.c]||null }, gaDo(o.s, o.c, B.last), o.now < o.ref*0.5 ? { todo:"일부러 줄인 것인지 먼저 확인" } : {})).sort((a,b)=>b.max-a.max);
