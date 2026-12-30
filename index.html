@@ -1517,6 +1517,10 @@
   .mix-j.sku{background:var(--down-dim);color:var(--down);} .mix-j.per{background:var(--down-dim);color:var(--down);} .mix-j.both{background:var(--down);color:#FFFFFF;}
   .mix-j.up{background:var(--up-dim);color:var(--up);} .mix-j.small{background:var(--panel2);color:var(--muted);}
   /* build 533: 쉬운 화면 */
+  .ez-foldS #salesMonTotCard, .ez-foldS #kgSumCard, .ez-foldS .sd-st{display:none !important;}
+  .ez.ez-in{--panel:#F0F2F5;margin-bottom:0;} .ez-k6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 4px;} .ez-k6 .bx-t{padding:16px 20px;border-radius:22px;} .ez-k6 .bx-s b{font-size:16px;color:#111318;} .ez-h{margin:6px 0 10px;font-size:20px;font-weight:900;} .ez-h span{font-size:14px;font-weight:600;color:#5A5E70;margin-left:8px;}
+  .ez .ga-st[data-on]{background:#DDE1FB;} #salesDailyWrap .sd-col{cursor:pointer;} .sd-col.pick{background:#E3E6FB;border-radius:8px 8px 0 0;} .sd-axis .pick{background:#3B3FD8;color:#fff !important;border-radius:0 0 8px 8px;font-weight:800;} .sd-axis .pick *{color:#fff !important;}
+  @media(max-width:900px){ .ez-k6{grid-template-columns:repeat(2,minmax(0,1fr));} } @media(max-width:640px){ .ez-k6 .bx-t{padding:12px 14px;} .ez-k6 .bx-v{font-size:18px !important;} }
   .ez-fold>*:not(.ez), .ez-fold4 #catTrendWrap, .ez-fold4 #goals04Wrap, .ez-fold4 #periodCard{display:none !important;}
   .ez{--panel:#FAFBFC;--raise:#E6E9EE;color:#111318;margin-bottom:14px;} .ez p{margin:0;font-size:15px;} .ez .ga-main .bx-t{justify-content:flex-start;}
   .ez .ga-hd select{background:#FAFBFC;color:#111318;border:0;border-radius:99px;padding:10px 16px;font:700 16px/1.2 inherit;font-family:inherit;}
@@ -2079,7 +2083,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 537 · 2026-12-30</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 538 · 2026-12-30</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2208,12 +2212,15 @@
          막대에 마우스를 올리면 전일·전주(같은 요일)·전월(같은 날짜) 대비를 툴팁으로 보여준다. -->
     <div class="agg-card" id="salesDailyCard" style="margin-bottom:14px;">
       <div class="p-hd">
-        <span class="store-name" id="salesDailyTitle">일별 매출 · 전체 매출</span>
+        <span class="store-name" id="salesDailyTitle">매출</span>
         <span class="meta" id="salesDailyMeta">막대에 마우스를 올리면 전주 · 전월 · 전년 동기 대비가 표시됩니다</span>
       </div>
       <div style="padding:10px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <label for="salesDailyMonth" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">월</label>
         <select id="salesDailyMonth" style="max-width:150px;"></select>
+        <label for="salesDateSelect" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);">날짜</label>
+        <select id="salesDateSelect" style="max-width:150px;"></select>
+        <select id="salesViewModeSelect" hidden style="display:none"><option value="cumulative">월 누적</option></select>
         <!-- build 287: 달력에서 기간 고르기(달을 넘어가도 됨) — 고르면 위 '월' 대신 그 기간 -->
         <span class="sdr-wrap">
           <button type="button" id="salesDailyRangeBtn" class="sdr-btn" aria-haspopup="dialog" title="달력에서 시작 · 끝 날짜를 골라 그 기간 일별 매출을 봅니다"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span id="salesDailyRangeTxt">달력에서 기간 고르기</span></button>
@@ -2225,18 +2232,12 @@
         <!-- build 321: 일별 매출 칸에서도 카테고리 고르기(월별 카드 · 매장×월 표와 같은 값) -->
         <label for="salesDailyCat" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">카테고리</label>
         <select id="salesDailyCat" class="kk-cat-sel" style="max-width:240px;" title="전체 매출 또는 카테고리 하나 — 일별 막대 · 월별 막대 · 매장 × 월 표가 같이 바뀝니다"></select>
-        <label for="salesDateSelect" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);margin-left:10px;" data-tip="아래 '매출 종합'(전일 · 전주 · 전월 대비)과 다른 카드의 기준이 되는 날짜 — 월을 바꾸면 그 달 마지막 자료일로 맞춰집니다">기준일</label>
-        <select id="salesDateSelect" style="max-width:150px;"></select>
-        <label for="salesViewModeSelect" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);">표시 기준</label>
-        <select id="salesViewModeSelect" style="max-width:200px;">
-          <option value="cumulative">월 누적 (그 달 전체 합계)</option>
-          <option value="daily">선택일 하루</option>
-        </select>
         <select id="salesMonthPick" hidden style="display:none"></select>
         <span id="salesTrendMeta" hidden></span>
       </div>
       <div id="salesTrendBody" style="padding:4px 18px 0;"></div>
       <div id="salesDailyWrap" style="padding:12px 18px 18px;"></div>
+      <div id="salesStoreBars" class="ez ez-in" style="padding:0 18px 18px;"></div>
     </div>
     <!-- build 270: '매출 추이'(매출 종합 · 전일/전주/전월 대비) 카드와 기준일 · 표시 기준 줄은 위 '일별 매출' 카드 안으로 합침.
          '월 선택'은 일별 카드의 '월'과 같은 일이라 하나로(월 = 기준일의 달). -->
@@ -2248,7 +2249,7 @@
         <span class="store-name" id="salesMonTotTitle">매장 × 월 매출 · 전체 매출</span>
         <span class="meta" id="salesMonTotMeta">달마다 그 달 전체 매출 합계</span>
       </div>
-      <div style="padding:10px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div hidden style="display:none"><!-- build 538: 매장 · 카테고리는 맨 위 한 곳에서만 고름 -->
         <label for="salesMonTotStore" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">매장</label>
         <select id="salesMonTotStore" style="max-width:220px;"></select>
         <!-- build 275: 카테고리 고르기 — 전체 매출 / 카테고리 하나. 위 막대와 아래 '매장 × 월 매출' 표가 같이 바뀜(옛 '카테고리별 매장 순위' 카드 합침) -->
@@ -4416,7 +4417,8 @@ function kgApplySales(){
       if(!bs || bs[st]==null) return;   // 그날 매장별 매출(청구금액)이 없거나 그 매장이 없으면 건너뜀
       const c = h.byStoreCat[st] || {};
       // 상품별 파일에 이미 들어 있으면(그 매장 청구금액 = 실매출액) 두 번 더하지 않는다
-      if(bs && bs[st]!=null && Math.abs((+bs[st]||0) - Object.values(c).reduce((x,y)=> x + (+y.amount||0), 0)) <= 1) return;
+      //   build 538: 예전엔 차이 1원 이내만 '이미 있음'으로 봐서 반올림 2~3원 차이 난 날(12/18 이천 · 12/20 인천 · 12/29 김해)에 두 번 더해졌다 → 더했을 때 더 멀어지면 이미 들어 있는 것
+      { const gap = (+bs[st]||0) - Object.values(c).reduce((x,y)=> x + (+y.amount||0), 0); if(Math.abs(gap) <= Math.abs(gap - a)) return; }
       c[KG_CAT] = { qty: +v[2]||+v[1]||0, amount: a }; h.byStoreCat[st] = c; n++;
     });
   });
@@ -4611,7 +4613,7 @@ function applyStateObject(s){
     periodBStart = s.periodBStart || null; periodBEnd = s.periodBEnd || null;
     periodStore = s.periodStore || "__all__";
     SALES_CAT_MAP = (s.SALES_CAT_MAP && typeof s.SALES_CAT_MAP==="object") ? s.SALES_CAT_MAP : {};
-    if(s.salesViewMode==="daily"||s.salesViewMode==="cumulative") salesViewMode = s.salesViewMode;
+    /* build 538: 하루 · 월 누적을 한 화면에 같이 보여 줘서 표시 기준은 늘 월 누적 */
     EVENTS_COMMON = (s.EVENTS_COMMON && typeof s.EVENTS_COMMON==="object") ? s.EVENTS_COMMON : {};
     if(s.PLT_LIVE_META && typeof s.PLT_LIVE_META==="object") { PLT_LIVE_META = s.PLT_LIVE_META; setTimeout(()=>{ try{ kkNoteRefresh(); }catch(_){} }, 0); }   // build 151 · 516
     if(s.PLT_DAILY && typeof s.PLT_DAILY==="object" && s.PLT_DAILY.d) PLT_DAILY = s.PLT_DAILY;   // build 182
@@ -6202,7 +6204,7 @@ function renderSalesMonthTotals(){
   months.forEach(m=>{ const mp = monthStoreTotals(m).map||{}; Object.keys(mp).forEach(s=>sumBy[s]=(sumBy[s]||0)+(mp[s]||0)); });
   const stores = Object.keys(sumBy).filter(s=>sumBy[s]>0).sort((a,b)=>sumBy[b]-sumBy[a]);
   // build 256: 아래 매장 × 월 표와 같은 매장(selectedMonthlyStore, 저장됨)을 씀
-  if(typeof selectedMonthlyStore!=="undefined" && selectedMonthlyStore) selectedMonTotStore = selectedMonthlyStore;
+  selectedMonthlyStore = selectedMonTotStore = selectedDailyStore;   // build 538
   if(selectedMonTotStore!=="__all__" && !stores.includes(selectedMonTotStore)) selectedMonTotStore = "__all__";
   ssel.innerHTML = `<option value="__all__"${selectedMonTotStore==="__all__"?' selected':''}>전 매장 합계</option>` +
     stores.map(s=>`<option value="${escHtml(s)}"${s===selectedMonTotStore?' selected':''}>${escHtml(s)}</option>`).join("");
@@ -6253,6 +6255,7 @@ function renderSalesMonthTotals(){
    막대 = 그 달 매출(진행 중인 달은 지금까지 올라온 최신 자료 금액) · 점선 = 그 달 매장 목표(groupMonthlyTarget: 운영계획 시트 → 없으면 고정값).
    전체 매장일 때는 그리지 않음(예전 그대로). 카테고리를 고르면 목표선 없음(목표는 전체 매출 기준). */
 function salesPickMonStore(s){
+  selectedDailyStore = s; try{ renderSalesDaily(); }catch(e){ console.warn(e); }   // build 538: 위 화면도 같은 매장
   selectedMonthlyStore = s; selectedMonTotStore = s;
   const ssel = document.getElementById("salesMonTotStore"); if(ssel) ssel.value = s;
   try{ renderSalesMonthTotals(); }catch(e){ console.warn(e); }
@@ -6352,7 +6355,7 @@ function renderSalesDaily(){
   if(selectedDailyStore!=="__all__" && !stores.includes(selectedDailyStore)) selectedDailyStore = "__all__";
   ssel.innerHTML = `<option value="__all__"${selectedDailyStore==="__all__"?' selected':''}>전 매장 합계</option>` +
     stores.map(s=>`<option value="${escHtml(s)}"${s===selectedDailyStore?' selected':''}>${escHtml(s)}</option>`).join("");
-  ssel.onchange = ()=>{ selectedDailyStore = ssel.value; renderSalesDaily(); };
+  ssel.onchange = ()=> salesPickStore(ssel.value);
 
   const key = selectedDailyStore==="__all__" ? ALL_STORES_KEY : selectedDailyStore;
   // 날짜 → 매출(같은 날을 여러 번 묻기 때문에 이 그림 안에서만 기억)
@@ -6397,8 +6400,8 @@ function renderSalesDaily(){
   const md = x => `${x.m}/${x.d}`;
   const rngLbl = R ? `${from.replace(/-/g,'.')} ~ ${to.replace(/-/g,'.')} (${days.length}일)` : allM ? `전체 ${months[0].replace('-','.')} ~ ${months[months.length-1].replace('-','.')} (${months.length}개월)` : `${+from.slice(0,4)}년 ${+from.slice(5,7)}월`;
   const stLbl = (selectedDailyStore==="__all__"?"전 매장 합계":selectedDailyStore) + (catOn ? ` · ${catNm}` : "");
-  { const t = document.getElementById("salesDailyTitle"); if(t) t.textContent = `${allM?"월별":"일별"} 매출 · ${monthlyCatLabel()}`; }
-  if(meta) meta.textContent = `${rngLbl} · ${stLbl} · ${catOn?"카테고리는 아래 '월별 매출'에서 고름 · ":""}${allM?"막대 = 월 합계 · 마우스를 올리면 전월 · 전년 동월 대비 · 누르면 그 달 일별":"막대에 마우스를 올리면 전주 · 전월 · 전년 동기 대비"}`;
+  { const t = document.getElementById("salesDailyTitle"); if(t) t.textContent = catOn ? `매출 · ${catNm}` : "매출"; }
+  if(meta) meta.textContent = `${rngLbl} · ${stLbl} · ${allM?"막대를 누르면 그 달":"막대에 올리면 전주 · 전월 비교, 누르면 그날"}`;
 
   // 기간 합계의 동기간 비교 — 이번 기간에 매출이 있는 날만 짝을 지어 더한다(비교 기간도 같은 날 수)
   const cmpOf = ds => CMP.map((c,ci)=>{ let cur = 0, prev = 0, n = 0, miss = 0;
@@ -6410,19 +6413,11 @@ function renderSalesDaily(){
   { const hadP = !!SD_PERIOD;
     SD_PERIOD = null;
     if(R) SD_PERIOD = { total, n:vals.length, rngLbl:`기간 ${rngLbl}`, stLbl, catOn, sumCmp, range:true };
-    else if(catOn || selectedDailyStore!=="__all__"){
-      // build 326: 카테고리 · 매장을 고르면 '매출 종합'도 그 카테고리 · 매장 — 기준일 · 표시 기준(월 누적/하루)을 따름
-      const up = (typeof selectedSalesDate==="string" && selectedSalesDate>=from && selectedSalesDate<=to) ? selectedSalesDate : to;
-      const day1 = (typeof salesViewMode!=="undefined" && salesViewMode==="daily");
-      const f0 = allM ? up.slice(0,7)+"-01" : from;   // build 379: 전체(월별)면 기준일의 달만
-      const ds = days.filter(x=> day1 ? x.dstr===up : (x.dstr<=up && x.dstr>=f0)), vv = ds.map(x=>x.val).filter(v=>v!=null);
-      SD_PERIOD = { total:vv.reduce((a,v)=>a+v,0), n:vv.length, rngLbl: day1 ? `${up} 하루` : `${f0.slice(5).replace('-','/')}~${up.slice(5).replace('-','/')} 월 누적`, stLbl, catOn, sumCmp:cmpOf(ds), range:false, ym:up.slice(0,7), store:selectedDailyStore==="__all__"?null:selectedDailyStore };
-    }
-    if(SD_PERIOD) sdPeriodCard(); else if(hadP){ try{ renderSalesTrend(); }catch(_){} } }
+    if(SD_PERIOD) sdPeriodCard(); else if(STORE_SALES_HISTORY.length) salesTopRender(); else if(hadP){ try{ renderSalesTrend(); }catch(_){} } }
 
-  const dense = days.length > 45;
+  const dense = days.length > 45, pickD = salesCurDate();
   const every = days.length > 120 ? 14 : days.length > 62 ? 7 : days.length > 45 ? 2 : 1;
-  const cls = x => [x.hol||x.dow===0 ? "hol" : (x.dow===6 ? "sat" : ""), x.val==null ? "nodata" : "", best && x===best ? "max" : ""].filter(Boolean).join(" ");
+  const cls = x => [x.hol||x.dow===0 ? "hol" : (x.dow===6 ? "sat" : ""), x.val==null ? "nodata" : "", !R && x.dstr===pickD ? "pick" : "", best && x===best ? "max" : ""].filter(Boolean).join(" ");
   const cols = days.map((x,i)=>{
     const h = x.val==null ? 0 : Math.max(1, x.val/maxV*100);
     return `<div class="sd-col ${cls(x)}" data-i="${i}">${!dense&&x.val!=null&&x.val>0?`<div class="sd-val">${man(x.val)}${x.cnt!=null?`<span class="sd-cnt">${x.cnt.toLocaleString('ko-KR')}건</span>`:''}</div>`:''}<div class="sd-bar" style="height:calc(${h}% - ${dense?4:16}px)"></div></div>`;
@@ -6472,16 +6467,17 @@ function renderSalesDaily(){
     const x = days[+col.dataset.i];
     tip.innerHTML = `<div class="t">${x.dstr.slice(0,4)}.${x.m}.${x.d} (${wd[x.dow]})${x.hol?` · <span class="dn">${escHtml(x.hol)}</span>`:''} · ${escHtml(stLbl)}</div>
       <div class="a">${x.val==null?'<span class="na">데이터 없음</span>':won(x.val)}${x.cnt!=null?` <span class="na sm">· ${x.cnt.toLocaleString('ko-KR')}건</span>`:''}</div>
-      <table>${x.cmp.map(c=>row(c[0], c[1], c[2], c[3], x.val)).join("")}</table>`;
+      <table>${x.cmp.filter((c,i)=> i<2 || c[3]!=null).map(c=>row(c[0], c[1], c[2], c[3], x.val)).join("")}</table>`;
     place(e);
   };
   chart.onmouseleave = () => { tip.style.display = "none"; };
+  chart.onclick = e => { const col = e.target.closest(".sd-col"), x = col && days[+col.dataset.i]; if(R || !x || x.val==null) return; tip.style.display = "none"; salesPickDate(x.dstr); };
   const totEl = wrap.querySelector(".sd-sum-tot");
   if(totEl){
     const show = e => {
       tip.innerHTML = `<div class="t">${escHtml(rngLbl)} · ${escHtml(stLbl)}</div>
         <div class="a">${won(total)} <span class="na sm">(매출 있는 ${vals.length}일${cnts.length?` · ${cntTot.toLocaleString('ko-KR')}건`:''})</span></div>
-        <table>${sumCmp.map(c=>{
+        <table>${sumCmp.filter((c,i)=> i<2 || c.n).map(c=>{
           const per = c.from ? `${yLbl(c.from)}${dLbl(c.from)} ~ ${yLbl(c.to)}${dLbl(c.to)}` : "";
           if(!c.n) return `<tr><td class="k">${c.label}<br><span class="na sm">${per||"비교할 날 없음"}</span></td><td class="v na">데이터 없음</td></tr>`;
           return `<tr><td class="k">${c.label} <span class="na sm">${c.n}일${c.miss?` · ${c.miss}일 비교 자료 없음`:''}</span><br><span class="na sm">${per}</span><br><span class="na">${won(c.prev)}${c.miss?` ← 이번 기간 같은 ${c.n}일 ${won(c.cur)}`:''}</span></td>${delta(c.cur, c.prev)}</tr>`; }).join("")}</table>
@@ -6510,7 +6506,7 @@ function renderSalesDaily(){
       sts.forEach(st=>{ T += `<tr${st===selectedDailyStore?' style="background:rgba(245,178,17,.12)"':''}><td class="sd-st-name" data-st="${escHtml(st)}" style="cursor:pointer"><u style="text-decoration-color:var(--line)">${escHtml(st)}</u></td>${cell[st].map(v=>`<td><span class="num">${n(v)}</span></td>`).join("")}<td><b class="num">${n(stTot[st])}</b></td></tr>`; });
       T += `</tbody><tfoot><tr><td>합계</td>${dayTot.map(v=>`<td><b class="num">${n(v)}</b></td>`).join("")}<td><b class="num">${n(grand)}</b></td></tr></tfoot></table></div></details>`;
       wrap.insertAdjacentHTML("beforeend", T);
-      wrap.querySelectorAll(".sd-st-name").forEach(td=> td.addEventListener("click", ()=>{ const v = td.getAttribute("data-st"); selectedDailyStore = selectedDailyStore===v ? "__all__" : v; renderSalesDaily(); }));
+      wrap.querySelectorAll(".sd-st-name").forEach(td=> td.addEventListener("click", ()=>{ const v = td.getAttribute("data-st"); salesPickStore(selectedDailyStore===v ? "__all__" : v); }));
     } else if(dd.length>62){
       wrap.insertAdjacentHTML("beforeend", `<div style="margin-top:10px;font-size:12.5px;color:var(--muted2);">일자별 × 매장별 표는 62일 이하 기간에서만 보여요(지금 ${dd.length}일).</div>`);
     }
@@ -6569,7 +6565,6 @@ function sdRenderMonths(wrap, tip, place, delta, days, months, o){
     tip.style.display = "none"; try{ salesMonthPickTo(x.m); }catch(_){ selectedDailyMonth = x.m; renderSalesDaily(); } };
 }
 /* ---- build 287: 일별 매출 기간 달력 ---- */
-function sdCardWanted(){ return !!SD_RANGE || (typeof monthlyCatOn==="function" && monthlyCatOn()) || (typeof selectedDailyStore!=="undefined" && selectedDailyStore!=="__all__"); }   // build 326
 var SD_PERIOD = null;  // build 325: 기간 선택 중일 때 '매출 종합' 카드에 보일 값(renderSalesDaily가 채움)
 /* build 512: '매출 종합' 옆 — 이번 달 예상매출(월말) · 월 목표매출. 지난 달 · 기간 고름 · 카테고리 고름이면 안 보임.
    계산은 목표매출 탭 '예상 총매출'(goalsForecast)과 같은 함수. 매장 하나면 인센티브 표와 같은 방식(남은 기간 배율 × 남은 영업일). */
@@ -6586,30 +6581,63 @@ function salesMonthFcBase(ym){
   SM_FC = { key, v: f ? { f, el, dim, map:gm.map } : null };
   return SM_FC.v;
 }
-function salesMonthFcHtml(ym, store){
+function salesMonthFcNums(ym, store){
   let B = null; try{ B = salesMonthFcBase(ym); }catch(e){ console.warn("sales month forecast", e); }
-  if(!B) return "";
-  const f = B.f, mm = `${+ym.slice(5)}월`, won = v=> Math.round(v).toLocaleString(), rem = B.dim - B.el;
-  let act = f.actual, exp = f.total, tg = f.targetSum;
+  if(!B) return null;
+  const f = B.f, rem = B.dim - B.el; let act = f.actual, exp = f.total, tg = f.targetSum;
   if(store){
     const g = storeSalesGroup(resolveStoreName(store)), all = storeActiveDays(g, ym), e = storeActiveDays(g, ym, B.el);
-    act = B.map[g]||0; if(!(act>0)) return "";
+    act = B.map[g]||0; if(!(act>0)) return null;
     const rate = f.actual>0 ? f.forecastRest/f.actual : 0, remD = Math.max(0, all.days - e.days);
     exp = act + (rem>0 && e.days>0 ? act*rate*(remD/rem)*(B.el/e.days) : 0);
     tg = storeMonthTarget(g, ym, groupMonthlyTarget(g, ym)||0, null).target;
   }
-  const who = store || "전 매장", pE = tg>0 ? exp/tg*100 : null, pA = tg>0 ? act/tg*100 : null;
-  const line = (t, c)=> `<div style="margin-top:6px;font-size:14px;${c?`color:${c};font-weight:700;`:"color:var(--muted2);"}">${t}</div>`;
-  const tipE = `${who} ${mm} 예상매출(월말) ${won(exp)}원
-= ${B.el}일까지 실적 ${won(act)}원 + 남은 ${rem}일 예상 ${won(exp-act)}원
-요일 · 공휴일 · 물건 공급을 반영합니다(목표매출 탭 '예상 총매출'과 같은 계산).${store?"":`
-오차 ±${(f.rel*100).toFixed(1)}% · 신뢰도 ${f.grade}`}`;
-  const card = (id, k, v, ln, tip)=> `<div class="stat stat-c" id="${id}" data-tip="${escHtml(tip)}"><div class="stat-k">${k}</div><div class="stat-v">${v}</div>${ln}</div>`;
-  return card("salesFcExp", `${mm} 예상매출`, won(exp), pE==null ? line("목표 없음") : line(`목표의 ${pE.toFixed(1)}%`, pE>=100?"var(--up)":"var(--down)"), tipE)
-    + (tg>0 ? card("salesFcTgt", `${mm} 목표매출`, won(tg), line(`지금 ${pA.toFixed(1)}% 달성`), `${who} ${mm} 월 목표 ${won(tg)}원
-${B.el}일까지 실적 ${won(act)}원 (${pA.toFixed(1)}%)
-월말 예상은 목표보다 ${won(Math.abs(exp-tg))}원 ${exp>=tg?"많음":"부족"}`) : "");
+  return { act, exp, tg, el:B.el, rem, f };
 }
+/* build 538 (사용자): 매출 화면을 하나로 — 고르는 칸 한 줄 · 카드 6개(이날 · 결제 · 객단가 · 월 누적 · 예상마감 · 목표) · 일별 막대 하나 · 매장 막대.
+   build 533에서 위에 따로 얹었던 그림판은 지우고 이 카드 안으로 합침. 날짜 · 매장 · 카테고리는 카드 · 막대 · 표가 모두 같은 값을 씀. */
+function salesDayFn(store, cat){   // 날짜 → 매출(자료 없으면 null)
+  if(cat){ const by = new Map(); SALES_HISTORY.forEach(h=>{ if(h && h.date){ if(!by.has(h.date)) by.set(h.date, []); by.get(h.date).push(h); } });
+    return d=>{ const L = by.get(d); if(!L) return null; const g = mergeByStoreCat(L); return (store ? [store] : Object.keys(g)).reduce((a,s)=> a + (((g[s]||{})[cat]||{}).amount||0), 0); }; }
+  const by = new Map(STORE_SALES_HISTORY.map(h=>[h.date, h])), cs = new Set(SALES_HISTORY.map(h=>h.date));
+  return d=>{ const h = by.get(d); if(!h) return cs.has(d) ? storeDayBill(store||ALL_STORES_KEY, d) : null; return store ? (h.byStore[store]!=null ? +h.byStore[store]||0 : null) : Object.values(h.byStore||{}).reduce((a,v)=>a+(+v||0),0); };
+}
+function salesCurDate(){ const ds = [...new Set([...STORE_SALES_HISTORY, ...SALES_HISTORY].map(h=>h.date))].sort(); return selectedSalesDate && ds.includes(selectedSalesDate) ? selectedSalesDate : ds[ds.length-1] || null; }
+function salesPrev4(d){ return [7,14,21,28].map(n=>_mixShift(d,-n)).filter(x=> !holidayName(x)); }
+function salesTopRender(){
+  const wrap = document.getElementById("salesTrendBody"), d = salesCurDate(); if(!wrap || !d) return;
+  const store = selectedDailyStore==="__all__" ? null : selectedDailyStore, cat = monthlyCatOn() ? selectedMonthlyCat : null, val = salesDayFn(store, cat), ym = d.slice(0,7), mm = `${+ym.slice(5)}월`, wd = "일월화수목금토"[new Date(d+"T00:00:00").getDay()], md = `${+d.slice(5,7)}/${+d.slice(8)}(${wd})`;
+  const ch = new Map(STORE_SALES_HISTORY.map(h=>[h.date, h])), cnt = x=>{ const h = ch.get(x); if(cat || !h || !h.cnt) return null; if(store) return h.cnt[store]!=null ? +h.cnt[store] : null; return Object.values(h.cnt).reduce((a,v)=>a+(+v||0),0); };
+  const base = salesPrev4(d).filter(x=> !store || gaLive(store, x)), av = f=>{ const L = base.map(f).filter(v=>v!=null); return L.length ? L.reduce((a,v)=>a+v,0)/L.length : null; }, rt = (a,b)=> a!=null && b>0 ? a/b-1 : null, won = v=> v==null ? "-" : Math.round(v).toLocaleString("ko-KR")+"원";
+  const v = val(d), vA = av(val), c = cnt(d), cA = av(cnt), nDay = +d.slice(8), pm = _mixShift(ym+"-01",-1).slice(0,7), sum = m=>{ let t = 0, n = 0; for(let i=1;i<=nDay;i++){ const x = val(`${m}-${String(i).padStart(2,"0")}`); if(x!=null){ t += x; n++; } } return n ? t : null; };
+  const M = sum(ym), PM = sum(pm), F = cat ? null : salesMonthFcNums(ym, store);
+  let tg = F ? F.tg : 0; if(!F && !cat) try{ tg = store ? ezMonthTarget(storeSalesGroup(store), ym) : STORES.reduce((a,s)=>a+ezMonthTarget(s, ym),0); }catch(_){}
+  const wA = `앞 4주 ${wd}요일 평균 대비`, pc = x=> `<b>${(Math.floor(x*1000+1e-6)/10).toFixed(1)}%</b>`, tile = (id, tip, h)=> h.replace('class="bx-t"', `class="bx-t"${id?` id="${id}"`:""}${tip?` data-tip="${escHtml(tip)}"`:""}`);
+  const T = [ tile("salesDayTile", "", ezTile(`${md} 매출`, won(v), ezPill(rt(v,vA)), "", wA)) ];
+  if(!cat) T.push(tile("", "", ezTile(`${md} 결제`, c!=null ? Math.round(c).toLocaleString()+"건" : "-", ezPill(rt(c,cA)), "", wA)), tile("", "", ezTile(`${md} 객단가`, c ? won(v/c) : "-", c&&cA&&vA ? ezPill(rt(v/c, vA/cA)) : "", "", wA)));
+  T.push(tile("salesCumTile", `${mm} 1일~${nDay}일 합계 ${won(M)}\n지난달 1일~${nDay}일 ${won(PM)}\n자료: ${cat ? "상품별 매출현황 실매출액" : "매장별 매출현황 청구금액"}`, ezTile(`${mm} 누적 (1~${nDay}일)`, won(M), ezPill(rt(M,PM)), "", "지난달 같은 날까지 대비")));
+  if(F) T.push(tile("salesFcExp", `${F.el}일까지 실적 ${won(F.act)} + 남은 ${F.rem}일 예상 ${won(F.exp-F.act)}\n요일 · 공휴일 · 공급 반영(목표매출 탭과 같은 계산)${store?"":`\n오차 ±${(F.f.rel*100).toFixed(1)}% · 신뢰도 ${F.f.grade}`}`, ezTile(`${mm} 예상마감`, won(F.exp), F.tg>0 ? pc(F.exp/F.tg) : "", "", "목표 대비")));
+  if(tg>0) T.push(tile("salesFcTgt", "", ezTile(`${mm} 목표`, won(tg), pc((F?F.act:M)/tg), "", F ? `${F.el}일까지 달성률` : `${nDay}일까지 달성률`)));
+  let warn = ""; if(!store && !cat) try{ const ci = salesCoverageInfo(d); if(ci && ci.bad) warn = salesCoverageWarningHtml(d); }catch(_){}
+  wrap.innerHTML = `<div class="ez ez-in"><div class="ez-k6">${T.join("")}</div></div>${warn}`;
+  salesStoreBars(d, cat);
+}
+function salesStoreBars(d, cat){
+  const el = document.getElementById("salesStoreBars"); if(!el) return; if(SD_RANGE || !d){ el.innerHTML = ""; return; }
+  const wd = "일월화수목금토"[new Date(d+"T00:00:00").getDay()], base = salesPrev4(d), L = [];
+  const day = new Map(); [d].concat(base).forEach(x=>{ if(cat){ const H = SALES_HISTORY.filter(h=>h.date===x); day.set(x, H.length ? mergeByStoreCat(H) : null); } else { const h = STORE_SALES_HISTORY.find(h=>h.date===x); day.set(x, h ? h.byStore : null); } });
+  const val = (s,x)=>{ const m = day.get(x); if(!m) return null; return cat ? (m[s] ? ((m[s][cat]||{}).amount||0) : null) : (m[s]!=null ? +m[s]||0 : null); };
+  STORES.forEach(s=>{ const v = val(s,d); if(!(v>0)) return; const B = base.filter(x=>gaLive(s,x)).map(x=>val(s,x)).filter(x=>x!=null), b = B.length ? B.reduce((a,x)=>a+x,0)/B.length : 0;
+    L.push({ k:s, v, txt:gaWon(v), sub:ezPill(b>0?v/b-1:null), attr:`data-sd-store="${ezE(s)}"${s===selectedDailyStore?' data-on="1"':""}` }); });
+  L.sort((a,b)=>b.v-a.v);
+  el.innerHTML = L.length ? `<h3 class="ez-h">매장별 ${+d.slice(5,7)}/${+d.slice(8)}(${wd}) 매출 <span>누르면 그 매장만${selectedDailyStore==="__all__"?"":" · 한 번 더 누르면 전 매장"}</span></h3>${ezBars(L, { h:["이날\n매출",`앞 4주 ${wd}요일\n평균 대비`] })}` : "";
+}
+function salesPickStore(s){   // 매장은 한 곳에서만 고름 — 카드 · 막대 · 매장×월 표가 같이 바뀜
+  selectedDailyStore = selectedMonthlyStore = selectedMonTotStore = s || "__all__";
+  renderSalesDaily(); try{ renderSalesMonthTotals(); renderSalesMonthly(); }catch(e){ console.warn(e); } try{ saveState(); }catch(_){}
+}
+function salesPickDate(d){ const sel = document.getElementById("salesDateSelect"); if(!sel) return; sel.value = d; if(sel.value===d && sel.onchange) sel.onchange(); }
+document.addEventListener("click", e=>{ const b = e.target && e.target.closest ? e.target.closest("[data-sd-store]") : null; if(b) salesPickStore(b.dataset.sdStore===selectedDailyStore ? "__all__" : b.dataset.sdStore); });
 function sdPeriodCard(){
   const wrap = document.getElementById("salesTrendBody"), P = SD_PERIOD;
   if(!wrap || !P) return;
@@ -6618,7 +6646,7 @@ function sdPeriodCard(){
 자료: ${P.catOn ? "카테고리 매출 파일 '실매출액'" : "매장별 매출현황 '청구금액'"} · 매출 있는 날 ${P.n}일
 ` + P.sumCmp.map(s=> s.n ? `${s.label}: ${s.from}~${s.to} ${Math.round(s.prev).toLocaleString()}원 (이번 기간 같은 ${s.n}일 ${Math.round(s.cur).toLocaleString()}원)` : `${s.label}: 비교 자료 없음`).join("\n") + `
 ` + (P.range ? "'✕ 기간 해제'를 누르면 기준일 · 표시 기준(월 누적/하루) 숫자로 돌아갑니다." : "매장 · 카테고리는 아래 일별 매출 칸에서 고른 것을 따릅니다(전 매장 · 전체 매출이면 청구금액 합계).");
-  wrap.innerHTML = `<div class="stat-row">${statCard(`매출 종합 · ${P.stLbl} · ${P.rngLbl}`, Math.round(P.total).toLocaleString(), lines, tip)}${P.range||P.catOn||!P.ym ? "" : salesMonthFcHtml(P.ym, P.store)}</div>`;
+  wrap.innerHTML = `<div class="stat-row">${statCard(`매출 종합 · ${P.stLbl} · ${P.rngLbl}`, Math.round(P.total).toLocaleString(), lines, tip)}</div>`; salesStoreBars(null);
 }
 var SD_RANGE = null;   // {from, to} — null이면 '월' 고르기(1일~말일)
 try{ const o = JSON.parse(sessionStorage.getItem("kk_sd_range_v1")||"null"); if(o && /^\d{4}-\d{2}-\d{2}$/.test(o.from) && /^\d{4}-\d{2}-\d{2}$/.test(o.to)) SD_RANGE = o; }catch(_){}
@@ -6884,7 +6912,9 @@ function renderSalesDateSelect(){
   sel.innerHTML = sortedDesc.map(d=>`<option value="${d}"${d===selectedSalesDate?' selected':''}>${d}</option>`).join("");
   sel.onchange = ()=>{
     selectedSalesDate = sel.value;
-    if(selectedDailyMonth !== "__allm__" && selectedDailyMonth !== sel.value.slice(0,7)){ selectedDailyMonth = sel.value.slice(0,7); try{ renderSalesDaily(); }catch(_){} }   // build 270
+    if(selectedDailyMonth !== "__allm__" && selectedDailyMonth !== sel.value.slice(0,7)) selectedDailyMonth = sel.value.slice(0,7);
+    if(SD_RANGE){ SD_RANGE = null; try{ sessionStorage.removeItem("kk_sd_range_v1"); }catch(_){} }
+    try{ renderSalesDaily(); }catch(_){}   // build 270 · 538
     renderSalesTrend(); renderSalesAgg();
     renderSalesStoreList(); renderSalesDetail();
     renderSalesCatSelect(); renderSalesCatRank();
@@ -7154,43 +7184,8 @@ function renderSalesTrend(){
     wrap.innerHTML = `<p class="trend-empty">· <b>매장별 매출 업로드(일자별)</b>로 매출현황-YYYYMMDD 파일을 올리면 그 달 누적 매출(청구금액)과 전일·전주·전월 대비 증감이 표시됩니다.<br>· 여러 날짜를 한 번에 끌어다 놓아도 되고, 날짜별로 누적 저장됩니다.<br>· 카테고리별 구성은 <b>카테고리별 매출 업로드</b>(상품별 파일)로 따로 올립니다.</p>`;
     return;
   }
-  if(sdCardWanted()){ try{ renderSalesDaily(); }catch(_){} if(SD_PERIOD) return; }   // build 325·326: 기간 · 카테고리 · 매장 고름 → 일별 매출과 같은 값
-  if(hasStore){
-    const dates = Array.from(new Set([...STORE_SALES_HISTORY.map(h=>h.date), ...SALES_HISTORY.map(h=>h.date)])).sort();
-    const upto = (selectedSalesDate && dates.includes(selectedSalesDate)) ? selectedSalesDate : dates[dates.length-1];
-    const grand = m => m ? Object.values(m).reduce((a,v)=>a+v,0) : null;
-    const cur = grand(storeSalesMapAt(upto)) || 0;
-    const shift = (dstr,days)=>{ const d=parseYMD(dstr); d.setDate(d.getDate()-days); return fmtDate(d); };
-    // build 67: setMonth(-1)은 31일에 "9월 31일→10월 1일"처럼 넘쳐 같은 달 1일과 비교했다 → oneMonthBefore(말일 보정)로 교체.
-    const prevMonthSameDay = fmtDate(oneMonthBefore(parseYMD(upto)));
-    // 그날 파일이 일부 매장만 담고 있으면(9/21 사고 케이스) 큰 숫자 자리에 잘못된 합계(예: -31,440원)를
-    // 그대로 헤드라인으로 내보내지 않는다 — "숫자가 나왔으니 맞겠지"로 오인하기 쉬워서, 대비%까지
-    // 같이 무의미해지므로 숫자 대신 경고 상태로 바꾸고 원래 합계는 참고용으로만 작게 보여준다(build 52).
-    const covInfo = (salesViewMode==="daily") ? salesCoverageInfo(upto) : null;
-    const isCum = salesViewMode!=="daily";
-    const card = (covInfo && covInfo.bad)
-      ? statCard(`매출 종합 · ${salesModeLabel()} · 청구금액 기준`, `⚠ 데이터 이상`, [
-          `<div class="delta-line"><span class="lbl">파일 내 합계(참고용)</span><span class="delta" style="color:var(--red);">${Math.round(cur).toLocaleString()}원 · 매장 ${covInfo.n}/${covInfo.typical}곳만 반영</span></div>`,
-          `<div class="delta-line"><span class="lbl">전일/전주/전월 대비</span><span class="delta na">매장 데이터 누락으로 비교 불가</span></div>`
-        ])
-      : statCard(`매출 종합 · ${salesModeLabel()} · 청구금액 기준`, Math.round(cur).toLocaleString(), [
-          // build 474: 월 누적에서 전일·전주 대비는 누적 일수가 달라(1~17일 vs 1~10일) 부풀려진 값 → 전월(같은 기간)만 표시
-          ...(isCum ? [] : [
-            deltaLineMoney("전일 대비", cur, grand(storeSalesMapAt(shift(upto,1)))),
-            deltaLineMoney("전주 대비", cur, grand(storeSalesMapAt(shift(upto,7))))
-          ]),
-          deltaLineMoney(isCum ? "전월 대비 (같은 기간)" : "전월 대비", cur, grand(storeSalesMapAt(prevMonthSameDay)))
-        ], `전 매장 매출 합계(원)입니다.
-자료: 매장별 매출현황 파일의 '청구금액'(매장 POS 결제 금액)
-기준일: ${upto} · ${salesModeLabel()} · 매장 ${Object.keys(storeSalesMapAt(upto)||{}).length}곳
-${isCum ? `월 누적은 누적 일수가 같은 전월 같은 기간끼리만 비교합니다.` : `전일: ${shift(upto,1)} ${Math.round(grand(storeSalesMapAt(shift(upto,1)))||0).toLocaleString()}원
-전주(같은 요일): ${shift(upto,7)} ${Math.round(grand(storeSalesMapAt(shift(upto,7)))||0).toLocaleString()}원`}
-전월 같은 날: ${prevMonthSameDay} ${Math.round(grand(storeSalesMapAt(prevMonthSameDay))||0).toLocaleString()}원
-카테고리별 매출은 다른 파일(상품별 매출현황 '실매출액')이라 합계가 조금 다를 수 있습니다.`);
-    const covWarn = (covInfo && covInfo.bad) ? salesCoverageWarningHtml(upto) : "";
-    wrap.innerHTML = `<div class="stat-row">${card}${salesMonthFcHtml(upto.slice(0,7), null)}</div>${covWarn}`;
-    return;
-  }
+  if(SD_RANGE){ try{ renderSalesDaily(); }catch(_){} if(SD_PERIOD) return; }   // build 325·326: 기간 · 카테고리 · 매장 고름 → 일별 매출과 같은 값
+  if(hasStore){ salesTopRender(); return; }
   // 일자별 파일이 없을 때만: 예전처럼 상품별 파일 기반 총합(세일적용가)으로 표시
   const mapOf = snap => !snap ? null : (salesViewMode==="daily" ? snap.byStoreCat : cumulativeSalesMap(snap.date));
   const latestTotal = salesGrandTotal(activeSalesMap());
@@ -9783,6 +9778,8 @@ function monthStoreTotals(month, maxDay){
   const billTot = Object.values(bill).reduce((a,v)=>a+v,0);
   const realTot = Object.values(real).reduce((a,v)=>a+v,0);
   // 그 달에 더 완전한(합계 큰) 소스를 채택. 청구금액이 그 달 일부만 올라온 경우(예: 5월)엔 실매출액이 채택되어 실제 총액과 맞는다.
+  // build 538: 두 파일은 반올림 몇 원만 다른데 '큰 쪽'을 고르다 보니 달마다 기준이 바뀌었다 → 청구금액 파일이 그 달 날짜를 다 갖고 있으면 항상 청구금액(98% 미만이면 매장이 빠진 것으로 보고 예전 규칙)
+  if(billTot>0 && billTot >= realTot*0.98){ const bd = new Set(STORE_SALES_HISTORY.filter(inRange).map(h=>h.date)); if(SALES_HISTORY.filter(inRange).every(h=> bd.has(h.date))) return { map: bill, total: billTot, source: "청구금액" }; }
   if(billTot>=realTot && billTot>0) return { map: bill, total: billTot, source: "청구금액" };
   if(realTot>0) return { map: real, total: realTot, source: "실매출액" };
   return { map: bill, total: billTot, source: "청구금액" };
@@ -32081,8 +32078,8 @@ window.addEventListener("load", kkMarkClosedSoon); setTimeout(kkMarkClosed, 1200
 /* ================= build 533: 쉬운 화면 — 탭마다 맨 위에 그림판 하나, 표는 '자세한 표 보기'를 눌렀을 때만 =================
    그림판(#ez-키)은 기존 화면을 지우지 않고 앞에 놓는다. 숫자는 모두 기존 계산(goalsBuildContext · gaBase · goalsSupplyDetail · sxStore · convCells)을 그대로 쓴다.
    숨긴 표로 가는 링크(scrollIntoView · kkFoldOpenFor)를 누르면 저절로 펴진다. 자동 검사에서는 늘 펴 둔다. */
-const EZ_LS = "kk_ez_open_v1", EZ_HOST = { sales:"view-sales", "01":"gsub-01", "10":"gsub-10", "11":"gsub-11", "12":"gsub-12" };
-let EZ_OPEN = {}, EZ_DATE = "", _ezT = null; try{ EZ_OPEN = JSON.parse(localStorage.getItem(EZ_LS)||"{}") || {}; }catch(_){}
+const EZ_LS = "kk_ez_open_v1", EZ_HOST = { "01":"gsub-01", "10":"gsub-10", "11":"gsub-11", "12":"gsub-12" };
+let EZ_OPEN = {}, _ezT = null; try{ EZ_OPEN = JSON.parse(localStorage.getItem(EZ_LS)||"{}") || {}; }catch(_){}
 const EZ_TEST = (()=>{ try{ return !!navigator.webdriver && localStorage.getItem("kk_fold_test")!=="1"; }catch(_){ return false; } })();
 const ezE = s=> escHtml(String(s==null?"":s)), ezPc = v=> v==null || !isFinite(v) ? "-" : `${Math.floor(v*100+1e-6)}%`, ezM = m=> `${+m.slice(5)}월`;
 const ezN1 = v=> (Math.round((v||0)*10)/10).toLocaleString();
@@ -32173,61 +32170,35 @@ function ez12(){
     + `<div class="ga-main"><section class="bx-t"><span class="bx-k">전환율 = 매출 ÷ 받은 물건값</span><div class="ga-top"><span class="ga-big">${T.conv!=null?Math.round(T.conv)+"%":"-"}</span></div><div class="ga-keys"><span class="ga-k">받은 물건값 <b>${gaWon(T.a)}</b></span><span class="ga-k">매출 <b>${gaWon(T.s)}</b></span></div></section><section class="bx-t"><span class="bx-k">달마다 전환율 (%)</span>${ezCols(cols)}</section></div>`
     + `<div class="ez-two">${ezSec("카테고리", "세로선 = 전체 평균", ezBars(L.map(x=>({ k:x.g, v:Math.min(x.c,150), mark:Math.min(T.conv||0,150), txt:Math.round(x.c)+"%", sub:gaWon(x.a), low:x.c<T.conv*0.7 })), { one:1, max:150, h:["전환율","받은\n물건값"] }))}${ezSec("매장", "누르면 그 매장", ezBars(S.map(o=>({ k:o.s, v:Math.min(o.x.conv,150), mark:Math.min(T.conv||0,150), txt:Math.round(o.x.conv)+"%", sub:gaWon(o.x.a), low:o.x.conv<T.conv*0.7, attr:`data-ez-store="${ezE(o.s)}"` })), { one:1, max:150, h:["전환율","받은\n물건값"] }))}</div><p class="ez-note">지난달 재고가 섞이므로 참고값입니다.</p>`;
 }
-function ezSales(){
-  const B = gaBase(); if(!B) return ""; const d = EZ_DATE && B.S[EZ_DATE] ? EZ_DATE : B.last, W = "일월화수목금토", wd = x=> new Date(x+"T00:00:00").getDay(), tot = x=> Object.values(B.S[x].byStore).reduce((a,v)=>a+(+v||0),0), cnt = x=> B.S[x].cnt ? Object.values(B.S[x].cnt).reduce((a,v)=>a+(+v||0),0) : null;
-  const base = [7,14,21,28].map(n=>_mixShift(d,-n)).filter(x=>B.S[x] && !holidayName(x)), av = f=>{ const L = base.map(f).filter(v=>v!=null); return L.length ? L.reduce((a,v)=>a+v,0)/L.length : null; };
-  const t = tot(d), tA = av(tot), c = cnt(d), cA = av(cnt), m = d.slice(0,7), md = B.dates.filter(x=>x.slice(0,7)===m && x<=d).reduce((a,x)=>a+tot(x),0), pm = B.dates.filter(x=>x.slice(0,7)===_mixShift(m+"-01",-1).slice(0,7) && +x.slice(8)<=+d.slice(8)).reduce((a,x)=>a+tot(x),0);
-  const days = B.dates.filter(x=>x<=d).slice(-21).map(x=>({ k:`${+x.slice(8)}`, v:tot(x), txt:"", on:x===d, red:wd(x)===0||!!holidayName(x), attr:`data-ez-day="${x}" aria-label="${x} ${gaWon(tot(x))}원"` }));
-  const L = Object.keys(B.S[d].byStore).filter(s=>STORES.includes(s) && +B.S[d].byStore[s]>0).map(s=>{ const v = +B.S[d].byStore[s], b = av(x=>gaLive(s,x) && B.S[x].byStore[s]!=null ? +B.S[x].byStore[s] : null); return { k:s, v, txt:gaWon(v), sub:ezPill(b>0?v/b-1:null), attr:`data-ez-store="${ezE(s)}"` }; }).sort((a,b)=>b.v-a.v);
-  const sel = `<select data-ez-date data-keep-order="1">${B.dates.slice(-62).reverse().map(x=>`<option value="${x}"${x===d?" selected":""}>${+x.slice(5,7)}/${+x.slice(8)} (${W[wd(x)]})</option>`).join("")}</select>`;
-  const wA = `앞 4주 ${W[wd(d)]}요일 평균 대비`;
-  return ezHd("매출", sel) + `<div class="ez-k4">${ezTile("이날 매출", gaWon(t)+"원", ezPill(tA?t/tA-1:null), "", wA)}${ezTile("결제", c!=null?Math.round(c).toLocaleString()+"건":"-", ezPill(c!=null&&cA?c/cA-1:null), "", wA)}${ezTile("객단가", c?Math.round(t/c).toLocaleString()+"원":"-", ezPill(c&&cA&&tA?(t/c)/(tA/cA)-1:null), "", wA)}${ezTile(`${ezM(m)} 누적`, gaWon(md)+"원", ezPill(pm>0?md/pm-1:null), "", "지난달 같은 날까지 대비")}</div>${holidayName(d)?`<p class="ez-note">${ezE(holidayName(d))}</p>`:""}`
-    + ezSec("최근 3주", "올리면 비교, 누르면 그날", ezCols(days)) + ezSec("매장", "누르면 그 매장", ezBars(L, { h:["이날\n매출",`앞 4주 ${W[wd(d)]}요일\n평균 대비`] }));
-}
-/* build 534: '최근 3주' 막대에 마우스를 올리면 전주 · 전월 대비 — 날짜 고르는 법은 아래 일별 매출 막대와 같음(전주 = 7일 전, 전월 = 전월에서 같은 요일 중 가장 가까운 날) */
-function ezPrevMonthDay(d){
-  const pe = _mixShift(d.slice(0,7)+"-01", -1), n = +pe.slice(8), dd = +d.slice(8), base = Math.min(dd, n), dow = new Date(d+"T00:00:00").getDay(); let best = null;
-  for(let k=1; k<=n; k++){ const x = `${pe.slice(0,8)}${String(k).padStart(2,"0")}`; if(new Date(x+"T00:00:00").getDay()!==dow) continue; const g = Math.abs(k-base); if(!best || g<best.g || (g===best.g && k<=dd)) best = { x, g }; }
-  return best ? best.x : null;
-}
-function ezDayTipHtml(d){
-  const B = gaBase(); if(!B || !B.S[d]) return "";
-  const tot = x=> x && B.S[x] ? Object.values(B.S[x].byStore).reduce((a,v)=>a+(+v||0),0) : null, won = v=> Math.round(v).toLocaleString("ko-KR")+"원", lb = x=> `${+x.slice(5,7)}/${+x.slice(8)}(${"일월화수목금토"[new Date(x+"T00:00:00").getDay()]})`, cur = tot(d);
-  const row = (k, x)=>{ const v = tot(x); if(!(v>0)) return `<tr><td class="k">${k} <span class="na">${x?lb(x):""}</span></td><td class="v na">자료 없음</td></tr>`;
-    const f = cur-v; return `<tr><td class="k">${k} <span class="na">${lb(x)}</span><br><span class="na">${won(v)}</span></td><td class="v ${f>0?"up":f<0?"dn":""}">${f>0?"▲":f<0?"▼":"－"} ${Math.abs(f/v*100).toFixed(1)}%<br>${f>=0?"+":"−"}${won(Math.abs(f))}</td></tr>`; };
-  return `<div class="t">${lb(d)}${holidayName(d)?" · "+ezE(holidayName(d)):""}</div><div class="a">${won(cur)}</div><table>${row("전주 대비", _mixShift(d,-7))}${row("전월 대비", ezPrevMonthDay(d))}</table>`;
-}
-{ let tip = null, day = ""; const hide = ()=>{ if(tip && day){ tip.style.display = "none"; day = ""; } };
-  document.addEventListener("mousemove", e=>{ const c = e.target && e.target.closest ? e.target.closest(".ez [data-ez-day]") : null; if(!c){ hide(); return; }
-    if(!tip){ tip = document.createElement("div"); tip.id = "ezDayTip"; tip.className = "sd-tip"; document.body.appendChild(tip); }
-    if(day!==c.dataset.ezDay){ const h = ezDayTipHtml(c.dataset.ezDay); if(!h){ hide(); return; } tip.innerHTML = h; day = c.dataset.ezDay; tip.style.display = "block"; }
-    const w = tip.offsetWidth, t = tip.offsetHeight; let x = e.clientX+14, y = e.clientY+14; if(x+w>innerWidth-8) x = e.clientX-w-14; if(y+t>innerHeight-8) y = e.clientY-t-14; tip.style.left = Math.max(8,x)+"px"; tip.style.top = Math.max(8,y)+"px"; });
-  document.addEventListener("scroll", hide, true); document.addEventListener("mouseleave", hide); }
 function ez04(){   // 카테고리 탭: 위 그림판(#mixWrap)만 두고 월별 추이 · 전사 표 · 기간 비교는 접음
   const h = document.getElementById("gsub-04"), m = document.getElementById("mixWrap"); if(!h || !m || !m.querySelector("#gaBox")) return; let b = document.getElementById("ez4more");
   if(!b){ b = document.createElement("div"); b.id = "ez4more"; b.className = "ga-btns ez-more"; b.innerHTML = '<button type="button" class="ga-btn g" data-ez-more="04"></button>'; m.after(b); }
   const open = EZ_TEST || !!EZ_OPEN["04"]; h.classList.toggle("ez-fold4", !open); b.firstChild.textContent = open ? "자세한 표 접기" : "자세한 표 보기";
 }
-function ezApply(k){ if(k==="04"){ ez04(); return; } const h = document.getElementById(EZ_HOST[k]); if(!h) return; const open = EZ_TEST || !!EZ_OPEN[k]; h.classList.toggle("ez-fold", !open && !!h.querySelector(":scope > .ez .ga-hd")); const b = h.querySelector(":scope > .ez [data-ez-more]"); if(b) b.textContent = open ? "자세한 표 접기" : "자세한 표 보기"; }
+function ezS(){   // build 538: 매출 — 매장×월 표 · 킹고프리 · 일자×매장 표만 접음
+  const h = document.getElementById("view-sales"), c = document.getElementById("salesDailyCard"); if(!h || !c) return; let b = document.getElementById("ezSmore");
+  if(!b){ b = document.createElement("div"); b.id = "ezSmore"; b.className = "ga-btns ez-more"; b.innerHTML = '<button type="button" class="ga-btn g" data-ez-more="sales"></button>'; c.after(b); }
+  const open = EZ_TEST || !!EZ_OPEN.sales; h.classList.toggle("ez-foldS", !open); b.firstChild.textContent = open ? "자세한 표 접기" : "자세한 표 보기";
+}
+function ezApply(k){ if(k==="04"){ ez04(); return; } if(k==="sales"){ ezS(); return; } const h = document.getElementById(EZ_HOST[k]); if(!h) return; const open = EZ_TEST || !!EZ_OPEN[k]; h.classList.toggle("ez-fold", !open && !!h.querySelector(":scope > .ez .ga-hd")); const b = h.querySelector(":scope > .ez [data-ez-more]"); if(b) b.textContent = open ? "자세한 표 접기" : "자세한 표 보기"; }
 function ezSet(k, on){ EZ_OPEN[k] = on ? 1 : 0; try{ localStorage.setItem(EZ_LS, JSON.stringify(EZ_OPEN)); }catch(_){} ezApply(k); if(on) try{ window.dispatchEvent(new Event("resize")); }catch(_){} }
 function ezDraw(){
-  const vs = document.getElementById("view-sales"), vg = document.getElementById("view-goals"), k = vs && !vs.hidden ? "sales" : vg && !vg.hidden && EZ_HOST[goalsSubTab] ? goalsSubTab : ""; if(vg && !vg.hidden && goalsSubTab==="04"){ ez04(); return; } if(!k) return;
+  const vs = document.getElementById("view-sales"), vg = document.getElementById("view-goals"), k = vs && !vs.hidden ? "" : vg && !vg.hidden && EZ_HOST[goalsSubTab] ? goalsSubTab : ""; if(vg && !vg.hidden && goalsSubTab==="04"){ ez04(); return; } if(vs && !vs.hidden){ ezS(); return; } if(!k) return;
   const h = document.getElementById(EZ_HOST[k]); let w = h.querySelector(":scope > .ez"); if(!w){ w = document.createElement("div"); w.className = "ez"; w.id = "ez-"+k; w.setAttribute("data-cz-skip","1"); h.insertBefore(w, h.firstChild); }
-  let html = ""; try{ if(k==="sales") html = ezSales(); else if(k==="12") html = ez12(); else { const ctx = goalsBuildContext(); html = ctx ? (k==="01"?ez01:k==="10"?ez10:ez11)(ctx) : ""; } }catch(e){ console.warn("ez "+k, e); html = ""; }
+  let html = ""; try{ if(k==="12") html = ez12(); else { const ctx = goalsBuildContext(); html = ctx ? (k==="01"?ez01:k==="10"?ez10:ez11)(ctx) : ""; } }catch(e){ console.warn("ez "+k, e); html = ""; }
   if(html) html += `<div class="ga-btns ez-more"><button type="button" class="ga-btn g" data-ez-more="${k}"></button></div>`;
   if(w._h!==html){ w._h = html; w.innerHTML = html; } ezApply(k);
 }
 function ezLater(){ if(_ezT) return; _ezT = setTimeout(()=>{ _ezT = null; ezDraw(); }, 40); }
 ["afterChange","renderGoals","selectGoalsSub","selectTab","renderSalesAgg","g11Rerender","renderConv","renderCenterStock"].forEach(fn=>{ const f = window[fn]; if(typeof f!=="function" || f._ez) return; const w = function(){ const r = f.apply(this, arguments); ezLater(); return r; }; w._ez = true; window[fn] = w; });
-{ const f = kkFoldOpenFor; kkFoldOpenFor = el=>{ if(el && el.closest && !el.closest(".ez")) Object.keys(EZ_HOST).forEach(k=>{ const h = document.getElementById(EZ_HOST[k]); if(h && h!==el && h.contains(el) && h.classList.contains("ez-fold")) ezSet(k, true); }); if(el && el.closest && el.closest("#catTrendWrap,#goals04Wrap,#periodCard") && el.closest(".ez-fold4")) ezSet("04", true); return f(el); }; }
+{ const f = kkFoldOpenFor; kkFoldOpenFor = el=>{ if(el && el.closest && !el.closest(".ez")) Object.keys(EZ_HOST).forEach(k=>{ const h = document.getElementById(EZ_HOST[k]); if(h && h!==el && h.contains(el) && h.classList.contains("ez-fold")) ezSet(k, true); }); if(el && el.closest && el.closest("#catTrendWrap,#goals04Wrap,#periodCard") && el.closest(".ez-fold4")) ezSet("04", true); if(el && el.closest && el.closest("#salesMonTotCard,#kgSumCard,.sd-st") && el.closest(".ez-foldS")) ezSet("sales", true); return f(el); }; }
 document.addEventListener("click", e=>{ const t = e.target; if(!t || !t.closest) return;
-  if(t.closest("#kfAll")){ setTimeout(()=>{ const b = document.getElementById("kfAll"), on = !!b && /접기/.test(b.textContent); Object.keys(EZ_HOST).concat("04").forEach(k=>ezSet(k, on)); }, 0); return; }
-  const b = t.closest("[data-ez-more],[data-ez-store],[data-ez-month],[data-ez-day]"); if(!b) return;
+  if(t.closest("#kfAll")){ setTimeout(()=>{ const b = document.getElementById("kfAll"), on = !!b && /접기/.test(b.textContent); Object.keys(EZ_HOST).concat("04", "sales").forEach(k=>ezSet(k, on)); }, 0); return; }
+  const b = t.closest("[data-ez-more],[data-ez-store],[data-ez-month]"); if(!b) return;
   if(b.dataset.ezMore){ ezSet(b.dataset.ezMore, !EZ_OPEN[b.dataset.ezMore]); return; }
-  if(b.dataset.ezDay){ EZ_DATE = b.dataset.ezDay; ezDraw(); return; }
   if(b.dataset.ezMonth){ GOALS11_MONTH = b.dataset.ezMonth; g11Rerender(); return; }
   ezGo(b.dataset.ezStore); });
-document.addEventListener("change", e=>{ const s = e.target; if(!s || !s.matches) return; if(s.matches("[data-ez-pick]")) ezGo(s.value); else if(s.matches("[data-ez-date]")){ EZ_DATE = s.value; ezDraw(); } });
+document.addEventListener("change", e=>{ const s = e.target; if(!s || !s.matches) return; if(s.matches("[data-ez-pick]")) ezGo(s.value); });
 function ezGo(s){ G11_SEL = { mode:"single", sel:s?[s]:[] }; g11Save(); const vg = document.getElementById("view-goals"); if(vg.hidden){ goalsSubTab = "11"; selectTab("goals"); } else if(goalsSubTab!=="11") selectGoalsSub("11"); else g11Rerender(); ezDraw(); const w = document.getElementById("ez-11"); if(w) w.scrollIntoView({ block:"start" }); }
 ezLater(); window.addEventListener("load", ezLater);
 </script>
