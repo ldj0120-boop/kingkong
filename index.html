@@ -2084,7 +2084,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 539 · 2026-12-30</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 540 · 2026-12-30</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -5355,7 +5355,7 @@ function freshInfo(){
       if(!k || !at) return { label:"운영계획", txt:"엑셀 고정값", cls:"warn", tip:"목표매출 · 공급계획이 아직 승현 사이트 '5. 매장운영'에서 안 받아졌습니다 — 사이트에 저장된 운영계획 엑셀 값을 씁니다. 관리자가 승현 로그인하면 자동으로 받습니다." };
       const df = opsPlanDiff(); const cm = fmtDate(new Date()).slice(0,7);
       return { label:"운영계획", txt:`승현 ${+k.slice(5)}월 계획`, cls:"ok",
-               tip:`목표매출 · 공급계획 = 승현 사이트 '5. 매장운영' ${k} 계획${k<cm?` (${cm}은 아직 안 고쳐 ${k} 계획을 이어 씀)`:""} · ${at.toLocaleString("ko-KR")}에 받음 · 운영 목표 합계 ${Math.round((df?df.ops:0)/1e6).toLocaleString()}백만원 · 승현 계획표에 없는 매장(동김해점 등)은 사이트 고정값 · 27년 월 목표매출은 사업계획 매장별 목표(연 550억)` };
+               tip:`목표 PLT = 운영 종합계획 엑셀(승현 계획 안 씀) · 목표매출 = 승현 사이트 '5. 매장운영' ${k} 계획${k<cm?` (${cm}은 아직 안 고쳐 ${k} 계획을 이어 씀)`:""} · ${at.toLocaleString("ko-KR")}에 받음 · 운영 목표 합계 ${Math.round((df?df.ops:0)/1e6).toLocaleString()}백만원 · 승현 계획표에 없는 매장(동김해점 등)은 사이트 고정값 · 27년 월 목표매출은 사업계획 매장별 목표(연 550억)` };
     })(),
     (()=>{ // build 151: 승현 사이트 매장 PLT 재고(관리자 브라우저가 로그인해 받은 시각)
       const at = PLT_LIVE_META && PLT_LIVE_META.at ? new Date(PLT_LIVE_META.at) : null;
@@ -10592,7 +10592,12 @@ function opsMonthKey(ym){   // 그 달에 쓰는 승현 계획 달(없으면 nul
   return pick || ks[0];
 }
 function opsMonth(ym){ const k = opsMonthKey(ym); return k ? OPS_PLAN.months[k] : null; }
-function planOf(store, ym){ const M = opsMonth(ym); return opsStoreOf(M, store, ym) || SUPPLY_PLAN[store] || null; }
+/* build 540 (사용자 2026-12-30): 목표 PLT는 전 카테고리 · 전 매장 · 모든 달 = '매장별_운영_종합계획 최종본' 엑셀(SUPPLY_PLAN).
+   승현 계획은 11월부터 PLT가 줄어(XLC 469 → 196) 100%로 잘못 보였다 — build 280의 '승현 값 그대로'는 PLT에선 끝. 매출 목표 금액(storeTargetOf)은 그대로 승현 회사 목표 · 27년 사업계획.
+   엑셀에 없는 매장만 승현 계획. */
+// 엑셀에 칸이 없는 카테고리 = 목표 0 (받은 물량이 합계에서 빠지지 않게). 패션관광주점은 XLC · 패션사입만(사용자 2026-11-19)이라 그대로
+Object.keys(SUPPLY_PLAN).forEach(st=>{ if(OPS_PIN[st]) return; ["상온","XLA","XLB","XLC","XLK","XLW","XLG","XLS"].forEach(c=>{ const P = SUPPLY_PLAN[st]; if(P.plt[c]==null) P.plt[c] = 0; if(P.target && P.target[c]==null) P.target[c] = 0; }); });
+function planOf(store, ym){ return SUPPLY_PLAN[store] || opsStoreOf(opsMonth(ym), store, ym) || null; }
 function planParamsOf(ym){ const M = opsMonth(ym); if(!(M && M.params && Object.keys(M.params).length)) return SUPPLY_PLAN_PARAMS; if(M.params["사입"]) return M.params; const o = Object.assign({}, M.params); o["사입"] = SUPPLY_PLAN_PARAMS["사입"]; return o; }   // build 348: 승현 계획에 없는 "사입"(패션관광주점) 단가는 고정값
 // build 415 (2026-12-01 사용자): 월 목표매출 = 승현 '회사 목표'(company_target). 없으면(0) 운영 목표(PLT×단가×전환율 합).
 //   운영 목표(opTotal)는 공급계획 기대매출(goalsSupplyDetail planRev)로만 계속 씀.
@@ -32149,7 +32154,7 @@ function ez11(ctx){
     + `<div class="ga-main">${ezHero(done, exp, target, `${ezM(m)} ${now?"월말 예상 달성률":"달성률"}`)}<section class="bx-t"><span class="bx-k">달마다 달성률 % (매출 ÷ 목표, 누르면 그 달)</span>${ezMonthCols(ctx, [s], x=>`data-ez-month="${x}"`, m)}</section></div>`
     + `<div class="ez-k4">${ezTile("하루 매출 · 최근 4주", gaWon(X.v/28)+"원", ezPill(rt(dX,dY)), "", w4)}${ezTile("하루 결제 · 최근 4주", X.n?Math.round(X.c/X.n).toLocaleString()+"건":"-", X.n&&Y.n?ezPill(rt(X.c/X.w,Y.c/Y.w)):"", "", w4)}${ezTile("객단가 · 최근 4주", uX?Math.round(uX).toLocaleString()+"원":"-", uY?ezPill(rt(uX,uY)):"", "", w4)}${ezTile("매장 재고", q?ezN1(q.now)+" PLT":"-", "", q&&q.days!=null?`${Math.round(q.days)}일치`:"")}</div><p class="ez-note">최근 4주 ${md4(a1)}~${md4(B.last)} · 앞 4주 ${md4(b0)}~${md4(b1)}</p>`
     + ezSec("할 일", ops.length?"막대 = 4주씩 24주 하루 매출 · 평소 = 그 앞 20주":"", cards.length ? `<div class="ga-cds">${cards.join("")}</div>` : "<p>평소보다 뚜렷하게 떨어진 곳 없음</p>")
-    + `<div class="ez-two">${ezSec("카테고리 매출", now?"▲▼ = 최근 4주 하루 매출을 앞 4주와 비교":"", ezBars(cats.map(g=>({ k:g, v:G[g], txt:gaWon(G[g]), sub:ezPill(chg(g)) })), { one:1, h:[`${ezM(m)}\n매출`, now?"앞 4주\n대비":""] }))}${plan.length?ezSec("받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(plan, { one:1, max:100, h:["계획\n대비","받음 /\n계획 PLT"] })):""}</div>`;
+    + `<div class="ez-two">${ezSec("카테고리 매출", now?"▲▼ = 최근 4주 하루 매출을 앞 4주와 비교":"", ezBars(cats.map(g=>({ k:g, v:G[g], txt:gaWon(G[g]), sub:ezPill(chg(g)) })), { one:1, h:[`${ezM(m)}\n매출`, now?"앞 4주\n대비":""] }))}${plan.length?ezSec("받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(plan, { one:1, max:100, h:["목표\n대비","받음 /\n목표 PLT"] })):""}</div>`;
 }
 function ez10(ctx){
   const m = ctx.curMonth, env = g11Env(ctx), SD = env.SD && env.SD.month===m ? env.SD : goalsSupplyDetail(ctx, m), B = gaBase();
@@ -32157,8 +32162,8 @@ function ez10(ctx){
   const st = STORES.filter(s=>!isNonDirectStore(s) && (!B || gaLive(s,B.last))).map(s=>({ s, q:ezStock(s, env) })).filter(x=>x.q && x.q.days!=null).sort((a,b)=>a.q.days-b.q.days), lo = st.filter(x=>x.q.days<=7), hi = st.filter(x=>x.q.days>=30);
   let cen = null; try{ cen = centerStockTable("cat"); }catch(_){}
   return ezHd(`${ezM(m)} 물량`, `<span class="mix-lb">신선 제외</span>`)
-    + `<div class="ez-k4">${ezTile("받은 물량", ezN1(A)+" PLT", "", `계획의 ${P>0?ezPc(A/P):"-"}`)}${ezTile("오늘까지 받아야 할 양", ezN1(P*SD.prorate)+" PLT", "", `계획의 ${ezPc(SD.prorate)}`)}${ezTile("⚠ 재고 7일 이하", lo.length+"곳", "", "먼저 출고")}${ezTile("센터 재고", cen?ezN1(cen.tot)+" PLT":"-", "", cen&&CENTER_STOCK.date?`${CENTER_STOCK.date.slice(5).replace("-","/")} 기준`:"")}</div>`
-    + ezSec("카테고리별 받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(C.map(c=>({ k:G11_PLAN_LABEL[c.cat]||c.cat, v:c.actualPLT/c.planPLTFull*100, mark:SD.prorate*100, txt:ezPc(c.actualPLT/c.planPLTFull), sub:`${ezN1(c.actualPLT)} / ${ezN1(c.planPLTFull)}`, low:c.actualPLT<c.planPLT*0.7 })), { max:100, h:["계획\n대비","받음 /\n계획 PLT"] }))
+    + `<div class="ez-k4">${ezTile("받은 물량", ezN1(A)+" PLT", "", `목표 ${ezN1(Math.round(P))} PLT의 ${P>0?ezPc(A/P):"-"}`)}${ezTile("오늘까지 받아야 할 양", ezN1(P*SD.prorate)+" PLT", "", `목표의 ${ezPc(SD.prorate)}`)}${ezTile("⚠ 재고 7일 이하", lo.length+"곳", "", "먼저 출고")}${ezTile("센터 재고", cen?ezN1(cen.tot)+" PLT":"-", "", cen&&CENTER_STOCK.date?`${CENTER_STOCK.date.slice(5).replace("-","/")} 기준`:"")}</div>`
+    + ezSec("카테고리별 받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(C.map(c=>({ k:G11_PLAN_LABEL[c.cat]||c.cat, v:c.actualPLT/c.planPLTFull*100, mark:SD.prorate*100, txt:ezPc(c.actualPLT/c.planPLTFull), sub:`${ezN1(c.actualPLT)} / ${ezN1(c.planPLTFull)}`, low:c.actualPLT<c.planPLT*0.7 })), { max:100, h:["목표\n대비","받음 /\n목표 PLT"] }))
     + `<div class="ez-two">${ezSec("재고 적은 매장", "누르면 그 매장", ezBars(st.slice(0,8).map(x=>({ k:x.s, v:Math.min(30,x.q.days), txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, low:x.q.days<=7, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1, max:30, h:["남은\n날","지금\n재고"] }))}${hi.length?ezSec("재고 많은 매장", "30일치 이상", ezBars(hi.reverse().slice(0,8).map(x=>({ k:x.s, v:x.q.days, txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1, h:["남은\n날","지금\n재고"] })):""}</div>`
     + (cen && cen.list.length ? ezSec("센터에 있는 물량", "", ezBars(cen.list.slice(0,10).map(o=>({ k:o.name, v:o.tot, txt:ezN1(o.tot), sub:"PLT" })), { h:["센터\n재고",""] })) : "");
 }
