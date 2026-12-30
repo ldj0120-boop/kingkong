@@ -2079,7 +2079,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 536 · 2026-12-30</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 537 · 2026-12-30</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22045,6 +22045,34 @@ function fiGysXlgForce(rows){
     r.dest = FI_GYS_XLG_DEST; r.destNote = `${fiCatLabel(r)} 경산2 → ${FI_GYS_XLG_DEST} 고정 규칙${r.hbDest && r.hbDest!==FI_GYS_XLG_DEST ? ` (낙찰금액 출고지 ${r.hbDest} 대신)` : ""}`;
     if(r.warn) r.warn = r.warn.filter(w=> !/^출고지 선택/.test(w)); });
 }
+/* build 537 (사용자): 같은 센터 · 같은 출고일 · 같은 시간에 XLS(생수/탄산수) · XLD(기저귀/분유)가 나가면 XLG(XLGH · XLGD · XLGE 포함)도 같은 하차지로 — 합적해야 물류비가 싸다.
+   낙찰금액 엑셀 · 경산2 김해점 규칙보다 우선. 화면에서 직접 고친 행만 그대로. XLS · XLD 하차지가 여러 곳이면 XLG가 이미 그중 한 곳이면 그대로, 아니면 차에 빈자리가 있는 곳 → PLT 많은 곳. */
+function fiFollowKey(r){ const fc = String(fiCenterName(r.fc)||r.fc||"").trim(); return fc && r.outboundDate && r.outboundAmPm ? [fc, r.outboundDate, r.outboundAmPm, r.outTime||""].join("|") : ""; }
+function fiIsXlgAny(r){ return /^XLG/i.test(String((r&&(r.typeSub||r.type))||"").trim()) || /^XLG/i.test(String((r&&r.type)||"").trim()); }
+function fiXlgFollow(rows){
+  const by = new Map(), seen = new Set();
+  const add = r=>{ if(!r || r.skip || !/^XL[SD]$/i.test(String(r.type||"").trim()) || !String(r.dest||"").trim() || String(r.dest).includes(", ")) return; const k = fiFollowKey(r); if(!k) return;
+    const id = fiComboRowKey(r); if(seen.has(id)) return; seen.add(id);
+    const m = by.get(k) || new Map(), pl = fiDestPlace(r.dest), o = m.get(pl) || { d:String(r.dest).trim(), n:0, t:new Set() }; o.n += +r.pallets||0; o.t.add(String(r.type).toUpperCase()); m.set(pl, o); by.set(k, m); };
+  (rows||[]).forEach(add);
+  try{ if(_fiDisp && _fiDisp.rows!==rows) _fiDisp.rows.forEach(add); fiComboEntries().forEach(h=>{ if(h.rows!==rows && !(_fiDisp && _fiDisp.id===h.id)) (h.rows||[]).forEach(add); }); }catch(_){}
+  let n = 0;
+  (rows||[]).forEach(r=>{ if(r.skip || r.destManual || !fiIsXlgAny(r)) return;
+    const m = by.get(fiFollowKey(r)); if(!m){ r.xlgF = ""; return; }
+    if(m.has(fiDestPlace(r.dest))){ if(!r.xlgF) r.xlgF = ""; return; }
+    const cap = o=> fiDestCap(o.d), fit = o=> (cap(o) - o.n%cap(o))%cap(o) >= (+r.pallets||0) ? 1 : 0, b = [...m.values()].sort((x,y)=> fit(y)-fit(x) || y.n-x.n)[0], was = String(r.dest||"").trim();
+    r.dest = b.d; r.xlgF = [...b.t].sort().join("·"); r.destNote = `${r.xlgF}와 같은 센터 · 같은 시간 → ${b.d} 합적${was ? ` (${was} 대신)` : ""}${r.destNote ? ` · ${r.destNote}` : ""}`;
+    if(!r.hbNow && was) r.destChg = { f:was, t:b.d };
+    if(r.warn) r.warn = r.warn.filter(w=> !/^출고지 선택/.test(w));
+    r.memo = (r.warn||[]).concat([r.destNote]).join(" / "); n++; });
+  return n;
+}
+// XLG 메일과 XLS · XLD 메일이 따로 들어와도 합본에 올린 요청끼리 맞춤
+function fiXlgFollowAll(){
+  let n = 0; try{ if(_fiDisp){ const k = fiXlgFollow(_fiDisp.rows); if(k){ n += k; fiDispSave(); } }
+    let m = 0; fiComboEntries().forEach(h=>{ if(_fiDisp && _fiDisp.id===h.id) return; const k = fiXlgFollow(h.rows); if(k){ m += k; h.updatedAt = Date.now(); } }); if(m){ n += m; fiDispPersist(); } }catch(e){ console.warn("build 537", e); }
+  return n;
+}
 const FI_XLG_GYS_WEEKEND = "김해점";        // build 191: XLG 경산2 — 평일(월~금) 진천센터 · 토·일 김해점 (출고일 요일 기준)
 const FI_SMS_RADIUS = [60, 100, Infinity];   // build 191: 문자 XLG — 센터에서 가까운 매장(60km → 100km → 전체) 안에서 재고 최소
 function fiDispSuggest(rows){
@@ -22813,7 +22841,7 @@ function fiDispSave(){
     rows:_fiDisp.rows.map(r=>({ bidDate:r.bidDate, bidcode:r.bidcode, group:r.group, number:r.number, numFull:r.numFull||"", pallets:r.pallets, outboundDate:r.outboundDate,
       outboundAmPm:r.outboundAmPm, outTime:r.outTime||"", typeSub:r.typeSub||"", dw:!!r.dw, dwLot:r.dwLot||"", fc:r.fc, dest:r.dest, type:r.type, memo:r.memo||"", co:fiCoOf(r), skip:!!r.skip, sms:!!r.sms,
       lot:r.lot||"", addr:r.addr||"", person:r.person||"", phone:r.phone||"", opNote:r.opNote||"", remark:r.remark||"", load:r.load||"", heavyNote:r.heavyNote||"", palOk:!!r.palOk, srcLine:r.srcLine||"",
-      eos:!!r.eos, src:r.src||null, srcs:r.srcs||null, histPlt:r.histPlt==null?null:r.histPlt, wdBad:r.wdBad||null, dirFilled:r.dirFilled||null, onlyIn:r.onlyIn||null, missingIn:r.missingIn||null, warn:r.warn||[], center:r.center||"", hbNo:r.hbNo||"", bidNo:r.bidNo||"", bidNoManual:!!r.bidNoManual, destManual:!!r.destManual, solo:!!r.solo, hbDest:r.hbDest||"", hbAuto:r.hbAuto||"", hbNow:r.hbNow||"", destChg:r.destChg||null, ackX:r.ackX||"" })),   // build 408: 직접 고친 도착지 기억   // build 270
+      eos:!!r.eos, src:r.src||null, srcs:r.srcs||null, histPlt:r.histPlt==null?null:r.histPlt, wdBad:r.wdBad||null, dirFilled:r.dirFilled||null, onlyIn:r.onlyIn||null, missingIn:r.missingIn||null, warn:r.warn||[], center:r.center||"", hbNo:r.hbNo||"", bidNo:r.bidNo||"", bidNoManual:!!r.bidNoManual, destManual:!!r.destManual, solo:!!r.solo, hbDest:r.hbDest||"", hbAuto:r.hbAuto||"", hbNow:r.hbNow||"", xlgF:r.xlgF||"", destChg:r.destChg||null, ackX:r.ackX||"" })),   // build 408: 직접 고친 도착지 기억   // build 270
     srcs:_fiDisp.srcs||null, answers:_fiDisp.answers||null };
   FI_DISPATCH_HISTORY = fiMergeHistory([e], FI_DISPATCH_HISTORY.filter(h=>h.id!==e.id));
   fiDispPersist();
@@ -23138,6 +23166,7 @@ function fiComboTableHtml(C, rs){
 }
 function fiComboRender(){
   const el = document.getElementById("fiDispCombo"); if(!el) return;
+  fiXlgFollowAll();   // build 537
   const C = fiComboBuild();
   if(!C.ents.length){ el.innerHTML = (FI_DISPATCH_HISTORY||[]).length ? `<div class="fi-mut" style="margin-top:18px">최종 출고요청서(합본): 화면에 올린 배차 요청이 없습니다 — 메일을 넣거나 아래 배차 요청 기록에서 '열기'</div>` : ""; return; }
   const st = C.ents.map(h=> ({ h, s: fiComboState(h) }));
@@ -29767,9 +29796,9 @@ function fiDestAlerts(rows){
 }
 function fiDestAlertHtml(rows){
   const L = fiDestAlerts(rows); if(!L.length) return "";
-  const li = a=> `<div style="margin-top:4px">${escHtml(fiCenterName(a.r.fc)||a.r.fc||"")} ${escHtml(a.r.bidcode||a.r.number||"")} — ${a.kind==="chg" ? `${escHtml(a.f||"(없음)")} → <b>${escHtml(a.t||"(없음)")}</b>` : `엑셀 <b>${escHtml(a.f)}</b> / 배차요청서 <b>${escHtml(a.t)}</b> (${a.kind==="man" ? "직접 고침" : "경산2 고정 규칙"})`}</div>`;
+  const li = a=> `<div style="margin-top:4px">${escHtml(fiCenterName(a.r.fc)||a.r.fc||"")} ${escHtml(a.r.bidcode||a.r.number||"")} — ${a.kind==="chg" ? `${escHtml(a.f||"(없음)")} → <b>${escHtml(a.t||"(없음)")}</b>` : `엑셀 <b>${escHtml(a.f)}</b> / 배차요청서 <b>${escHtml(a.t)}</b> (${a.kind==="man" ? "직접 고침" : a.r.xlgF ? `${escHtml(a.r.xlgF)}와 같은 시간이라 합적` : "경산2 고정 규칙"})`}</div>`;
   const A = L.filter(a=>a.kind==="chg"), B = L.filter(a=>a.kind!=="chg");
-  return `<div class="fi-match bad" id="fiDestAlert" style="margin-top:8px">${A.length ? `<b>🔔 출고지 바뀜 ${A.length}건 — 엑셀에 적힌 대로 바꿨습니다</b>${A.map(li).join("")}` : ""}${B.length ? `<div${A.length?' style="margin-top:8px"':""}><b>⚠ 엑셀과 다름 ${B.length}건 — 안 바꿨습니다</b>${B.map(li).join("")}</div>` : ""}<button type="button" class="act fi-mini" data-dest-ack="1" style="margin-top:6px">확인했음</button></div>`;
+  return `<div class="fi-match bad" id="fiDestAlert" style="margin-top:8px">${A.length ? `<b>🔔 출고지 바뀜 ${A.length}건 — 엑셀에 적힌 대로 바꿨습니다</b>${A.map(li).join("")}` : ""}${B.length ? `<div${A.length?' style="margin-top:8px"':""}><b>⚠ 엑셀과 다르게 둔 것 ${B.length}건</b>${B.map(li).join("")}</div>` : ""}<button type="button" class="act fi-mini" data-dest-ack="1" style="margin-top:6px">확인했음</button></div>`;
 }
 function fiDestAck(){
   const C = fiComboBuild(), keys = new Set(fiDestAlerts(C.rows).map(a=> fiComboRowKey(a.r)));
@@ -29846,19 +29875,20 @@ function fiHbApply(rows, reapply){
     n++;
   });
   fiGysXlgForce(rows);   // build 473: 경산2 XLG · XLGH · XLGD → 김해점(낙찰금액보다 우선)
+  fiXlgFollow(rows);   // build 537: 같은 센터 · 시간에 XLS · XLD가 있으면 그 하차지로(가장 우선)
   return n;
 }
 function fiHbInfoText(rows){
-  const n = (rows||[]).filter(r=> r.hbDest && r.dest===r.hbDest).length;
+  const n = (rows||[]).filter(r=> r.hbDest && (r.dest===r.hbDest || r.xlgF)).length, xf = (rows||[]).filter(r=> r.xlgF && r.dest!==r.hbDest).length;
   if(!n || !FI_HB) return "";
-  return `📒 낙찰금액(${FI_HB.name}${FI_HB.mtime ? ` · 파일 ${new Date(FI_HB.mtime).toLocaleString("ko-KR")}` : ""})에서 ${n}/${rows.length}행 도착지`;
+  return `📒 낙찰금액(${FI_HB.name}${FI_HB.mtime ? ` · 파일 ${new Date(FI_HB.mtime).toLocaleString("ko-KR")}` : ""})에서 ${n}/${rows.length}행 도착지${xf ? ` (XLG ${xf}행은 XLS · XLD 하차지로 합적)` : ""}`;
 }
 function fiHbMatchInfo(rows, mi){
   if(!mi) return mi;
   if(mi.base==null) mi.base = mi.text || "";
   const t = fiHbInfoText(rows);
-  const all = t && (rows||[]).every(r=> r.skip || (r.hbDest && r.dest===r.hbDest));
-  const rest = (rows||[]).filter(r=> !r.skip && !(r.hbDest && r.dest===r.hbDest));
+  const all = t && (rows||[]).every(r=> r.skip || (r.hbDest && (r.dest===r.hbDest || r.xlgF)));
+  const rest = (rows||[]).filter(r=> !r.skip && !(r.hbDest && (r.dest===r.hbDest || r.xlgF)));
   mi.text = !t ? mi.base : all ? `${t} — 낙찰금액 출고지 그대로 채웠습니다(다르면 표에서 고치세요)`
     : `${t} · 나머지 ${rest.length}행(${rest.map(r=> r.group||r.number).slice(0,4).join(", ")}${rest.length>4?" …":""})은 낙찰금액에 없어 기존 규칙(분배표 · 재고 추천) — 각 행 "확인" 줄 참고`;
   if(t && !mi.eos && !(rows||[]).some(r=> r.sms)) mi.ok = rows.every(r=> r.dest || r.skip);
