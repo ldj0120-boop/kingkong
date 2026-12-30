@@ -1520,6 +1520,8 @@
   .ez-fold>*:not(.ez), .ez-fold4 #catTrendWrap, .ez-fold4 #goals04Wrap, .ez-fold4 #periodCard{display:none !important;}
   .ez{--panel:#FAFBFC;--raise:#E6E9EE;color:#111318;margin-bottom:14px;} .ez p{margin:0;font-size:15px;} .ez .ga-main .bx-t{justify-content:flex-start;}
   .ez .ga-hd select{background:#FAFBFC;color:#111318;border:0;border-radius:99px;padding:10px 16px;font:700 16px/1.2 inherit;font-family:inherit;}
+  .ez .ga-st.ga-hr,.ga-st.ga-hr{cursor:default;padding:0 6px 4px;background:none;align-items:end;} .ga-hr b,.ga-hr em{font-size:12.5px;font-weight:600;line-height:1.3;color:#5A5E70 !important;white-space:pre-line !important;} .bx-w{flex:1 0 100%;font-size:13px;font-weight:600;color:#5A5E70;}
+  .ga-sts.one .ga-hr+.ga-hr{display:none;} @media(max-width:640px){ .ga-hr+.ga-hr{display:none;} }
   .ez-k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:10px;} .ez-k4 .bx-t{padding:18px 20px;border-radius:24px;} .ez .bx-v{font-size:27px;white-space:nowrap;}
   .ez .ez-note{font-size:13.5px;color:#5A5E70;margin:0 4px 14px;} .ez-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;} .ez-two>:only-child{grid-column:1/-1;}
   .ga-sts.one{grid-template-columns:minmax(0,1fr);} .ga-tr{position:relative;} .ga-tr i.low{background:#D9480F;} .ga-tr u{position:absolute;top:0;bottom:0;width:2px;background:#111318;z-index:1;text-decoration:none;}
@@ -1790,8 +1792,8 @@
 
   /* build 319: 글자 줄이기 — 설명은 마우스 말풍선으로 */
   .tab-tx small{display:none !important;}
-  .stat-c .delta-line .lbl,.stat-c .delta .ref{display:none;}
-  .stat-c .delta-line{margin-top:6px;font-size:14px;}
+  .stat-c .delta .ref{display:none;} .stat-c .delta-line .lbl{min-width:0;font-size:13px;} /* build 535: 무엇과 비교한 %인지 위에 */
+  .stat-c .delta-line{margin-top:6px;font-size:14px;flex-direction:column;align-items:flex-start;gap:1px;}
   .stat-c .stat-k{letter-spacing:0;font-size:13.5px;}
   .stat-c .cz-i{margin-left:4px;font-size:11px;opacity:.55;}
   .nb-one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2077,7 +2079,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 534 · 2026-12-30</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 535 · 2026-12-30</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -8211,7 +8213,7 @@ function renderTrend(){
     const hasShiftedWeek = allDated.some(h=>{ const d=parseYMD(h.date); return d>=shiftedWeekStart && d<shiftedWeekLatestExcl; });
     const sameLastMonthWeek = sumRange(allDated, shiftedWeekStart, shiftedWeekLatestExcl);
     cards += statCard("이번주 공급(출고)", thisWeekElapsed, [
-      deltaLine("전주 대비", thisWeekElapsed, hasLastWeek?lastWeekFull:null),
+      deltaLine("지난주 전체 대비", thisWeekElapsed, hasLastWeek?lastWeekFull:null),
       deltaLine("전월 동기간 대비", thisWeekElapsed, hasShiftedWeek?sameLastMonthWeek:null)
     ], `이번 주(월요일부터) 매장으로 보낸 PLT 합계입니다.
 기간: ${fmtDate(thisWeekStart)} ~ ${fmtDate(latest)} (${Math.round((latest-thisWeekStart)/864e5)+1}일)
@@ -8234,7 +8236,7 @@ function renderTrend(){
     const _mtPrev = mergedSupplyMonthTotal(fmtDate(prevMonthStart).slice(0,7));
     cards += statCard(`이번달 공급(출고)${_mt.monthOnly?` <span title="신선·롯데제타는 날짜별 자료가 없어 월 합계로만 더합니다">· 신선 등 ${_mt.monthOnly} 포함</span>`:""}`, thisMonthElapsed + _mt.monthOnly, [
       // 이번 달 신선 파일이 아직 없으면 전월도 신선을 빼고 비교한다(안 그러면 -70%대로 잘못 보인다)
-      deltaLine(_mt.monthOnly===0 && _mtPrev.monthOnly>0 ? "전월 대비 (신선 제외)" : "전월 대비", thisMonthElapsed + _mt.monthOnly, hasLastMonth?(lastMonthFull + (_mt.monthOnly===0 ? 0 : _mtPrev.monthOnly)):null),
+      deltaLine(_mt.monthOnly===0 && _mtPrev.monthOnly>0 ? "지난달 전체 대비 (신선 제외)" : "지난달 전체 대비", thisMonthElapsed + _mt.monthOnly, hasLastMonth?(lastMonthFull + (_mt.monthOnly===0 ? 0 : _mtPrev.monthOnly)):null),
       deltaLine("전월 동기간 대비", thisMonthElapsed, hasShiftedMonth?lastMonthSamePeriod:null)
     ].concat(!FRESH_BY_SALES && _mt.monthOnly===0 && _mtPrev.monthOnly>0 ? [`<div class="delta-line"><span class="lbl" style="color:var(--amber)">이번 달 신선 출고내역서 미업로드 — 신선 PLT 빠짐</span></div>`] : []),
     `이번 달 1일부터 매장으로 보낸 PLT 합계입니다.
@@ -15479,6 +15481,7 @@ function convHtml(){
     const only = Object.keys(cells).filter(g=> !(cells[g].a>0) && cells[g].s>0).sort((a,b)=> cells[b].s - cells[a].s);
     const side = `<aside class="cv-side">
         <div class="cv-side-hd">매장 <span>(공급액 순)</span></div>
+        <div class="cv-st" style="cursor:default;padding:0 8px;background:none;border:0"><span></span><span class="am">공급액</span><span class="am" style="text-align:right">전환율</span></div>
         <div class="cv-side-list">
           <button type="button" class="cv-st${store==="__all__"?" on":""}" data-cv-store="__all__"><span class="nm">전 매장</span><span class="am">${eok(comp.a)}</span><span class="pc ${""}">${pct(comp.conv)}</span></button>
           ${stores.map(s=>{ const x = stA[s]; return `<button type="button" class="cv-st${store===s?" on":""}" data-cv-store="${h(s)}"><span class="nm">${h(s)}</span><span class="am">${eok(x.a)}</span><span class="pc ${tone(x.conv, comp.conv)}">${pct(x.conv)}</span></button>`; }).join("")}
@@ -16157,8 +16160,8 @@ function goalsRender11Body(ctx){
       <div class="g11-seg"><button type="button" data-g11-mode="single" class="${mode==="single"?"act":""}">단수</button><button type="button" data-g11-mode="multi" class="${mode==="multi"?"act":""}">복수</button></div>
       <div class="g11-side-note">${mode==="single"?"매장 하나를 누르면 그 매장만 봅니다":"여러 매장을 눌러 켜고 끕니다 — 오른쪽 숫자는 고른 매장 합계"}</div>
       ${mode==="multi"?`<div class="g11-side-acts"><button type="button" data-g11-act="all">전체 선택</button><button type="button" data-g11-act="clear">선택 해제</button></div>`:(sel.length?`<div class="g11-side-acts"><button type="button" data-g11-act="clear">선택 해제</button></div>`:"")}
+      <div class="g11-side-note" style="text-align:right">${h(ctx.scopeLabel)} 목표 달성률</div>
       <div class="g11-side-list">${sideList}</div>
-      <div class="g11-side-note">오른쪽 % = ${h(ctx.scopeLabel)} 목표 달성률</div>
     </aside>`;
   const wrapLayout = inner => `<div class="g11-layout">${side}<div class="g11-main">${inner}</div></div>`;
   if(!sel.length){
@@ -17380,7 +17383,7 @@ function gaBarHtml(G, S){
   const t = G.F.tot, x = gaSimCalc(G, S), full = Math.max(t.target, x.exp, 1), w = v=> `${Math.max(0, v/full*100).toFixed(2)}%`, add = Math.max(0, x.exp-t.exp), left = Math.max(0, x.left);
   const seg = (cls, v, lb)=> v>0 ? `<div class="ga-sg ${cls}" style="width:${w(v)}" title="${lb} ${gaWon(v)}원"></div>` : "";
   const key = (cls, lb, v)=> `<span class="ga-k"><i class="${cls}"></i>${lb} <b>${gaWon(v)}</b></span>`;
-  return `<div class="ga-top"><span class="ga-big">${x.pct==null ? "-" : Math.floor(x.pct*100+1e-6)+"%"}</span><span class="ga-sub">${t.target>0 ? (x.left>5e5 ? `<b>${gaWon(x.left)}원</b> 부족` : "<b>목표 달성</b>") : "목표 없음"}</span></div>
+  return `<span class="bx-k">월말 예상 달성률 (예상 매출 ÷ 목표)</span><div class="ga-top"><span class="ga-big">${x.pct==null ? "-" : Math.floor(x.pct*100+1e-6)+"%"}</span><span class="ga-sub">${t.target>0 ? (x.left>5e5 ? `<b>${gaWon(x.left)}원</b> 부족` : "<b>목표 달성</b>") : "목표 없음"}</span></div>
     <div class="ga-bar" role="img" aria-label="목표 ${gaWon(t.target)}원 중 ${gaWon(x.exp)}원">${seg("a", Math.min(t.exp, x.exp), "지금 속도")}${seg("b", add, "더한 몫")}${seg("c", left, "부족")}</div>
     <div class="ga-keys">${key("a","지금 속도",t.exp)}${add>0?key("b","더한 몫",add):""}${left>0?key("c","부족",left):""}<span class="ga-k">목표 <b>${gaWon(t.target)}</b></span></div>`;
 }
@@ -17398,7 +17401,7 @@ function gaHtml(){
   if(!G) return ""; _gaG = G;
   const { B, F } = G, t = F.tot, mL = m=> `${+m.slice(5)}월`, E = escHtml, pct = v=> `${Math.round(v*100)}%`;
   const seg = `<span class="mix-seg">${G.ms.map(m=>`<button type="button" data-ga-ym="${m}" class="${m===G.ym?"on":""}">${mL(m)}</button>`).join("")}</span>`;
-  const card = (o,i)=> `<div class="ga-cd" data-tip="${E(`${o.s} ${o.c}\n하루 ${gaWon(o.now)} (평소 ${gaWon(o.ref)})\n${o.st}`)}"><div class="ga-cd-h"><i>${i+1}</i><b>${E(o.s)}</b><span>${E(o.c)}</span></div><div class="ga-cd-m">${gaSpark(o.tr)}<div><em>+${gaWon(o.max)}</em><small>평소의 ${pct(o.now/o.ref)}</small></div></div><div class="ga-cd-d">${E(o.todo)}</div></div>`;
+  const card = (o,i)=> `<div class="ga-cd" data-tip="${E(`${o.s} ${o.c}\n하루 ${gaWon(o.now)} (평소 ${gaWon(o.ref)})\n${o.st}`)}"><div class="ga-cd-h"><i>${i+1}</i><b>${E(o.s)}</b><span>${E(o.c)}</span></div><div class="ga-cd-m">${gaSpark(o.tr)}<div><small>전부 회복하면 한 달에</small><em>+${gaWon(o.max)}</em><small>지금 하루 매출 = 평소의 ${pct(o.now/o.ref)}</small></div></div><div class="ga-cd-d">${E(o.todo)}</div></div>`;
   const cards = (L,k)=> `<div class="ga-cds">${L.map((o,i)=>card(o,i+k)).join("")}</div>`;
   const sb = r=>{ const p = r.target>0 ? r.exp/r.target : null; return `<button type="button" class="ga-st" data-mix-pick="${E(r.s)}" title="${E(r.s)} 목표 ${gaWon(r.target)} · 지금 속도 ${gaWon(r.exp)}"><span>${E(r.s)}</span><span class="ga-tr"><i style="width:${p==null?0:Math.min(100,p*100).toFixed(1)}%"></i></span><b>${p==null?"-":pct(p)}</b><em>${r.short>0?"−"+gaWon(r.short):p==null?"":"달성"}</em></button>`; };
   const row = (o,i)=> `<tr><td class="r">${i+1}</td><td>${E(o.s)}</td><td>${E(o.c)}</td><td class="r">${gaWon(o.now)} / ${gaWon(o.ref)}</td><td class="r">${gaWon(o.max)}</td><td class="r">${gaWon(o.exp)}</td><td>${E(o.st)}</td><td>${E(o.todo)}</td><td class="r">${o.bc && o.bc.n>=10 ? `${o.bc.n}번 중 ${o.bc.up}번` : "사례 부족"}</td></tr>`;
@@ -17410,9 +17413,9 @@ function gaHtml(){
     badL.length ? `뺀 날: ${badL.map(mixMd).join(", ")} (카테고리 매출이 매장 매출과 5% 넘게 다름)` : "", `계절, 행사, 경쟁점, 가격은 반영하지 못했습니다.${newS.length?` ${newS.map(E).join(", ")}은 기간이 짧아 할 일에서 뺐습니다.`:""}`].filter(Boolean);
   return `<div id="gaBox" data-cz-skip="1"><div class="ga-hd"><h2>${mL(G.ym)} 목표${G.only?` · ${E(G.only)}`:""}</h2>${seg}${G.only?`<button type="button" class="ga-btn g" data-mix-pick="">전체 매장</button>`:""}<span class="mix-lb">${B.last.slice(5).replace("-","/")}까지 자료</span></div>
     <div class="ga-main"><section class="bx-t" id="gaBar">${gaBarHtml(G, GA_SIM)}</section><section class="bx-t"><span class="bx-k">얼마나 늘리면 될까</span><div id="gaSim">${gaSimHtml(G, GA_SIM)}</div></section></div>
-    <section class="bx-t ga-sec"><h3>먼저 할 일 <span>막대 = 24주 흐름(전사 증감은 뺌) · 금액 = 전부 회복할 때 한 달</span></h3>${G.opps.length ? cards(G.opps.slice(0,6),0) + (G.opps.length>6 ? `<details class="g-store-more"><summary>나머지 할 일 ${G.opps.length-6}건</summary>${cards(G.opps.slice(6),6)}</details>` : "") : '<p class="mix-say">뚜렷하게 떨어진 곳 없음</p>'}
+    <section class="bx-t ga-sec"><h3>먼저 할 일 <span>막대 = 4주씩 24주 하루 매출(전사 증감은 뺌) · 평소 = 그 앞 20주</span></h3>${G.opps.length ? cards(G.opps.slice(0,6),0) + (G.opps.length>6 ? `<details class="g-store-more"><summary>나머지 할 일 ${G.opps.length-6}건</summary>${cards(G.opps.slice(6),6)}</details>` : "") : '<p class="mix-say">뚜렷하게 떨어진 곳 없음</p>'}
       <div class="ga-btns"><button type="button" class="ga-btn" data-ga-copy="1">무료 Claude용 복사</button>${askClReady()?`<button type="button" class="ga-btn g" data-ga-ai="1">${E(askClName())}로 바로 검토</button>`:""}<span class="mix-lb">매출·재고 숫자가 들어감</span></div><div id="gaAi"></div></section>
-    <section class="bx-t ga-sec"><h3>매장별 달성 예상 <span>누르면 그 매장만</span></h3><div class="ga-sts">${F.rows.map(sb).join("")}</div></section>
+    <section class="bx-t ga-sec"><h3>매장별 달성 예상 <span>누르면 그 매장만</span></h3><div class="ga-sts">${gaHead("예상\n달성률","부족\n금액",F.rows.length)}${F.rows.map(sb).join("")}</div></section>
     <div class="ga-chips"><span class="ga-chip">예상 오차 ±${B.back.mape!=null?(B.back.mape*100).toFixed(0):"-"}%</span><span class="ga-chip${weak?" w":""}">${weak?"⚠ ":""}할 일 회복 ${B.cal.rate!=null?`과거 ${pct(B.cal.rate)}`:"사례 부족"}</span>${badL.length?`<span class="ga-chip w">⚠ 깨진 날 ${badL.length}일 뺌</span>`:""}</div>
     <details class="g-store-more"><summary>숫자표와 근거</summary>${trust.map(x=>`<p class="mix-say">${x}</p>`).join("")}
       <div class="tblbox"><table class="g-tbl mix-tbl" data-keep-order="1"><thead><tr><th>순서</th><th>매장</th><th>카테고리</th><th>하루 지금 / 평소</th><th>전부 회복</th><th>과거 비율</th><th>재고</th><th>할 일</th><th>과거에 다시 오름</th></tr></thead><tbody>${G.opps.map(row).join("")}</tbody><tfoot><tr><td></td><td><b>합계</b></td><td>${G.opps.length}건</td><td></td><td class="r"><b>${gaWon(G.max)}</b></td><td class="r"><b>${gaWon(G.exp)}</b></td><td></td><td></td><td></td></tr></tfoot></table></div>
@@ -17429,7 +17432,7 @@ document.addEventListener("click", e=>{ const b = e.target && e.target.closest ?
 // 아래쪽 '어디서 늘고 줄었나' — 가운데 0 기준 좌우 막대
 function gaDivHtml(R){
   const L = R.cats.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,10).sort((a,b)=>b.d-a.d), m = Math.max(...L.map(c=>Math.abs(c.d)), 1);
-  return `<div class="ga-dv">${L.map(c=>{ const w = (Math.abs(c.d)/m*100).toFixed(1), up = c.d>=0; return `<button type="button" data-mix-jump="${escHtml(c.cat)}" title="${escHtml(c.cat)} 하루 ${gaWon(c.amtA)} → ${gaWon(c.amtB)}"><span>${escHtml(c.cat)}</span><span class="l">${up?"":`<i style="width:${w}%"></i>`}</span><span class="r">${up?`<i style="width:${w}%"></i>`:""}</span><b>${up?"+":"−"}${gaWon(Math.abs(c.d))}</b></button>`; }).join("")}</div>`;
+  return `<div class="ga-hr" style="text-align:right;padding:0 6px"><b>하루 매출 증감</b></div><div class="ga-dv">${L.map(c=>{ const w = (Math.abs(c.d)/m*100).toFixed(1), up = c.d>=0; return `<button type="button" data-mix-jump="${escHtml(c.cat)}" title="${escHtml(c.cat)} 하루 ${gaWon(c.amtA)} → ${gaWon(c.amtB)}"><span>${escHtml(c.cat)}</span><span class="l">${up?"":`<i style="width:${w}%"></i>`}</span><span class="r">${up?`<i style="width:${w}%"></i>`:""}</span><b>${up?"+":"−"}${gaWon(Math.abs(c.d))}</b></button>`; }).join("")}</div>`;
 }
 // AI 검토 — 계산은 사이트가 하고, Claude는 순서와 확인할 점만. 자료에 없는 숫자를 쓰면 표시한다
 function gaFacts(G){
@@ -17532,9 +17535,9 @@ function mixPanelHtml(){
   // build 236: 시안 4 벤토 — 위에 한눈에 보는 타일, 아래에 자세한 분석 타일
   
   const dPill = (a,b)=>{ const p = pc(a,b); if(p==null) return ""; const c = p<0 ? "down" : p>0 ? "up" : "flat"; return `<span class="bx-pill ${c}">${p<0?"▼":p>0?"▲":"–"} ${Math.abs(p).toFixed(p!==0&&Math.abs(p)<1?1:0)}%</span>`; };
-  const tileKpi = (label, a, b, f, note)=> `<div class="bx-t bx-kpi"><span class="bx-k">${label}</span><span class="bx-v">${f(b)}</span><span class="bx-s">전 ${f(a)} ${dPill(a,b)}</span>${note?`<span class="bx-n">${note}</span>`:""}</div>`;
+  const tileKpi = (label, a, b, f, note)=> `<div class="bx-t bx-kpi"><span class="bx-k">${label}</span><span class="bx-v">${f(b)}</span><span class="bx-s"><span class="bx-w">비교 기간 ${f(a)} 대비</span>${dPill(a,b)}</span>${note?`<span class="bx-n">${note}</span>`:""}</div>`;
   const hero = `<div class="bx-t bx-hero"><span class="bx-k">${R.store ? `${escHtml(R.store)} 하루 매출` : `하루 매출 · 기존점 ${R.same.length}곳`}</span>
-      <span class="bx-big">${won(t.sB)}원</span><span class="bx-s">전 ${won(t.sA)}원 ${dPill(t.sA,t.sB)} <b>${man(t.sB-t.sA)}원</b></span>${t.calAdj!=null ? `<span class="bx-s">요일 · 공휴일 차이를 빼면 <b>${t.calAdj>=0?"+":""}${(t.calAdj*100).toFixed(1)}%</b></span>` : ""}
+      <span class="bx-big">${won(t.sB)}원</span><span class="bx-s">비교 기간 ${won(t.sA)}원 대비 ${dPill(t.sA,t.sB)} <b>${man(t.sB-t.sA)}원</b></span>${t.calAdj!=null ? `<span class="bx-s">요일 · 공휴일 차이를 빼면 <b>${t.calAdj>=0?"+":""}${(t.calAdj*100).toFixed(1)}%</b></span>` : ""}
       <div class="bx-hero-say">${(RP.lines||[]).slice(1).filter(l=>!/폐점·신규 매장 영향/.test(l)).map(l=>`<p>${l}</p>`).join("")}</div>
       <span class="bx-n">${escHtml(R.P.bl)} vs ${escHtml(R.P.al)} · 하루 평균${!R.store && Math.abs(gap)>=100000 ? ` · 폐점·신규 영향 ${man(gap)}원 제외` : ""}</span></div>`;
   const kTile = t.kA>0 && t.kB>0 ? tileKpi("하루 팔린 품목 수", t.kA, t.kB, v=>Math.round(v).toLocaleString()+"개", R.store ? "이 매장 · 바코드 기준" : "전 매장 · 바코드 기준") : `<div class="bx-t bx-kpi"><span class="bx-k">하루 팔린 품목 수</span><span class="bx-v">-</span><span class="bx-n">매장별 세부 자료(v2)를 올리면 보입니다</span></div>`;
@@ -32014,10 +32017,11 @@ const EZ_TEST = (()=>{ try{ return !!navigator.webdriver && localStorage.getItem
 const ezE = s=> escHtml(String(s==null?"":s)), ezPc = v=> v==null || !isFinite(v) ? "-" : `${Math.floor(v*100+1e-6)}%`, ezM = m=> `${+m.slice(5)}월`;
 const ezN1 = v=> (Math.round((v||0)*10)/10).toLocaleString();
 function ezPill(p){ if(p==null || !isFinite(p)) return ""; const r = Math.round(p*100); return `<span class="bx-pill ${r>0?"up":r<0?"down":"flat"}">${r>0?"▲":r<0?"▼":"–"} ${Math.abs(r)}%</span>`; }
-function ezTile(k, v, p, n){ return `<div class="bx-t"><span class="bx-k">${k}</span><span class="bx-v">${v}</span><span class="bx-s">${p||""}${n?` ${n}`:""}</span></div>`; }
+const gaHead = (a, b, n)=> `<div class="ga-st ga-hr"><span></span><span></span><b>${a}</b><em>${b||""}</em></div>`.repeat(n>1 ? 2 : 1);   // build 535: 숫자 칸 위 설명(두 줄로 나뉘면 양쪽 다)
+function ezTile(k, v, p, n, w){ return `<div class="bx-t"><span class="bx-k">${k}</span><span class="bx-v">${v}</span><span class="bx-s">${w&&p?`<span class="bx-w">${w}</span>`:""}${p||""}${n?` ${n}`:""}</span></div>`; }
 function ezBars(L, o){   // 한 줄 = 이름 · 막대 · 값. L=[{k,v,txt,sub,mark,attr,tip,low}]
   o = o || {}; const mx = o.max || Math.max(...L.map(x=>Math.max(x.v||0, x.mark||0)), 1e-9);
-  return `<div class="ga-sts${o.one?" one":""}">${L.map(x=> `<${x.attr?"button type=\"button\"":"div"} class="ga-st" ${x.attr||""} title="${ezE(x.tip||x.k)}"><span>${ezE(x.k)}</span><span class="ga-tr">${x.mark!=null?`<u style="left:${Math.min(100,x.mark/mx*100).toFixed(1)}%"></u>`:""}<i${x.low?' class="low"':""} style="width:${Math.max(0,Math.min(100,(x.v||0)/mx*100)).toFixed(1)}%"></i></span><b>${x.txt}</b><em>${x.sub||""}</em></${x.attr?"button":"div"}>`).join("")}</div>`;
+  return `<div class="ga-sts${o.one?" one":""}">${o.h?gaHead(o.h[0], o.h[1], L.length):""}${L.map(x=> `<${x.attr?"button type=\"button\"":"div"} class="ga-st" ${x.attr||""} title="${ezE(x.tip||x.k)}"><span>${ezE(x.k)}</span><span class="ga-tr">${x.mark!=null?`<u style="left:${Math.min(100,x.mark/mx*100).toFixed(1)}%"></u>`:""}<i${x.low?' class="low"':""} style="width:${Math.max(0,Math.min(100,(x.v||0)/mx*100)).toFixed(1)}%"></i></span><b>${x.txt}</b><em>${x.sub||""}</em></${x.attr?"button":"div"}>`).join("")}</div>`;
 }
 function ezCols(L, o){   // 세로 막대(달 · 날짜). 기준선 하나
   o = o || {}; const mx = Math.max(...L.map(x=>x.v||0), o.line||0, 1e-9);
@@ -32048,8 +32052,8 @@ function ez01(ctx){
   const bad = tr.filter(r=>r.exp<r.target).sort((a,b)=>(b.target-b.exp)-(a.target-a.exp)).slice(0,8);
   return ezHd(`${ezM(m)} 목표`, `<span class="mix-lb">${past?"끝난 달":B.last.slice(5).replace("-","/")+"까지 자료"}</span>`)
     + `<div class="ga-main">${ezHero(S("done"), S("exp"), S("target"), past?"달성률":"월말 예상 달성률")}<section class="bx-t"><span class="bx-k">달성 예상 매장</span><div class="ez-cnt"><div><b>${hi}</b><span>목표 달성</span></div><div><b>${mid}</b><span>80% 이상</span></div><div class="w"><b>${low}</b><span>⚠ 80% 미만</span></div></div></section></div>`
-    + ezSec("달마다 달성률", "%", ezMonthCols(ctx, STORES, null, m))
-    + ezSec("부족 금액 큰 매장", "누르면 그 매장", bad.length ? ezBars(bad.map(r=>({ k:r.s, v:r.exp/r.target*100, txt:ezPc(r.exp/r.target), sub:"−"+gaWon(r.target-r.exp), low:r.exp<r.target*0.8, attr:`data-ez-store="${ezE(r.s)}"` })), { max:100 }) : "<p>모두 달성</p>");
+    + ezSec("달마다 달성률", "% = 매출 ÷ 목표", ezMonthCols(ctx, STORES, null, m))
+    + ezSec("부족 금액 큰 매장", "누르면 그 매장", bad.length ? ezBars(bad.map(r=>({ k:r.s, v:r.exp/r.target*100, txt:ezPc(r.exp/r.target), sub:"−"+gaWon(r.target-r.exp), low:r.exp<r.target*0.8, attr:`data-ez-store="${ezE(r.s)}"` })), { max:100, h:[past?"달성률":"예상\n달성률","부족\n금액"] }) : "<p>모두 달성</p>");
 }
 function ezStock(s, env){ try{ const x = env.P && env.per ? sxStore(env.P, s, SX_COMPS, env.per) : null; return x && x.now!=null ? { now:x.now, days:x.avg>0 ? Math.max(0,x.now)/x.avg : null } : null; }catch(_){ return null; } }
 function ez11(ctx){
@@ -32057,8 +32061,8 @@ function ez11(ctx){
   const pick = `<select data-ez-pick data-keep-order="1"><option value="">전체 매장</option>${live.slice().sort((a,b)=>a.localeCompare(b,"ko")).map(s=>`<option value="${ezE(s)}"${sel.length===1&&sel[0]===s?" selected":""}>${ezE(s)}</option>`).join("")}</select>`;
   if(sel.length!==1){
     const F = gaForecast(B, cur, "").rows.filter(r=>live.includes(r.s)), st = live.map(s=>({ s, q:ezStock(s, env) })).filter(x=>x.q && x.q.days!=null).sort((a,b)=>a.q.days-b.q.days);
-    return ezHd("전체 매장", pick) + ezSec(`${ezM(cur)} 달성 예상`, "누르면 그 매장", ezBars(F.map(r=>({ k:r.s, v:r.target>0?r.exp/r.target*100:0, txt:r.target>0?ezPc(r.exp/r.target):"-", sub:r.short>5e5?"−"+gaWon(r.short):r.target>0?"달성":"", low:r.target>0&&r.exp<r.target*0.8, attr:`data-ez-store="${ezE(r.s)}"` })), { max:100 }))
-      + (st.length ? ezSec("재고가 곧 떨어지는 매장", "지금 재고 ÷ 하루 해체", ezBars(st.slice(0,8).map(x=>({ k:x.s, v:Math.min(30,x.q.days), txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, low:x.q.days<=7, attr:`data-ez-store="${ezE(x.s)}"` })), { max:30 })) : "");
+    return ezHd("전체 매장", pick) + ezSec(`${ezM(cur)} 달성 예상`, "누르면 그 매장", ezBars(F.map(r=>({ k:r.s, v:r.target>0?r.exp/r.target*100:0, txt:r.target>0?ezPc(r.exp/r.target):"-", sub:r.short>5e5?"−"+gaWon(r.short):r.target>0?"달성":"", low:r.target>0&&r.exp<r.target*0.8, attr:`data-ez-store="${ezE(r.s)}"` })), { max:100, h:["예상\n달성률","부족\n금액"] }))
+      + (st.length ? ezSec("재고가 곧 떨어지는 매장", "지금 재고 ÷ 하루 해체", ezBars(st.slice(0,8).map(x=>({ k:x.s, v:Math.min(30,x.q.days), txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, low:x.q.days<=7, attr:`data-ez-store="${ezE(x.s)}"` })), { max:30, h:["남은\n날","지금\n재고"] })) : "");
   }
   const s = sel[0], ms = ezMonths(ctx), m = GOALS11_MONTH && ms.includes(GOALS11_MONTH) ? GOALS11_MONTH : ctx.curMonth, now = m===cur && gaLive(s,B.last);
   let done, exp, target; if(now){ const r = gaForecast(B, m, s).rows[0] || { done:0, exp:0, target:0 }; ({ done, exp, target } = r); } else { done = exp = g11Num(g11MonthTotals(m).map[s]); target = ezMonthTarget(s, m); }
@@ -32067,16 +32071,17 @@ function ez11(ctx){
   const X = sm(a1,B.last), Y = sm(b0,b1), rt = (a,b)=> b>0 ? a/b-1 : null, dX = X.w?X.v/X.w:0, dY = Y.w?Y.v/Y.w:0, uX = X.c?X.v/X.c:0, uY = Y.c?Y.v/Y.c:0, q = ezStock(s, env);
   const ops = gaOpps(B, B.last, false).filter(o=>o.s===s).slice(0,3), nx = gaSpan(_mixShift(B.last,1), _mixShift(B.last,30)).reduce((t,d)=>t+(gaLive(s,d)?B.W(d):0),0);
   const cards = (q && q.days!=null && q.days<=7 ? [`<div class="ga-cd w"><div class="ga-cd-h"><b>⚠ 재고 ${Math.round(q.days)}일치</b></div><div class="ga-cd-m"><div style="text-align:left"><em>${ezN1(q.now)} PLT</em><small>지금 매장 재고</small></div></div><div class="ga-cd-d">이번 주 출고 먼저 확인</div></div>`] : [])
-    .concat(ops.map(o=>{ const d = gaDo(o.s,o.c,B.last); return `<div class="ga-cd" data-tip="${ezE(`${o.c}\n하루 ${gaWon(o.now)} (평소 ${gaWon(o.ref)})\n${d.st}`)}"><div class="ga-cd-h"><b>${ezE(o.c)}</b></div><div class="ga-cd-m">${gaSpark(o.tr)}<div><em>+${gaWon(o.gap*nx)}</em><small>평소의 ${ezPc(o.now/o.ref)}</small></div></div><div class="ga-cd-d">${ezE(o.now<o.ref*0.5?"일부러 줄인 것인지 먼저 확인":d.todo)}</div></div>`; }));
+    .concat(ops.map(o=>{ const d = gaDo(o.s,o.c,B.last); return `<div class="ga-cd" data-tip="${ezE(`${o.c}\n하루 ${gaWon(o.now)} (평소 ${gaWon(o.ref)})\n${d.st}`)}"><div class="ga-cd-h"><b>${ezE(o.c)}</b></div><div class="ga-cd-m">${gaSpark(o.tr)}<div><small>평소로 돌아오면 30일에</small><em>+${gaWon(o.gap*nx)}</em><small>지금 하루 매출 = 평소의 ${ezPc(o.now/o.ref)}</small></div></div><div class="ga-cd-d">${ezE(o.now<o.ref*0.5?"일부러 줄인 것인지 먼저 확인":d.todo)}</div></div>`; }));
+  const w4 = "앞 4주 대비", md4 = d=> `${+d.slice(5,7)}/${+d.slice(8)}`;
   const mg = g11Merged(m)[s]||{}, G = {}; Object.keys(mg).forEach(k=>{ const g = salesCatGroup(k); G[g] = (G[g]||0) + ((mg[k]&&mg[k].amount)||0); });
   const tot = Object.values(G).reduce((a,v)=>a+v,0), cats = Object.keys(G).filter(g=>G[g]>tot*0.01).sort((a,b)=>G[b]-G[a]).slice(0,8);
   const chg = g=>{ if(!now || !GA_CATS.includes(g)) return null; const x = B.lvl(s,g,a1,B.last), y = B.lvl(s,g,b0,b1); return x!=null && y>0 ? x/y-1 : null; };
   let plan = []; try{ const SD = env.SD, r = SD && SD.month===m && SD.rows.find(z=>z.store===s || (z.r.members||[]).includes(s)); plan = r && r.cats ? r.cats.filter(c=>c.planPLTFull>0).map(c=>({ k:G11_PLAN_LABEL[c.cat]||c.cat, v:c.actualPLT/c.planPLTFull*100, mark:SD.prorate*100, txt:ezPc(c.actualPLT/c.planPLTFull), sub:`${ezN1(c.actualPLT)} / ${ezN1(c.planPLTFull)}`, low:c.actualPLT<c.planPLT*0.7 })) : []; }catch(_){}
   return ezHd(ezE(s), `${pick}<button type="button" class="ga-btn g" data-ez-store="">전체 매장</button>`)
-    + `<div class="ga-main">${ezHero(done, exp, target, `${ezM(m)} ${now?"월말 예상 달성률":"달성률"}`)}<section class="bx-t"><span class="bx-k">달마다 달성률 (누르면 그 달)</span>${ezMonthCols(ctx, [s], x=>`data-ez-month="${x}"`, m)}</section></div>`
-    + `<div class="ez-k4">${ezTile("하루 매출", gaWon(X.v/28)+"원", ezPill(rt(dX,dY)))}${ezTile("하루 결제", X.n?Math.round(X.c/X.n).toLocaleString()+"건":"-", X.n&&Y.n?ezPill(rt(X.c/X.w,Y.c/Y.w)):"")}${ezTile("객단가", uX?Math.round(uX).toLocaleString()+"원":"-", uY?ezPill(rt(uX,uY)):"")}${ezTile("매장 재고", q?ezN1(q.now)+" PLT":"-", "", q&&q.days!=null?`${Math.round(q.days)}일치`:"")}</div><p class="ez-note">최근 4주, ▲▼는 그 앞 4주와 비교 (요일 · 공휴일 차이는 뺌)</p>`
-    + ezSec("할 일", ops.length?"금액 = 평소로 돌아올 때 30일":"", cards.length ? `<div class="ga-cds">${cards.join("")}</div>` : "<p>평소보다 뚜렷하게 떨어진 곳 없음</p>")
-    + `<div class="ez-two">${ezSec("카테고리 매출", now?"▲▼ 최근 4주":"", ezBars(cats.map(g=>({ k:g, v:G[g], txt:gaWon(G[g]), sub:ezPill(chg(g)) })), { one:1 }))}${plan.length?ezSec("받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(plan, { one:1, max:100 })):""}</div>`;
+    + `<div class="ga-main">${ezHero(done, exp, target, `${ezM(m)} ${now?"월말 예상 달성률":"달성률"}`)}<section class="bx-t"><span class="bx-k">달마다 달성률 % (매출 ÷ 목표, 누르면 그 달)</span>${ezMonthCols(ctx, [s], x=>`data-ez-month="${x}"`, m)}</section></div>`
+    + `<div class="ez-k4">${ezTile("하루 매출 · 최근 4주", gaWon(X.v/28)+"원", ezPill(rt(dX,dY)), "", w4)}${ezTile("하루 결제 · 최근 4주", X.n?Math.round(X.c/X.n).toLocaleString()+"건":"-", X.n&&Y.n?ezPill(rt(X.c/X.w,Y.c/Y.w)):"", "", w4)}${ezTile("객단가 · 최근 4주", uX?Math.round(uX).toLocaleString()+"원":"-", uY?ezPill(rt(uX,uY)):"", "", w4)}${ezTile("매장 재고", q?ezN1(q.now)+" PLT":"-", "", q&&q.days!=null?`${Math.round(q.days)}일치`:"")}</div><p class="ez-note">최근 4주 ${md4(a1)}~${md4(B.last)} · 앞 4주 ${md4(b0)}~${md4(b1)}</p>`
+    + ezSec("할 일", ops.length?"막대 = 4주씩 24주 하루 매출 · 평소 = 그 앞 20주":"", cards.length ? `<div class="ga-cds">${cards.join("")}</div>` : "<p>평소보다 뚜렷하게 떨어진 곳 없음</p>")
+    + `<div class="ez-two">${ezSec("카테고리 매출", now?"▲▼ = 최근 4주 하루 매출을 앞 4주와 비교":"", ezBars(cats.map(g=>({ k:g, v:G[g], txt:gaWon(G[g]), sub:ezPill(chg(g)) })), { one:1, h:[`${ezM(m)}\n매출`, now?"앞 4주\n대비":""] }))}${plan.length?ezSec("받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(plan, { one:1, max:100, h:["계획\n대비","받음 /\n계획 PLT"] })):""}</div>`;
 }
 function ez10(ctx){
   const m = ctx.curMonth, env = g11Env(ctx), SD = env.SD && env.SD.month===m ? env.SD : goalsSupplyDetail(ctx, m), B = gaBase();
@@ -32085,9 +32090,9 @@ function ez10(ctx){
   let cen = null; try{ cen = centerStockTable("cat"); }catch(_){}
   return ezHd(`${ezM(m)} 물량`, `<span class="mix-lb">신선 제외</span>`)
     + `<div class="ez-k4">${ezTile("받은 물량", ezN1(A)+" PLT", "", `계획의 ${P>0?ezPc(A/P):"-"}`)}${ezTile("오늘까지 받아야 할 양", ezN1(P*SD.prorate)+" PLT", "", `계획의 ${ezPc(SD.prorate)}`)}${ezTile("⚠ 재고 7일 이하", lo.length+"곳", "", "먼저 출고")}${ezTile("센터 재고", cen?ezN1(cen.tot)+" PLT":"-", "", cen&&CENTER_STOCK.date?`${CENTER_STOCK.date.slice(5).replace("-","/")} 기준`:"")}</div>`
-    + ezSec("카테고리별 받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(C.map(c=>({ k:G11_PLAN_LABEL[c.cat]||c.cat, v:c.actualPLT/c.planPLTFull*100, mark:SD.prorate*100, txt:ezPc(c.actualPLT/c.planPLTFull), sub:`${ezN1(c.actualPLT)} / ${ezN1(c.planPLTFull)}`, low:c.actualPLT<c.planPLT*0.7 })), { max:100 }))
-    + `<div class="ez-two">${ezSec("재고 적은 매장", "누르면 그 매장", ezBars(st.slice(0,8).map(x=>({ k:x.s, v:Math.min(30,x.q.days), txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, low:x.q.days<=7, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1, max:30 }))}${hi.length?ezSec("재고 많은 매장", "30일치 이상", ezBars(hi.reverse().slice(0,8).map(x=>({ k:x.s, v:x.q.days, txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1 })):""}</div>`
-    + (cen && cen.list.length ? ezSec("센터에 있는 물량", "", ezBars(cen.list.slice(0,10).map(o=>({ k:o.name, v:o.tot, txt:ezN1(o.tot), sub:"PLT" })))) : "");
+    + ezSec("카테고리별 받은 물량", "세로선 = 오늘까지 받아야 할 양", ezBars(C.map(c=>({ k:G11_PLAN_LABEL[c.cat]||c.cat, v:c.actualPLT/c.planPLTFull*100, mark:SD.prorate*100, txt:ezPc(c.actualPLT/c.planPLTFull), sub:`${ezN1(c.actualPLT)} / ${ezN1(c.planPLTFull)}`, low:c.actualPLT<c.planPLT*0.7 })), { max:100, h:["계획\n대비","받음 /\n계획 PLT"] }))
+    + `<div class="ez-two">${ezSec("재고 적은 매장", "누르면 그 매장", ezBars(st.slice(0,8).map(x=>({ k:x.s, v:Math.min(30,x.q.days), txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, low:x.q.days<=7, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1, max:30, h:["남은\n날","지금\n재고"] }))}${hi.length?ezSec("재고 많은 매장", "30일치 이상", ezBars(hi.reverse().slice(0,8).map(x=>({ k:x.s, v:x.q.days, txt:`${Math.round(x.q.days)}일`, sub:`${ezN1(x.q.now)} PLT`, attr:`data-ez-store="${ezE(x.s)}"` })), { one:1, h:["남은\n날","지금\n재고"] })):""}</div>`
+    + (cen && cen.list.length ? ezSec("센터에 있는 물량", "", ezBars(cen.list.slice(0,10).map(o=>({ k:o.name, v:o.tot, txt:ezN1(o.tot), sub:"PLT" })), { h:["센터\n재고",""] })) : "");
 }
 function ez12(){
   const D = convData(); if(!D || !D.have || !D.months.length) return ""; const P = convPeriods(D).find(p=>p.key==="__3m__") || convPeriods(D).slice(-1)[0], C = convCells(D, P.ms, null), T = convSum(C);
@@ -32096,7 +32101,7 @@ function ez12(){
   const cols = D.months.slice(-12).map(m=>{ const x = convSum(convCells(D,[m],null)); return { k:ezM(m), v:x.conv||0, txt:x.conv!=null?Math.round(x.conv):"", tip:`${m} 공급액 ${gaWon(x.a)}원 · 매출 ${gaWon(x.s)}원`, on:P.ms.includes(m) }; });
   return ezHd("받은 만큼 팔렸나", `<span class="mix-lb">${ezE(P.label)} · 신선 제외</span>`)
     + `<div class="ga-main"><section class="bx-t"><span class="bx-k">전환율 = 매출 ÷ 받은 물건값</span><div class="ga-top"><span class="ga-big">${T.conv!=null?Math.round(T.conv)+"%":"-"}</span></div><div class="ga-keys"><span class="ga-k">받은 물건값 <b>${gaWon(T.a)}</b></span><span class="ga-k">매출 <b>${gaWon(T.s)}</b></span></div></section><section class="bx-t"><span class="bx-k">달마다 전환율 (%)</span>${ezCols(cols)}</section></div>`
-    + `<div class="ez-two">${ezSec("카테고리", "세로선 = 전체 평균", ezBars(L.map(x=>({ k:x.g, v:Math.min(x.c,150), mark:Math.min(T.conv||0,150), txt:Math.round(x.c)+"%", sub:gaWon(x.a), low:x.c<T.conv*0.7 })), { one:1, max:150 }))}${ezSec("매장", "누르면 그 매장", ezBars(S.map(o=>({ k:o.s, v:Math.min(o.x.conv,150), mark:Math.min(T.conv||0,150), txt:Math.round(o.x.conv)+"%", sub:gaWon(o.x.a), low:o.x.conv<T.conv*0.7, attr:`data-ez-store="${ezE(o.s)}"` })), { one:1, max:150 }))}</div><p class="ez-note">오른쪽 금액 = 받은 물건값. 지난달 재고가 섞이므로 참고값입니다.</p>`;
+    + `<div class="ez-two">${ezSec("카테고리", "세로선 = 전체 평균", ezBars(L.map(x=>({ k:x.g, v:Math.min(x.c,150), mark:Math.min(T.conv||0,150), txt:Math.round(x.c)+"%", sub:gaWon(x.a), low:x.c<T.conv*0.7 })), { one:1, max:150, h:["전환율","받은\n물건값"] }))}${ezSec("매장", "누르면 그 매장", ezBars(S.map(o=>({ k:o.s, v:Math.min(o.x.conv,150), mark:Math.min(T.conv||0,150), txt:Math.round(o.x.conv)+"%", sub:gaWon(o.x.a), low:o.x.conv<T.conv*0.7, attr:`data-ez-store="${ezE(o.s)}"` })), { one:1, max:150, h:["전환율","받은\n물건값"] }))}</div><p class="ez-note">지난달 재고가 섞이므로 참고값입니다.</p>`;
 }
 function ezSales(){
   const B = gaBase(); if(!B) return ""; const d = EZ_DATE && B.S[EZ_DATE] ? EZ_DATE : B.last, W = "일월화수목금토", wd = x=> new Date(x+"T00:00:00").getDay(), tot = x=> Object.values(B.S[x].byStore).reduce((a,v)=>a+(+v||0),0), cnt = x=> B.S[x].cnt ? Object.values(B.S[x].cnt).reduce((a,v)=>a+(+v||0),0) : null;
@@ -32105,8 +32110,9 @@ function ezSales(){
   const days = B.dates.filter(x=>x<=d).slice(-21).map(x=>({ k:`${+x.slice(8)}`, v:tot(x), txt:"", on:x===d, red:wd(x)===0||!!holidayName(x), attr:`data-ez-day="${x}" aria-label="${x} ${gaWon(tot(x))}원"` }));
   const L = Object.keys(B.S[d].byStore).filter(s=>STORES.includes(s) && +B.S[d].byStore[s]>0).map(s=>{ const v = +B.S[d].byStore[s], b = av(x=>gaLive(s,x) && B.S[x].byStore[s]!=null ? +B.S[x].byStore[s] : null); return { k:s, v, txt:gaWon(v), sub:ezPill(b>0?v/b-1:null), attr:`data-ez-store="${ezE(s)}"` }; }).sort((a,b)=>b.v-a.v);
   const sel = `<select data-ez-date data-keep-order="1">${B.dates.slice(-62).reverse().map(x=>`<option value="${x}"${x===d?" selected":""}>${+x.slice(5,7)}/${+x.slice(8)} (${W[wd(x)]})</option>`).join("")}</select>`;
-  return ezHd("매출", sel) + `<div class="ez-k4">${ezTile("이날 매출", gaWon(t)+"원", ezPill(tA?t/tA-1:null))}${ezTile("결제", c!=null?Math.round(c).toLocaleString()+"건":"-", ezPill(c!=null&&cA?c/cA-1:null))}${ezTile("객단가", c?Math.round(t/c).toLocaleString()+"원":"-", ezPill(c&&cA&&tA?(t/c)/(tA/cA)-1:null))}${ezTile(`${ezM(m)} 누적`, gaWon(md)+"원", ezPill(pm>0?md/pm-1:null), "지난달 같은 날까지")}</div><p class="ez-note">${holidayName(d)?`${ezE(holidayName(d))}입니다. `:""}▲▼는 앞 4주 같은 요일 평균과 비교</p>`
-    + ezSec("최근 3주", "올리면 비교, 누르면 그날", ezCols(days)) + ezSec("매장", "누르면 그 매장", ezBars(L));
+  const wA = `앞 4주 ${W[wd(d)]}요일 평균 대비`;
+  return ezHd("매출", sel) + `<div class="ez-k4">${ezTile("이날 매출", gaWon(t)+"원", ezPill(tA?t/tA-1:null), "", wA)}${ezTile("결제", c!=null?Math.round(c).toLocaleString()+"건":"-", ezPill(c!=null&&cA?c/cA-1:null), "", wA)}${ezTile("객단가", c?Math.round(t/c).toLocaleString()+"원":"-", ezPill(c&&cA&&tA?(t/c)/(tA/cA)-1:null), "", wA)}${ezTile(`${ezM(m)} 누적`, gaWon(md)+"원", ezPill(pm>0?md/pm-1:null), "", "지난달 같은 날까지 대비")}</div>${holidayName(d)?`<p class="ez-note">${ezE(holidayName(d))}</p>`:""}`
+    + ezSec("최근 3주", "올리면 비교, 누르면 그날", ezCols(days)) + ezSec("매장", "누르면 그 매장", ezBars(L, { h:["이날\n매출",`앞 4주 ${W[wd(d)]}요일\n평균 대비`] }));
 }
 /* build 534: '최근 3주' 막대에 마우스를 올리면 전주 · 전월 대비 — 날짜 고르는 법은 아래 일별 매출 막대와 같음(전주 = 7일 전, 전월 = 전월에서 같은 요일 중 가장 가까운 날) */
 function ezPrevMonthDay(d){
