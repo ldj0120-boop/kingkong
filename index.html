@@ -1518,6 +1518,7 @@
   .mix-j.up{background:var(--up-dim);color:var(--up);} .mix-j.small{background:var(--panel2);color:var(--muted);}
   /* build 533: 쉬운 화면 */
   .ez-foldS #salesMonTotCard, .ez-foldS #kgSumCard, .ez-foldS .sd-st{display:none !important;}
+  .sf{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}
   .ez.ez-in{--panel:#F0F2F5;margin-bottom:0;} .ez-k6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 4px;} .ez-k6 .bx-t{padding:16px 20px;border-radius:22px;} .ez-k6 .bx-s b{font-size:16px;color:#111318;} .ez-h{margin:6px 0 10px;font-size:20px;font-weight:900;} .ez-h span{font-size:14px;font-weight:600;color:#5A5E70;margin-left:8px;}
   .ez .ga-st[data-on]{background:#DDE1FB;} #salesDailyWrap .sd-col{cursor:pointer;} .sd-col.pick{background:#E3E6FB;border-radius:8px 8px 0 0;} .sd-axis .pick{background:#3B3FD8;color:#fff !important;border-radius:0 0 8px 8px;font-weight:800;} .sd-axis .pick *{color:#fff !important;}
   @media(max-width:900px){ .ez-k6{grid-template-columns:repeat(2,minmax(0,1fr));} } @media(max-width:640px){ .ez-k6 .bx-t{padding:12px 14px;} .ez-k6 .bx-v{font-size:18px !important;} }
@@ -2083,7 +2084,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 538 · 2026-12-30</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 539 · 2026-12-30</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2216,10 +2217,10 @@
         <span class="meta" id="salesDailyMeta">막대에 마우스를 올리면 전주 · 전월 · 전년 동기 대비가 표시됩니다</span>
       </div>
       <div style="padding:10px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <label for="salesDailyMonth" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">월</label>
-        <select id="salesDailyMonth" style="max-width:150px;"></select>
-        <label for="salesDateSelect" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);">날짜</label>
-        <select id="salesDateSelect" style="max-width:150px;"></select>
+        <span class="sf"><label for="salesDailyMonth" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">월</label>
+        <select id="salesDailyMonth" style="max-width:150px;"></select></span>
+        <span class="sf"><label for="salesDateSelect" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);">날짜</label>
+        <select id="salesDateSelect" style="max-width:150px;"></select></span>
         <select id="salesViewModeSelect" hidden style="display:none"><option value="cumulative">월 누적</option></select>
         <!-- build 287: 달력에서 기간 고르기(달을 넘어가도 됨) — 고르면 위 '월' 대신 그 기간 -->
         <span class="sdr-wrap">
@@ -2227,11 +2228,11 @@
           <button type="button" id="salesDailyRangeClr" class="sdr-clr" hidden title="기간 선택을 지우고 월 단위로 돌아갑니다">✕ 기간 해제</button>
           <div id="salesDailyRangePop" class="sdr-pop" role="dialog" aria-label="기간 고르기" hidden></div>
         </span>
-        <label for="salesDailyStore" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">매장</label>
-        <select id="salesDailyStore" style="max-width:220px;"></select>
+        <span class="sf"><label for="salesDailyStore" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">매장</label>
+        <select id="salesDailyStore" style="max-width:220px;"></select></span>
         <!-- build 321: 일별 매출 칸에서도 카테고리 고르기(월별 카드 · 매장×월 표와 같은 값) -->
-        <label for="salesDailyCat" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">카테고리</label>
-        <select id="salesDailyCat" class="kk-cat-sel" style="max-width:240px;" title="전체 매출 또는 카테고리 하나 — 일별 막대 · 월별 막대 · 매장 × 월 표가 같이 바뀝니다"></select>
+        <span class="sf"><label for="salesDailyCat" style="font-family:'Gothic A1';font-size:13px;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;">카테고리</label>
+        <select id="salesDailyCat" class="kk-cat-sel" style="max-width:240px;" title="전체 매출 또는 카테고리 하나 — 일별 막대 · 월별 막대 · 매장 × 월 표가 같이 바뀝니다"></select></span>
         <select id="salesMonthPick" hidden style="display:none"></select>
         <span id="salesTrendMeta" hidden></span>
       </div>
@@ -6401,7 +6402,7 @@ function renderSalesDaily(){
   const rngLbl = R ? `${from.replace(/-/g,'.')} ~ ${to.replace(/-/g,'.')} (${days.length}일)` : allM ? `전체 ${months[0].replace('-','.')} ~ ${months[months.length-1].replace('-','.')} (${months.length}개월)` : `${+from.slice(0,4)}년 ${+from.slice(5,7)}월`;
   const stLbl = (selectedDailyStore==="__all__"?"전 매장 합계":selectedDailyStore) + (catOn ? ` · ${catNm}` : "");
   { const t = document.getElementById("salesDailyTitle"); if(t) t.textContent = catOn ? `매출 · ${catNm}` : "매출"; }
-  if(meta) meta.textContent = `${rngLbl} · ${stLbl} · ${allM?"막대를 누르면 그 달":"막대에 올리면 전주 · 전월 비교, 누르면 그날"}`;
+  if(meta) meta.textContent = `${rngLbl} · ${stLbl} · ${allM?"막대를 누르면 그 달":"막대에 올리면 비교, 누르면 그날"}`;
 
   // 기간 합계의 동기간 비교 — 이번 기간에 매출이 있는 날만 짝을 지어 더한다(비교 기간도 같은 날 수)
   const cmpOf = ds => CMP.map((c,ci)=>{ let cur = 0, prev = 0, n = 0, miss = 0;
@@ -6612,7 +6613,7 @@ function salesTopRender(){
   const v = val(d), vA = av(val), c = cnt(d), cA = av(cnt), nDay = +d.slice(8), pm = _mixShift(ym+"-01",-1).slice(0,7), sum = m=>{ let t = 0, n = 0; for(let i=1;i<=nDay;i++){ const x = val(`${m}-${String(i).padStart(2,"0")}`); if(x!=null){ t += x; n++; } } return n ? t : null; };
   const M = sum(ym), PM = sum(pm), F = cat ? null : salesMonthFcNums(ym, store);
   let tg = F ? F.tg : 0; if(!F && !cat) try{ tg = store ? ezMonthTarget(storeSalesGroup(store), ym) : STORES.reduce((a,s)=>a+ezMonthTarget(s, ym),0); }catch(_){}
-  const wA = `앞 4주 ${wd}요일 평균 대비`, pc = x=> `<b>${(Math.floor(x*1000+1e-6)/10).toFixed(1)}%</b>`, tile = (id, tip, h)=> h.replace('class="bx-t"', `class="bx-t"${id?` id="${id}"`:""}${tip?` data-tip="${escHtml(tip)}"`:""}`);
+  const wA = `앞 4주 ${wd}요일 평균 대비`, pc = x=> `<b>${(x*100).toFixed(1)}%</b>`, tile = (id, tip, h)=> h.replace('class="bx-t"', `class="bx-t"${id?` id="${id}"`:""}${tip?` data-tip="${escHtml(tip)}"`:""}`);
   const T = [ tile("salesDayTile", "", ezTile(`${md} 매출`, won(v), ezPill(rt(v,vA)), "", wA)) ];
   if(!cat) T.push(tile("", "", ezTile(`${md} 결제`, c!=null ? Math.round(c).toLocaleString()+"건" : "-", ezPill(rt(c,cA)), "", wA)), tile("", "", ezTile(`${md} 객단가`, c ? won(v/c) : "-", c&&cA&&vA ? ezPill(rt(v/c, vA/cA)) : "", "", wA)));
   T.push(tile("salesCumTile", `${mm} 1일~${nDay}일 합계 ${won(M)}\n지난달 1일~${nDay}일 ${won(PM)}\n자료: ${cat ? "상품별 매출현황 실매출액" : "매장별 매출현황 청구금액"}`, ezTile(`${mm} 누적 (1~${nDay}일)`, won(M), ezPill(rt(M,PM)), "", "지난달 같은 날까지 대비")));
