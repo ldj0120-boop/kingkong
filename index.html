@@ -2120,7 +2120,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 542 · 2026-12-31</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 543 · 2026-12-31</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -22223,23 +22223,25 @@ function fiDispSuggest(rows){
       r.destNote = `추천: ${R===Infinity?"전체 매장":`${R}km 안`} XLG 재고 최소 — XLG재고 ${best.cur}PLT · ${best.dist}km · ${fiCenterName(r.fc)} 이력 ${best.hist}회 · 재고 기준 ${sdt}${old?" ⚠ 오늘 재고 아님":""}`;
       return;
     }
-    const idx = FI_PREFIX_CAT[r.groupPrefix];
-    const geo = FI_REGION_GEO[fiCenterRegion(r.fc)];
-    if(idx==null || !geo) return;
-    const cat = ({0:"XLA",1:"XLB",2:"XLC",3:"XLE",4:"XLG",8:"XLW",9:"XLK"})[idx] || "XLS";
-    let best = null;   // build 162: 재고 적은 순 → 그 센터에서 보낸 이력 많은 순 → km → 야적
-    (cat==="XLG" ? storesOf("XLG") : stores).forEach(s=>{
-      if(fiNoStockNew(s, (raw[s]||[])[idx])) return;   // build 267
-      const a = raw[s] || []; const cur = (+a[idx]||0) + (add[s]||0); const yard = +a[16]||0;
-      const dist = fiDistKm(geo, FI_STORE_GEO[s]);
-      const sc = { s, cur, dist, yard, hist: fiHistCount(r.fc, s) };
-      if(!best || fiRankCmp(sc, best) < 0) best = sc;
-    });
-    if(!best) return;
-    r.dest = best.s; add[best.s] = (add[best.s]||0) + (+r.pallets||0);
-    r.destNote = `추천: ${fiRankWhy(cat, best, fiCenterName(r.fc))} — 고정인수 외 출고라 확인 필요`;
+    // build 543 (사용자 12/31): 낙찰금액 · 분배표에 없는 행을 재고 · 거리로 추천해 채우지 않음 — 빈칸으로 두고 빨간 경고(fiDestMissHtml). 엉뚱한 매장으로 배차 나갈 뻔함
   });
   return rows;
+}
+/* build 543: 예전에 추천으로 채워 둔 도착지 — 출고일이 오늘 이후인 건만 비움(지난 기록 · 직접 고친 행 · 문자 XLG는 그대로) */
+function fiDestOpen(r){ return !!r && !r.sms && !r.eos && !r.dw && !r.destManual && (!r.outboundDate || String(r.outboundDate) >= fmtDate(new Date())); }
+function fiDestNoRule(r){ return !/^(XL[SD]|XLG)/i.test(String((r&&r.type)||"")); }   // 분배표 · 고정 규칙이 없는 유형(XLA · XLB · XLC …) = 예전 자동값은 전부 추천
+function fiDestIsGuess(r){ return fiDestOpen(r) && !!r.dest && !r.hbDest && (fiDestNoRule(r) || /(^| \/ )추천: /.test(String(r.destNote||r.memo||""))); }   // 저장본에는 destNote가 없어 memo도 봄
+function fiDestWhy(r){
+  if(!FI_HB || !FI_HB.rows || !FI_HB.rows.length) return "낙찰금액 파일을 아직 못 읽음";
+  if(r.hbNo && !r.hbNow) return "엑셀 출고지 칸이 비어 있음";
+  const code = String(r.bidcode||"").toUpperCase().trim(), L = code ? FI_HB.rows.filter(x=> x.code===code) : [];
+  if(!L.length) return "엑셀에 이 입차코드가 없음";
+  const f = Array.from(new Set(L.map(x=> String(x.fcRaw||"").trim()).filter(Boolean))).join(", ");
+  return f ? `엑셀엔 이 입차코드가 ${f}로 적혀 있음 — 엑셀 입차코드 · 센터 확인` : "엑셀에서 맞는 줄을 못 찾음";
+}
+function fiDestMissHtml(rows){
+  const L = (rows||[]).filter(r=> !r.skip && !String(r.dest||"").trim()); if(!L.length) return "";
+  return `<div class="fi-destmiss" style="margin:10px 0;padding:10px 12px;border:2px solid #C00000;border-radius:8px;background:#FDECEC;color:#A00000;font-size:15px"><b>⛔ 도착지 빈칸 ${L.length}건 — 엑셀을 고치거나 직접 골라 주세요</b>${L.map(r=> `<div style="margin-top:4px">${escHtml(r.bidcode||r.number||"")} · ${escHtml(fiCenterName(r.fc)||r.fc||"")} · ${escHtml(r.pallets==null?"?":r.pallets)}PLT — ${escHtml(fiDestWhy(r))}</div>`).join("")}</div>`;
 }
 function fiDispDestChanged(r){   // build 161: 하차지를 바꾸면 거리 메모도 새 하차지 기준으로
   r.destNote = r.dest ? `하차지 변경 — ${fiKmLabel(r.fc, r.dest)}` : "";
@@ -22921,7 +22923,7 @@ function fiDispStart(rows, note, src, opt){
   const r0 = rows[0] || {};
   if(!(opt && opt.eos)){   // build 134: 임박식품은 도착지를 직접 고름
   fiDispAssign(rows);   // build 116: 행마다 유형(XLS/XLG/XLD)·낙찰일에 맞는 분배표 사용
-  fiDispSuggest(rows); // 고정인수 외 행은 재고·거리로 추천
+  fiDispSuggest(rows); // XLG · XLD 고정 규칙 · 문자 XLG만 (build 543: 그 밖은 추천 안 함 → 빈칸)
   }
   const got = rows.filter(r=>r.dest).length, dictN = rows.filter(r=>r.dict).length;
   const ents = Array.from(new Set(rows.map(r=>r.entryDate).filter(Boolean)));
@@ -23077,7 +23079,7 @@ function fiDispRender(){
     <td>${ed(r,i,"number",fiNumShow(r),128)}</td><td class="n">${ed(r,i,"pallets",r.pallets,40)}</td><td>${ed(r,i,"outboundDate",r.outboundDate,92)}</td>
     <td><select class="fi-dinp" data-fd-i="${i}" data-fd-k="outboundAmPm">${["오전","오후",""].map(x=>`<option ${x===r.outboundAmPm?"selected":""} value="${x}">${x||"-"}</option>`).join("")}</select></td>
     <td>${ed(r,i,"fc",r.fc,62)} <span class="fi-mut">${escHtml(fiCenterName(r.fc)||"")}</span></td>
-    <td style="white-space:nowrap"><select class="fi-dinp" data-fd-i="${i}" data-fd-k="dest">${fiDispDestOptions(r)}</select> <input class="fi-dinp fi-dfree" data-fd-i="${i}" data-fd-k="dest" placeholder="직접 입력" title="목록에 없는 도착지는 여기에 입력" value="${escHtml(r.dest && !fiDispKnownDest(r.dest) ? r.dest : "")}" style="width:96px">${r.dest && r.fc ? `<div class="fi-mut" style="font-size:13px;margin-top:2px">📍 ${escHtml(fiKmLabel(r.fc, r.dest))}</div>` : ""}${kkNoteHtml(r.dest)}</td>
+    <td style="white-space:nowrap${r.dest||r.skip?"":";background:#FDECEC;outline:2px solid #C00000;outline-offset:-2px"}"><select class="fi-dinp" data-fd-i="${i}" data-fd-k="dest">${fiDispDestOptions(r)}</select> <input class="fi-dinp fi-dfree" data-fd-i="${i}" data-fd-k="dest" placeholder="직접 입력" title="목록에 없는 도착지는 여기에 입력" value="${escHtml(r.dest && !fiDispKnownDest(r.dest) ? r.dest : "")}" style="width:96px">${r.dest && r.fc ? `<div class="fi-mut" style="font-size:13px;margin-top:2px">📍 ${escHtml(fiKmLabel(r.fc, r.dest))}</div>` : ""}${kkNoteHtml(r.dest)}</td>
     <td><select class="fi-dinp" data-fd-i="${i}" data-fd-k="type">${["XLG","XLS","XLD","XLA","XLB","XLC","XLE","XLK","XLW","임박"].concat(r.type&&!["XLG","XLS","XLD","XLA","XLB","XLC","XLE","XLK","XLW","임박"].includes(r.type)?[r.type]:[]).map(x=>`<option ${x===r.type?"selected":""}>${x}</option>`).join("")}</select></td>
     </tr>${r.memo ? `<tr class="fi-whyrow ${r.memo?"fi-warnrow":""}" style="${r.skip?"opacity:.45":""}"><td></td><td colspan="12" class="fi-whynote">확인: ${escHtml(r.memo)}${V && V.rows[i] && V.rows[i].length ? ` <span style="color:var(--amber)">🔎 ${escHtml(V.rows[i].join(" · "))}</span>` : ""}</td></tr>` : (V && V.rows[i] && V.rows[i].length ? `<tr class="fi-whyrow fi-warnrow"><td></td><td colspan="12" class="fi-whynote"><span style="color:var(--amber)">🔎 ${escHtml(V.rows[i].join(" · "))}</span></td></tr>` : "")}${fiDispEosSubRow(r,i)}`).join("")}
   </tbody></table></div>`;
@@ -23272,7 +23274,7 @@ function fiComboTextAll(C){
 function fiComboTableHtml(C, rs){
   const cols = fiDispCols(rs);
   return `<div class="fi-xprev"><table><thead><tr><th style="width:28px"></th><th title="체크하면 합적하지 않고 단독 차로 배차">단독</th>${cols.hdr.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>
-    ${fiDispSheetRows(rs).map((o,i)=>`<tr><td style="padding:0 2px"><button class="act fi-mini fi-del" style="padding:1px 6px" data-combo-del="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="합본 화면에서 이 행 빼기 (기록은 그대로)">✕</button></td><td${rs[i].solo ? ' style="background:#FFF2CC!important"' : ""}><input type="checkbox" data-combo-solo="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" ${rs[i].solo ? "checked" : ""} title="체크하면 합적하지 않고 단독 차로 배차" style="width:18px;height:18px;cursor:pointer;vertical-align:middle"></td>${cols.keys.map(k=> k==="도착지" ? `<td style="white-space:nowrap"><select class="fi-cdest" data-combo-dest="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="하차지 바꾸기 — 배차 요청 기록에도 저장" style="font-size:14px;max-width:210px">${fiDispDestOptions(rs[i])}</select>${kkNoteHtml(rs[i].dest)}</td>` : `<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    ${fiDispSheetRows(rs).map((o,i)=>`<tr><td style="padding:0 2px"><button class="act fi-mini fi-del" style="padding:1px 6px" data-combo-del="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="합본 화면에서 이 행 빼기 (기록은 그대로)">✕</button></td><td${rs[i].solo ? ' style="background:#FFF2CC!important"' : ""}><input type="checkbox" data-combo-solo="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" ${rs[i].solo ? "checked" : ""} title="체크하면 합적하지 않고 단독 차로 배차" style="width:18px;height:18px;cursor:pointer;vertical-align:middle"></td>${cols.keys.map(k=> k==="도착지" ? `<td style="white-space:nowrap${rs[i].dest?"":";background:#FDECEC!important"}"><select class="fi-cdest" data-combo-dest="${C.own.get(rs[i])}|${escHtml(fiComboRowKey(rs[i]))}" title="하차지 바꾸기 — 배차 요청 기록에도 저장" style="font-size:14px;max-width:210px">${fiDispDestOptions(rs[i])}</select>${kkNoteHtml(rs[i].dest)}</td>` : `<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function fiComboRender(){
   const el = document.getElementById("fiDispCombo"); if(!el) return;
@@ -23295,6 +23297,7 @@ function fiComboRender(){
       <td style="white-space:nowrap"><button class="act fi-mini" data-fd-open="${e.id}">열기</button> <button class="act fi-mini fi-del" data-combo-delh="${e.id}" title="합본 화면에서 빼기 (배차 요청 기록은 그대로)">✕ 빼기</button></td></tr>`).join("")}
     </tbody></table>`;
   h += fiDestAlertHtml(C.rows);   // build 536
+  h += fiDestMissHtml(C.rows);   // build 543
   const sum = C.byDate.map(g=> `${fiComboDateLabel(g.date)} ${g.rows.length}건 · ${g.rows.reduce((a,r)=>a+(+r.pallets||0),0)}PLT`).join("  /  ");
   h += lock ? `<div class="fi-match bad" style="margin-top:8px">합본 초안 — ${escHtml(lock)}. 위 표에서 '열기'로 마무리하면 엑셀·누적 추가가 열립니다.</div>`
             : `<div class="fi-match ok" style="margin-top:8px">✓ 최종 출고요청서 — 출고일 ${C.byDate.length}일 · ${C.rows.length}건 · ${tot}PLT${C.dup?` (겹친 ${C.dup}행은 한 번만)`:""}</div>`;
@@ -23347,10 +23350,12 @@ async function fiHbExportGate(C){
   try{ await Promise.race([ fiHbRefresh(true), new Promise(res=> setTimeout(res, 8000)) ]); }catch(_){}
   let n = 0; try{ n = _fiHbSyncRows(rows); if(n) fiDispPersist(); }catch(e){ console.warn("build 408 낙찰금액 다시 맞춤", e); }
   if(n){ try{ showNotice(`📒 최신 낙찰금액 파일로 ${n}행 도착지 · 낙찰NO를 다시 맞췄습니다.`); }catch(_){} }
+  const nd = rows.filter(r=> !String(r.dest||"").trim());   // build 543
+  if(nd.length){ try{ fiDispRender(); }catch(_){} throw new Error(`도착지 빈칸 ${nd.length}건 — ${nd.slice(0,5).map(r=> `${r.bidcode||r.number} ${fiCenterName(r.fc)||r.fc||""}`).join(", ")}`); }
   const L = rows.filter(r=> !r.hbNo && !r.bidNoManual && !r.eos && !r.destManual && /^AF[A-Z0-9]{8}$/i.test(String(r.bidcode||"")));
   if(L.length){
     const ls = L.slice(0,8).map(r=> `${r.bidcode} ${fiCenterName(r.fc)||r.fc||""} → ${r.dest||"(없음)"}`).join("\n");
-    if(!confirm(`낙찰금액 파일(마지막 낙찰일 ${lastBd() || "없음"})에 아래 입차코드 ${L.length}건이 없습니다.\n도착지가 낙찰금액 출고지가 아니라 자동 추천입니다:\n\n${ls}${L.length>8?"\n…":""}\n\n2026_쿠팡 낙찰금액.xlsx에 넣고 저장하면 사이트가 바로 다시 맞춥니다.\n그래도 엑셀을 만들까요?`)) throw new Error("취소 — 낙찰금액 파일에 넣고 저장해 주세요");
+    if(!confirm(`낙찰금액 파일(마지막 낙찰일 ${lastBd() || "없음"})에 아래 입차코드 ${L.length}건이 없습니다.\n도착지가 낙찰금액 출고지가 아니라 분배표 · 고정 규칙 값입니다:\n\n${ls}${L.length>8?"\n…":""}\n\n2026_쿠팡 낙찰금액.xlsx에 넣고 저장하면 사이트가 바로 다시 맞춥니다.\n그래도 엑셀을 만들까요?`)) throw new Error("취소 — 낙찰금액 파일에 넣고 저장해 주세요");
   }
 }
 async function fiComboWorkbook(C){
@@ -24151,14 +24156,16 @@ function fiDispOutHtml(d){
   // build 136: 임박식품은 확인 질문 · 도착지가 남아 있으면 초안 — 엑셀/누적 추가 잠금
   let lock = "";
   if(d.matchInfo && d.matchInfo.eos){ const Q = eosDispQuestions(d); if(Q.pending.length || Q.destMiss) lock = `확인 질문 ${Q.pending.length}개${Q.destMiss?` · 도착지 미선택 ${Q.destMiss}곳`:""} 남음`; }
-  const dis = lock ? ` disabled title="${escHtml(lock)} — 위 교차 검증 칸에서 답하면 열립니다" style="opacity:.5;cursor:not-allowed"` : "";
+  else { const m = inc.filter(r=> !String(r.dest||"").trim()).length; if(m) lock = `도착지 빈칸 ${m}건`; }   // build 543
+  const dis = lock ? ` disabled title="${escHtml(lock)} — 채우면 열립니다" style="opacity:.5;cursor:not-allowed"` : "";
   h += `<div class="fi-sec-t">${d.matchInfo && d.matchInfo.eos ? (lock ? `출고요청서 초안 <span style="color:var(--amber,#8F5E00);font-size:13.5px">(${escHtml(lock)})</span>` : `✓ 최종 배차요청서`) : "출고요청서 미리보기"} <button class="act primary fi-mini" id="fiDispXlsx"${dis}>⬇ 이 요청만 엑셀</button> <button class="act primary fi-mini" id="fiDispImg"${dis} style="background:#FEE500;color:#191919;border-color:#E6CF00">🖼 이 요청만 카톡 이미지</button> <span id="fiDispImgMsg" class="fi-mut"></span>
     <button class="act primary fi-mini admin-only" id="fiDispToLedger" title="처음 누르면 추가, 이미 추가한 행은 고친 값으로 갱신"${dis}>＋ 누적 출고요청서에 추가/갱신</button> <span id="fiDispLedgerMsg" class="fi-mut"></span></div>`;
+  h += fiDestMissHtml(inc);   // build 543
   fiDatedGroups(inc).forEach(g=>{   // build 143: 출고일자별 표 1개(거래처 구분 없음)
     const rs = g.rows;
     h += `<div class="fi-mut" style="margin:8px 0 4px"><b style="color:var(--text)">■ ${escHtml(fiComboDateLabel(g.date))} 출고</b> ${rs.length}건 · ${rs.reduce((s,r)=>s+(+r.pallets||0),0)}PLT</div>
     <div class="fi-xprev"><table><thead><tr>${fiDispCols(rs).hdr.map(x=>`<th>${escHtml(x)}</th>`).join("")}</tr></thead><tbody>
-    ${fiDispSheetRows(rs).map(o=>`<tr>${fiDispCols(rs).keys.map(k=>`<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    ${fiDispSheetRows(rs).map(o=>`<tr>${fiDispCols(rs).keys.map(k=> k==="도착지" && !o[k] ? `<td style="background:#FDECEC!important;color:#C00000!important;font-weight:700">⛔ 빈칸</td>` : `<td${/^(주소|비고|적재물)$/.test(k)?' style="text-align:left;white-space:normal;min-width:180px"':""}>${escHtml(o[k]==null?"":o[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   });
   h += fiTruckHtml(inc);   // build 360
   h += `<div id="fiDispImgs"></div>`;   // build 241
@@ -29974,7 +29981,7 @@ function fiDestAck(){
 }
 document.addEventListener("click", e=>{ if(e.target && e.target.closest && e.target.closest("[data-dest-ack]")) fiDestAck(); });
 // 예전 방식으로 맞춰 둔 기록(엑셀 글자가 없음)이 있으면 한 번 다시 맞춤
-function fiHbUpgrade(){ try{ if(FI_HB && FI_HB.rows && (FI_DISPATCH_HISTORY||[]).some(h=> (h.rows||[]).some(r=> r.hbDest && !r.hbNow))) fiHbReapply(); }catch(e){ console.warn("build 536", e); } }
+function fiHbUpgrade(){ try{ if(FI_HB && FI_HB.rows && (FI_DISPATCH_HISTORY||[]).some(h=> (h.rows||[]).some(r=> (r.hbDest && !r.hbNow) || fiDestIsGuess(r)))) fiHbReapply(); }catch(e){ console.warn("build 536", e); } }
 // 메일 행 → 낙찰금액 후보 줄 (같은 키의 줄들, 위에서부터)
 function fiHbCands(r){
   if(!FI_HB || !FI_HB.rows || !FI_HB.rows.length) return null;
@@ -30002,7 +30009,10 @@ function fiHbCands(r){
 function fiHbApply(rows, reapply){
   let n = 0; const used = {}, usedP = {};
   (rows||[]).forEach(r=>{
-    const f = fiHbCands(r); if(!f){ r.hbNo = ""; r.hbNow = ""; if(r.hbDest && !r.destManual){ const was = r.dest; r.dest = r.hbAuto || r.dest; r.hbDest = ""; r.destNote = ""; if(was!==r.dest) r.destChg = { f:was||"", t:r.dest||"" }; } return; }
+    if(fiDestIsGuess(r)){ r.dest = ""; r.destNote = ""; }   // build 543
+    const noAuto = !r.sms && !r.eos && !r.dw && fiDestNoRule(r);
+    if(noAuto && r.hbAuto && fiDestOpen(r)) r.hbAuto = "";
+    const f = fiHbCands(r); if(!f){ r.hbNo = ""; r.hbNow = ""; if(r.hbDest && !r.destManual){ const was = r.dest; r.dest = noAuto ? (fiDestOpen(r) ? "" : was) : (r.hbAuto || r.dest); r.hbDest = ""; r.destNote = ""; if(was!==r.dest) r.destChg = { f:was||"", t:r.dest||"" }; } return; }
     let k = used[f.key] = (used[f.key]||0) + 1;   // 직접 고친 행도 자리는 차지(순서 유지)
     // build 351: 같은 키 여러 줄 + 줄마다 PLT 있음 → 행 수 말고 PLT로 소진 (고양3 XLS 18 진천 · 9 남양주 = 메일 9·9·9 → 진천 · 진천 · 남양주)
     const pm = r.pallets!=null && r.pallets!=="" ? +r.pallets : NaN;
@@ -30054,12 +30064,12 @@ function fiHbMatchInfo(rows, mi){
   const all = t && (rows||[]).every(r=> r.skip || (r.hbDest && (r.dest===r.hbDest || r.xlgF)));
   const rest = (rows||[]).filter(r=> !r.skip && !(r.hbDest && (r.dest===r.hbDest || r.xlgF)));
   mi.text = !t ? mi.base : all ? `${t} — 낙찰금액 출고지 그대로 채웠습니다(다르면 표에서 고치세요)`
-    : `${t} · 나머지 ${rest.length}행(${rest.map(r=> r.group||r.number).slice(0,4).join(", ")}${rest.length>4?" …":""})은 낙찰금액에 없어 기존 규칙(분배표 · 재고 추천) — 각 행 "확인" 줄 참고`;
+    : `${t} · 나머지 ${rest.length}행(${rest.map(r=> r.group||r.number).slice(0,4).join(", ")}${rest.length>4?" …":""})은 낙찰금액에서 못 찾음 — 분배표 · 고정 규칙이 있으면 그 값, 없으면 빈칸`;
   if(t && !mi.eos && !(rows||[]).some(r=> r.sms)) mi.ok = rows.every(r=> r.dest || r.skip);
   // build 343: 메일 낙찰일이 읽어 둔 낙찰금액 마지막 낙찰일보다 뒤 = 옛날 내용으로 찾음 → 도착지가 규칙(분배표 · 재고)으로 채워짐
   const last = FI_HB && FI_HB.rows ? (FI_HB.rows.map(x=> x.bd).filter(Boolean).sort().pop() || "") : "";
   const late = rest.filter(r=> String(r.bidDate||"").slice(0,10) > last);
-  if(FI_HB && last && late.length){ mi.text = `⚠ 읽어 둔 낙찰금액 파일이 옛날 것(마지막 낙찰일 ${last}) — ${late.length}행 도착지는 낙찰금액이 아니라 자동 추천입니다. 위 📒 줄 '↻ 다시 읽기'(또는 파일 끌어다 놓기)하면 바로 다시 맞춥니다 · ` + mi.text; mi.ok = false; }
+  if(FI_HB && last && late.length){ mi.text = `⚠ 읽어 둔 낙찰금액 파일이 옛날 것(마지막 낙찰일 ${last}) — ${late.length}행 도착지는 낙찰금액 값이 아닙니다(분배표 · 고정 규칙 또는 빈칸). 위 📒 줄 '↻ 다시 읽기'(또는 파일 끌어다 놓기)하면 바로 다시 맞춥니다 · ` + mi.text; mi.ok = false; }
   return mi;
 }
 // 낙찰금액을 새로 읽으면 지금 열린 배차 요청에도 다시 적용(직접 바꾼 도착지는 그대로)
@@ -31118,7 +31128,7 @@ function wireFixedDispatch(){
     else if((b.id==="fiDispBulkEmpty" || b.id==="fiDispBulkAll") && _fiDisp){   // build 134
       const v = String(document.getElementById("fiDispBulkFree").value||"").trim() || document.getElementById("fiDispBulkSel").value;
       if(!v){ showNotice("도착지를 고르거나 입력해 주세요."); return; }
-      _fiDisp.rows.forEach(r=>{ if(r.skip) return; if(b.id==="fiDispBulkAll" || !r.dest) r.dest = v; });
+      _fiDisp.rows.forEach(r=>{ if(r.skip) return; if(b.id==="fiDispBulkAll" || !r.dest){ r.dest = v; if(!r.eos && !r.dw){ r.destManual = true; fiDispDestChanged(r); } } });   // build 543: 한 번에 고른 것도 직접 고른 값
       fiDispSave(); fiDispRender(); }
     else if(b.id==="fiDispCurDel"){ _fiDisp = null; const st=document.getElementById("fiDispStatus"); if(st) st.textContent=""; fiDispRender(); }
     else if(b.id==="fiDispUseLatest" && _fiDisp){ const en=(FIXED_INTAKE_HISTORY||[]).find(h=>h.id===_fiDisp.matchInfo.latestId); if(en){ fiDispAssign(_fiDisp.rows, en); _fiDisp.rows.forEach(r=>{ r.memo = [r.memo, `최근 기록 ${en.date} 기준 도착지 — 확인`].filter(Boolean).join(" / "); }); _fiDisp.matchInfo = { ok:true, text:`같은 날짜 기록이 없어 최근 고정인수 기록 ${en.date} 분배표로 채웠습니다 — 도착지를 꼭 확인하세요.` }; fiDispSave(); fiDispRender(); } }
