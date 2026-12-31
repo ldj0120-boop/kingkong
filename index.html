@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>/* build 158: 휴대폰·작은 태블릿은 PC 화면 폭(1400px)으로 그려서 레이아웃이 깨지지 않게 — 두 손가락으로 확대해서 보기 */
-(function(){ try{ var w = Math.min(screen.width||9999, screen.height||9999);
-  if(w < 900 || /Android.+Mobile|iPhone|iPod/i.test(navigator.userAgent)){ document.querySelector('meta[name="viewport"]').setAttribute("content","width=1400, user-scalable=yes"); document.documentElement.classList.add("kk-mobile"); } }catch(_){} })();
+<script>/* build 542: 휴대폰은 휴대폰 폭으로(글씨 크게) — [PC 화면]을 누르면 예전처럼 1400px 축소 화면. 작은 태블릿은 build 158 그대로 1400px */
+(function(){ try{ var w = Math.min(screen.width||9999, screen.height||9999), ua = navigator.userAgent||"", R = document.documentElement;
+  var ph = w < 600 || /Android.+Mobile|iPhone|iPod/i.test(ua), pc = false; try{ pc = localStorage.getItem("kk_pcview")==="1"; }catch(_){}
+  if(ph) R.classList.add("kk-hand");
+  if(ph && !pc){ R.classList.add("kk-phone"); }
+  else if(ph || w < 900){ document.querySelector('meta[name="viewport"]').setAttribute("content","width=1400, user-scalable=yes"); R.classList.add("kk-mobile"); } }catch(_){} })();
 /* build 160: 카카오톡 등 앱 안 브라우저는 파일 다운로드(엑셀)가 안 됨("지원하지 않는 파일 형식") → 기본 브라우저(크롬)로 열기 */
 (function(){ try{ var ua = navigator.userAgent || "", url = location.href;
   window.KK_INAPP = /KAKAOTALK/i.test(ua) ? "kakao" : /\bLine\//i.test(ua) ? "line" : /NAVER\(inapp|Instagram|FBAN|FBAV|DaumApps|everytimeApp|; wv\)/i.test(ua) ? "other" : "";
@@ -2077,6 +2080,39 @@
   #sgBar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:16px 18px 18px;border-top:1px solid var(--line);margin-top:10px;}
   #sgBar .act{font-size:18px;font-weight:800;letter-spacing:0;min-height:60px;padding:10px 8px;border-radius:16px;white-space:normal;word-break:keep-all;line-height:1.25;}
   @media (max-width:900px){ #sgBar{grid-template-columns:repeat(2,minmax(0,1fr));} #sgBar .act{font-size:16px;min-height:52px;} #sgBar .act:first-child{grid-column:1/-1;} }
+  /* ===== build 542: 휴대폰 화면(html.kk-phone) — 이 블록은 PC 화면에 영향 없음 ===== */
+  #kkViewBtn{display:none;} html.kk-hand #kkViewBtn{display:inline-flex;} html.kk-mobile #kkViewBtn{font-size:26px;padding:14px 26px;}
+  html.kk-phone .wrap{padding-left:8px;padding-right:8px;}
+  html.kk-phone header.top{padding:12px 14px !important;gap:8px !important;border-radius:20px !important;margin-bottom:8px;}
+  html.kk-phone header.top .wmode,html.kk-phone header.top .grow,html.kk-phone header.top .count-pill{display:none;}
+  html.kk-phone header.top h1{font-size:20px;} html.kk-phone header.top .brand{flex:1 0 100%;} html.kk-phone header.top .brand-tx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  html.kk-phone header.top .datefield{flex-direction:row;align-items:center;gap:6px;} html.kk-phone header.top .datefield label{font-size:14px;white-space:nowrap;} html.kk-phone header.top .datefield select{padding:8px 10px;}
+  html.kk-phone header.top .act{padding:9px 12px;font-size:14px;}
+  html.kk-phone .tabs{grid-template-columns:1fr 1fr 1.12fr;gap:5px;} html.kk-phone .tab{padding:10px 2px;min-height:50px;} html.kk-phone .tab-tx b{font-size:15px;}
+  html.kk-phone{--menu-b:64px;}
+  html.kk-phone input:not([type=checkbox]):not([type=radio]):not([type=range]),html.kk-phone select,html.kk-phone textarea{font-size:16px !important;max-width:100%;}   /* 16px 미만이면 아이폰이 누를 때 화면을 확대함 */
+  html.kk-phone .act{min-height:40px;} html.kk-phone .gsub-tabs{flex-wrap:nowrap;overflow-x:auto;gap:5px;padding-bottom:4px;scrollbar-width:none;} html.kk-phone .gsub-tabs::-webkit-scrollbar{display:none;}
+  html.kk-phone .gsub-tab{flex:none;padding:9px 13px;font-size:15px;}
+  html.kk-phone .sf{display:flex;width:100%;min-width:0;} html.kk-phone .sf select{flex:1 1 0;min-width:0;}
+  html.kk-phone .up-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
+  html.kk-phone #fiDispCombo .act{max-width:100%;white-space:normal;}
+  html.kk-phone #importFolderBtn{display:none !important;}   /* 폴더 연결은 PC 크롬만 됨 — 휴대폰은 파일을 골라 올림 */
+  html.kk-phone #cloudBadge{bottom:8px;right:8px;font-size:12px;padding:4px 10px;opacity:.92;} html.kk-phone body{padding-bottom:44px;}
+  html.kk-phone .agg-card .p-hd,html.kk-phone .fi-body{padding-left:12px;padding-right:12px;}
+  html.kk-phone #salesDailyWrap{overflow-x:auto;} html.kk-phone #salesDailyWrap .sd-chart:not(.dense),html.kk-phone #salesDailyWrap .sd-axis:not(.sparse){min-width:var(--sdw,0);}
+  html.kk-phone #salesDailyWrap .sd-sum,html.kk-phone #salesDailyWrap .sd-legend{position:sticky;left:0;max-width:calc(100vw - 56px);}
+  html.kk-phone .set-drawer{width:94vw;}
+  html.kk-phone .bx-v{overflow-wrap:anywhere;}
+  html.kk-phone table.fi-tbl:not(.kk-card){display:block;overflow-x:auto;max-width:100%;}
+  html.kk-phone #view-fixed .kk-nav{position:static !important;}   /* 세로로 길어 붙어 다니면 화면을 가림 */
+  /* 배차 표 → 카드(칸 이름 + 값) */
+  html.kk-phone table.kk-card,html.kk-phone table.kk-card>tbody{display:block;width:100% !important;min-width:0 !important;} html.kk-phone table.kk-card>thead{display:none;}
+  html.kk-phone table.kk-card>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;background:#FFFFFF;border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 10px;}
+  html.kk-phone table.kk-card>tbody>tr>td{display:block;position:static !important;width:auto !important;min-width:0;max-width:none;height:auto;padding:0 !important;border:0 !important;text-align:left !important;white-space:normal !important;overflow-wrap:anywhere;font-size:15px;background:transparent;}
+  html.kk-phone table.kk-card>tbody>tr>td[data-th]:not([data-th=""])::before{content:attr(data-th);display:block;font-size:12px;font-weight:600;color:var(--muted2);line-height:1.4;}
+  html.kk-phone table.kk-card>tbody>tr>td.kk-e{display:none;} html.kk-phone table.kk-card>tbody>tr>td.kk-w,html.kk-phone table.kk-card>tbody>tr>td[colspan]{grid-column:1/-1;}
+  html.kk-phone table.kk-card td input:not([type=checkbox]),html.kk-phone table.kk-card td select{width:100% !important;max-width:100% !important;box-sizing:border-box;min-height:42px;margin:2px 0;}
+  html.kk-phone table.kk-card td input[type=checkbox]{width:26px !important;height:26px !important;}
 </style>
 </head>
 <body>
@@ -2084,7 +2120,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 541 · 2026-12-31</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 542 · 2026-12-31</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2099,6 +2135,7 @@
         <button data-w="wide"   title="화면 전체 — 열이 많은 표를 한 번에 볼 때">넓게</button>
       </div>
     </div>
+    <button type="button" id="kkViewBtn" class="act" title="휴대폰 화면 / PC 화면 바꾸기 — 이 휴대폰이 기억합니다"></button>
     <button type="button" id="kfAll" class="act" title="접힌 칸을 모두 펴거나 다시 접습니다 — 이 PC가 기억합니다">모두 펴기</button>
     <div class="count-pill"><span class="dot"></span><span class="n" id="totalCount">0</span><span class="lab">출고</span></div>
     <button type="button" id="impBtn" class="act" title="개선 제안 — Claude가 점검해서 올린 개선안, 승인한 것만 반영">💡<span id="impBadge" style="display:none">0</span></button>
@@ -29765,13 +29802,18 @@ function fiHbParse(buf){
   const order = names.filter(n=> /^종합$/.test(n.trim())).concat(names.filter(n=> !/^종합$/.test(n.trim()) && !/낙찰상세|월보|일보|입금코드/.test(n)));
   for(const sn of order){
     const wb = XLSX.read(buf, { type:"array", sheets:[sn] }); const ws = wb.Sheets[sn]; if(!ws) continue;
-    const A = XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:null });
+    const rows = fiHbRowsOf(XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:null }));
+    if(rows) return { rows, sheets:[sn] };
+  }
+  return { rows:[], sheets:[] };
+}
+function fiHbRowsOf(A){   // build 542: 표(2차원 배열) → 행. PC 엑셀 · 구글드라이브 공용. 머리글을 못 찾으면 null
     let hr = -1, map = null;
     for(let i=0;i<Math.min(10, A.length);i++){
       const m = {}; (A[i]||[]).forEach((c,j)=>{ const t = String(c==null?"":c).trim(); Object.keys(FI_HB_COLS).forEach(k=>{ if(m[k]==null && FI_HB_COLS[k].includes(t)) m[k] = j; }); });
       if(m.code!=null && m.fc!=null && m.dest!=null){ hr = i; map = m; break; }
     }
-    if(hr<0) continue;
+    if(hr<0) return null;
     const rows = []; let prev = null;
     for(let i=hr+1;i<A.length;i++){
       const a = A[i]||[]; const g = k=> map[k]==null ? null : a[map[k]];
@@ -29785,9 +29827,7 @@ function fiHbParse(buf){
       const r = { ri:i+1, bd, code, inh, pr: String(pv==null?"":pv).trim(), fcs: fcRaw.split(/[\s,\/]+/).map(_fiHbFc).filter(Boolean), fcRaw, no, plt: plt==null||plt===""?null:+plt, cat, dest };
       rows.push(r); prev = r;
     }
-    return { rows, sheets:[sn] };
-  }
-  return { rows:[], sheets:[] };
+    return rows;
 }
 async function fiHbIsFile(f){
   if(!/\.xls[xm]$/i.test(f && f.name || "")) return false;
@@ -29808,7 +29848,56 @@ async function fiHbLoadFile(f, how, quiet){
 }
 // build 226: 예전 형식(v 없음)으로 읽어 둔 내용이면 파일이 같아도 다시 읽음
 // 연결된 파일 다시 읽기 (gesture = 버튼 클릭처럼 사용자가 누른 경우에만 크롬 권한 창을 띄울 수 있음)
+/* build 542 (사용자): 낙찰금액 = 구글드라이브 파일 기준. 드라이브 주소가 연결돼 있으면 PC 파일 대신 드라이브 것을 읽음(PC · 휴대폰 같은 내용).
+   주소 = 사용자 구글 계정의 앱스크립트 웹앱(낙찰금액_드라이브연결.gs) — 금액 칸은 빼고 보냄. 관리자가 한 번 연결하면 서버(ledger/bidlink)로 모든 기기가 같이 씀 */
+const FI_HB_GD_LS = "fi_bidamt_gd", FI_HB_GD_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?k=[\w-]{16,}$/;
+let _fiHbGd = "", _fiHbGdAt = 0, _fiHbGdBusy = null; try{ _fiHbGd = localStorage.getItem(FI_HB_GD_LS) || ""; if(!FI_HB_GD_RE.test(_fiHbGd)) _fiHbGd = ""; }catch(_){}
+async function fiHbGdInit(){
+  for(let i=0;i<40 && !fiLedgerRef("bidlink");i++) await new Promise(r=> setTimeout(r, 500));   // 공유 연결이 켜질 때까지
+  try{ const ref = fiLedgerRef("bidlink"); if(!ref) return; const v = (await ref.once("value")).val(), u = v && v.url || "";
+    if(u && !FI_HB_GD_RE.test(u)) return;
+    if(v){ _fiHbGd = u; try{ localStorage.setItem(FI_HB_GD_LS, u); }catch(_){} } }catch(_){}
+}
+async function fiHbGdFetch(url, same){
+  const ctl = new AbortController(), tm = setTimeout(()=> ctl.abort(), 45000);
+  try{ const r = await fetch(url + (same ? "&since=" + encodeURIComponent(same) : ""), { signal:ctl.signal, cache:"no-store" });
+    if(!r.ok) throw new Error("응답 " + r.status);
+    let j; try{ j = JSON.parse(await r.text()); }catch(_){ throw new Error("앱스크립트 배포 설정 확인(액세스: 모든 사용자)"); }
+    if(!j || !j.ok) throw new Error(j && j.error || "드라이브 응답 오류"); return j;
+  }catch(e){ throw (e && e.name==="AbortError") ? new Error("45초 안에 답이 없음") : e; }finally{ clearTimeout(tm); }
+}
+function fiHbGdRefresh(gesture){
+  if(_fiHbGdBusy) return _fiHbGdBusy;
+  if(!gesture && Date.now() - _fiHbGdAt < 60000) return Promise.resolve("wait");   // 보고 있는 동안 1분마다
+  _fiHbGdAt = Date.now();
+  return _fiHbGdBusy = (async()=>{
+    try{
+      const url = _fiHbGd, mine = FI_HB && FI_HB.src==="gd" && FI_HB.rows && FI_HB.rows.length;
+      const j = await fiHbGdFetch(url, mine ? FI_HB.fid + "|" + FI_HB.mtime : "");
+      if(url!==_fiHbGd) return "wait";
+      _fiHbPerm = ""; _fiHbAt = Date.now();
+      if(j.same){ FI_HB.checkedAt = new Date().toISOString(); if(/^⚠ 구글드라이브/.test(_fiHbMsg)) _fiHbMsg = ""; fiHbRenderBar(); return "same"; }
+      const rows = fiHbRowsOf(j.grid||[]);
+      if(!rows || !rows.length) throw new Error(`${j.name||"파일"}에서 종합 표(입금코드 · 센터명 · 출고지 머리글)를 찾지 못했습니다`);
+      FI_HB = { v:2, src:"gd", fid:j.id, name:j.name, mtime:j.mtime, at:new Date().toISOString(), sheets:[j.sheet], rows, how:"구글드라이브" };
+      _fiHbMsg = gesture ? `✓ 구글드라이브에서 읽음 — ${j.name} · ${rows.length}행` : "";
+      await fiHbSave(); fiHbRenderBar(); fiHbReapply(); return "read";
+    }catch(e){ _fiHbMsg = `⚠ 구글드라이브 낙찰금액을 읽지 못했습니다(${e && e.message || e}) — 마지막으로 읽은 내용으로 찾습니다`; fiHbRenderBar(); return "err"; }
+    finally{ _fiHbGdBusy = null; }
+  })();
+}
+async function fiHbGdLink(){
+  if(!IS_ADMIN){ alert("관리자 로그인 뒤에 연결할 수 있습니다."); return; }
+  const v = prompt("구글드라이브 연결 주소를 붙여넣으세요(앱스크립트 '주소보기' 결과).\n비우고 확인하면 연결을 끊고 PC 엑셀로 돌아갑니다.", _fiHbGd); if(v===null) return;
+  const u = v.trim(); if(u && !FI_HB_GD_RE.test(u)){ alert("주소 모양이 다릅니다. https://script.google.com/macros/s/…/exec?k=… 전체를 붙여넣어 주세요."); return; }
+  if(u){ try{ await fiHbGdFetch(u, ""); }catch(e){ alert("연결 시험 실패: " + (e && e.message || e)); return; } }
+  try{ const ref = fiLedgerRef("bidlink"); if(!ref) throw new Error("공유 연결 안 됨"); await ref.set({ url:u, at:new Date().toISOString() }); }catch(e){ alert("서버에 저장하지 못했습니다: " + (e && e.message || e)); return; }
+  _fiHbGd = u; try{ localStorage.setItem(FI_HB_GD_LS, u); }catch(_){}
+  if(!u){ _fiHbMsg = "구글드라이브 연결을 끊었습니다 — PC 엑셀로 읽습니다"; fiHbRenderBar(); return; }
+  _fiHbMsg = "구글드라이브에서 읽는 중…"; fiHbRenderBar(); await fiHbGdRefresh(true);
+}
 async function fiHbRefresh(gesture){
+  if(_fiHbGd) return fiHbGdRefresh(gesture);
   let h = null; try{ h = await idbGet(FI_HB_HANDLE); }catch(_){}
   if(!h || typeof h.getFile!=="function") return "nohandle";
   let p = "prompt"; try{ p = await h.queryPermission({ mode:"read" }); }catch(_){}
@@ -29827,6 +29916,7 @@ async function fiHbAuto(gesture){
   try{ await Promise.race([ fiHbRefresh(!!gesture), new Promise(r=> setTimeout(r, 4000)) ]); }catch(_){}
 }
 async function fiHbConnect(){
+  if(_fiHbGd){ fiHbGdRefresh(true); return; }   // build 542: 드라이브 연결 중이면 드라이브 다시 읽기
   if(typeof window.showOpenFilePicker!=="function"){ _fiHbMsg = "이 브라우저는 파일 연결을 지원하지 않습니다 — 2026_쿠팡 낙찰금액.xlsx를 ④에 끌어다 놓아 주세요(크롬 · 엣지 PC에서는 연결 가능)"; fiHbRenderBar(); return; }
   let hs; try{ hs = await window.showOpenFilePicker({ multiple:false, types:[{ description:"쿠팡 낙찰금액 엑셀", accept:{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"], "application/vnd.ms-excel.sheet.macroEnabled.12":[".xlsm"] } }] }); }catch(_){ return; }
   const h = hs && hs[0]; if(!h) return;
@@ -29837,6 +29927,7 @@ async function fiHbInit(){
   try{ fiHbStartPoll(); }catch(_){}   // build 408: 클라우드 읽기 기다리지 않고 바로 시작
   try{ const v = await idbGet(FI_HB_KEY); if(v && v.rows) FI_HB = v; }catch(_){}
   try{ const ref = fiLedgerRef("bidamt"); if(ref){ const v = (await ref.once("value")).val(); if(v && v.rows && (!FI_HB || String(v.at||"") > String(FI_HB.at||""))){ v.rows = Array.isArray(v.rows) ? v.rows : Object.values(v.rows); FI_HB = v; try{ await idbSet(FI_HB_KEY, FI_HB); }catch(_){} } } }catch(_){}
+  await fiHbGdInit();   // build 542
   fiHbRenderBar();
   fiHbRefresh(false);
   [3000, 12000].forEach(t=> setTimeout(fiHbUpgrade, t));   // build 536: 배차 기록이 클라우드에서 늦게 올 수 있어 두 번
@@ -30019,8 +30110,10 @@ function fiHbRenderBar(){
     const last = H.rows.map(x=> x.bd).filter(Boolean).sort().pop() || "";
     h += `<span>${escHtml(H.name)} · ${escHtml((H.sheets||[]).join(","))} 시트 ${H.rows.length}행${last?` (마지막 낙찰일 ${escHtml(last)})`:""} · 파일 ${H.mtime ? escHtml(new Date(H.mtime).toLocaleString("ko-KR")) : "-"} · 읽은 시각 ${escHtml(new Date(H.checkedAt||H.at).toLocaleString("ko-KR"))}</span> `;
   } else h += `<span class="fi-mut">아직 없음 — 연결하거나 2026_쿠팡 낙찰금액.xlsx를 ④에 끌어다 놓으면, 메일의 입차코드(BIDCODE)와 출고센터(GroupNumber 뒤 영문 센터)로 종합 시트를 찾아 출고지를 도착지로 채웁니다</span> `;
-  if(can) h += `<button class="act fi-mini" id="fiHbConnect" title="필요자료 폴더의 2026_쿠팡 낙찰금액.xlsx를 한 번 고르면, 메일을 넣을 때마다 최신 내용을 다시 읽습니다">📂 ${H?"다른 파일 연결":"낙찰금액 파일 연결"}</button> `;
-  if(can && H) h += `<button class="act fi-mini" id="fiHbReload" title="연결한 낙찰금액 파일을 지금 다시 읽기">↻ 다시 읽기</button> `;
+  h += `<button class="act fi-mini admin-only" id="fiHbGd" title="구글드라이브의 낙찰금액 파일을 기준으로 읽기 — PC · 휴대폰 같은 내용">☁ ${_fiHbGd?"드라이브 연결됨":"구글드라이브 연결"}</button> `;
+  if(_fiHbGd) h += `<button class="act fi-mini" id="fiHbReload" title="구글드라이브 파일을 지금 다시 읽기">↻ 다시 읽기</button> `;
+  if(can && !_fiHbGd) h += `<button class="act fi-mini" id="fiHbConnect" title="필요자료 폴더의 2026_쿠팡 낙찰금액.xlsx를 한 번 고르면, 메일을 넣을 때마다 최신 내용을 다시 읽습니다">📂 ${H?"다른 파일 연결":"낙찰금액 파일 연결"}</button> `;
+  if(can && H && !_fiHbGd) h += `<button class="act fi-mini" id="fiHbReload" title="연결한 낙찰금액 파일을 지금 다시 읽기">↻ 다시 읽기</button> `;
   if(_fiHbPerm==="prompt") h += `<div style="margin-top:4px;color:var(--amber)">🔓 크롬이 낙찰금액 파일 읽기 허용을 기다립니다 — <button class="act fi-mini" id="fiHbAllow">허용하고 다시 읽기</button> (권한 창에서 <b>"방문할 때마다 허용"</b>을 고르면 다음부터 메일만 넣어도 자동으로 최신 낙찰금액 파일을 읽습니다 · 지금은 마지막으로 읽은 내용으로 찾음)</div>`;
   if(_fiHbMsg) h += `<div style="margin-top:4px">${escHtml(_fiHbMsg)}</div>`;
   el.innerHTML = h;
@@ -30891,8 +30984,9 @@ function wireFixedDispatch(){
   if(!box || box._wired) return; box._wired = true;
   try{ fiHbInit(); }catch(e){ console.error(e); }   // build 225
   box.addEventListener("click", e=>{
-    const b = e.target.closest && e.target.closest("#fiHbConnect,#fiHbReload,#fiHbAllow,#fiHbPick"); if(!b) return;
+    const b = e.target.closest && e.target.closest("#fiHbConnect,#fiHbReload,#fiHbAllow,#fiHbPick,#fiHbGd"); if(!b) return;
     e.preventDefault(); e.stopPropagation();
+    if(b.id==="fiHbGd"){ fiHbGdLink(); return; }   // build 542
     if(b.id==="fiHbConnect" || b.id==="fiHbPick"){ fiHbConnect(); return; }   // build 346: 노란 칸 = 바로 파일 고르기(연결된 사본이 옛날 것일 수 있음)
     _fiHbAt = 0;
     fiHbRefresh(true).then(s=>{
@@ -31703,7 +31797,7 @@ function upFreshRender(info, late){
 (function upWire(){
   const p = document.getElementById("upPanel"), hd = document.getElementById("upHd"); if(!p || !hd) return;
   const set = fold=>{ p.classList.toggle("fold", fold); const t = document.getElementById("upTog"); if(t) t.textContent = fold ? "펴기 ▾" : "접기 ▴"; };
-  try{ set(localStorage.getItem("up_fold_v1")==="1"); }catch(_){}
+  try{ const v = localStorage.getItem("up_fold_v1"); set(v==null ? document.documentElement.classList.contains("kk-phone") : v==="1"); }catch(_){}   // build 542: 휴대폰은 접힌 채로 시작
   const tog = ()=>{ const f = !p.classList.contains("fold"); set(f); try{ localStorage.setItem("up_fold_v1", f ? "1" : "0"); }catch(_){} };
   hd.addEventListener("click", tog); hd.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tog(); } });
 })();
@@ -32530,6 +32624,29 @@ ezLater(); window.addEventListener("load", ezLater);
   const _td = tdRender; tdRender = function(){ const r = _td.apply(this, arguments); clearTimeout(draw._t); draw._t = setTimeout(draw, 60); return r; };   // 4초마다 · 종류 바꿀 때 · 기록 바뀔 때 같이
   document.addEventListener("click", ()=>{ if(shown()){ clearTimeout(draw._c); draw._c = setTimeout(draw, 400); } });
   draw();
+})();
+/* build 542: 휴대폰 화면 — PC 화면 바꾸기 단추 · 배차 표를 카드로(칸 이름표 붙이기) · 일별 막대그래프 폭 */
+(function(){
+  const R = document.documentElement, b = document.getElementById("kkViewBtn");
+  if(b && R.classList.contains("kk-hand")){
+    const pc = !R.classList.contains("kk-phone"); b.textContent = pc ? "📱 휴대폰 화면" : "🖥 PC 화면";
+    b.addEventListener("click", ()=>{ try{ localStorage.setItem("kk_pcview", pc ? "0" : "1"); }catch(_){} try{ saveStateNow(); }catch(_){} location.reload(); });
+  }
+  if(!R.classList.contains("kk-phone")) return;
+  const WIDE = /^(도착지|비고|주소|상태|상차지 주소|넣은 배차 요청)/;
+  const mark = ()=>{
+    document.querySelectorAll("#fiDispResult table.fi-tbl, #fiDispCombo table.fi-tbl, #fiDispCombo .fi-xprev table, #fiDispHistory table").forEach(t=>{
+      if(t.closest(".fi-trk") || t.dataset.kkCard || !t.tHead || !t.tHead.rows.length || t.querySelector("td[rowspan]")) return;
+      t.dataset.kkCard = "1"; const H = Array.from(t.tHead.rows[0].cells, c=> c.textContent.trim());
+      Array.from(t.tBodies).forEach(tb=> Array.from(tb.rows).forEach(r=>{ if(r.querySelector("td[colspan]")) return;
+        Array.from(r.cells).forEach((c,i)=>{ const h = H[i]||""; c.dataset.th = h; if(WIDE.test(h)) c.classList.add("kk-w"); if(!c.children.length && !c.textContent.trim()) c.classList.add("kk-e"); }); }));
+      t.classList.add("kk-card");
+    });
+    const w = document.getElementById("salesDailyWrap"), ch = w && w.querySelector(".sd-chart"), n = ch ? ch.children.length : 0;
+    if(n > 14 && w.dataset.kkN !== String(n)){ w.dataset.kkN = n; w.style.setProperty("--sdw", (n*24)+"px"); w.scrollLeft = 99999; }
+  };
+  let t = 0; const later = ()=>{ if(!t) t = setTimeout(()=>{ t = 0; try{ mark(); }catch(e){ console.warn("build 542", e); } }, 60); };
+  ["view-fixed","view-sales"].forEach(id=>{ const v = document.getElementById(id); if(v) new MutationObserver(later).observe(v, { childList:true, subtree:true }); }); later();
 })();
 </script>
 </body>
