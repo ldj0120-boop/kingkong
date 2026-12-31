@@ -2084,7 +2084,7 @@
   <header class="top">
     <div class="brand"><div class="brand-tx">
       <h1 title="매장 재고 · 출고 · 매출을 한눈에">PLT 출고 관리</h1>
-      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 540 · 2026-12-30</span></span>
+      <span class="sub"><span class="build" title="이 화면이 몇 번째 업데이트본인지 · GitHub에 올린 파일이 실제로 반영됐는지 여기로 바로 확인할 수 있습니다">build 541 · 2026-12-31</span></span>
     </div>
     </div>
     <div class="grow"></div>
@@ -2236,6 +2236,7 @@
         <select id="salesMonthPick" hidden style="display:none"></select>
         <span id="salesTrendMeta" hidden></span>
       </div>
+      <div id="salesWeekDrop" style="padding:6px 18px 0;font-size:13px;line-height:1.7" hidden></div><!-- build 541 (P261228-01): 주간 매출 −25%↓ 매장 -->
       <div id="salesTrendBody" style="padding:4px 18px 0;"></div>
       <div id="salesDailyWrap" style="padding:12px 18px 18px;"></div>
       <div id="salesStoreBars" class="ez ez-in" style="padding:0 18px 18px;"></div>
@@ -5228,6 +5229,75 @@ function auditStoreJump(out){
         (x.ev ? `\n이 달 매장 행사: ${x.ev.slice(0,80)}` : "") + `\n${x.up ? "행사 · 대량 구매인지, 다른 매장 매출이 섞였는지 확인하세요." : "그날 일부만 영업했는지, 파일에 이 매장 매출이 덜 들어갔는지 확인하세요."}` });
   });
 }
+/* build 541 (P261228-01, 12/30 승인): 매장 주간 매출이 전주보다 25% 넘게 줄면 '변동' 알림 — 일별 3배 · ⅓ 알림(auditStoreJump)이 못 잡는 완만한 하락.
+   기준 = 매장별 매출(청구금액) 마지막 날짜 L(전 매장 휴무일 제외). 최근 7일 = L−6~L, 전 7일 = L−13~L−7 (달력 날짜).
+   두 주 모두 매장별 매출 파일이 있는 날이 4일 이상일 때만. 파일은 있는데 그 매장이 없으면 0으로 셈. % = 파일 있는 날 하루 평균끼리 비교(파일 빠진 날 영향 제거).
+   빠진 날 = 휴무일이 아닌데 파일이 없는 날 + 파일엔 그 매장이 없는 날 → '빠진 날 있음' 표시.
+   전 7일 300만원 이상 매장만. 제외: 센터/가맹/서비스솔루션 · 폐점일 뒤 · 전 7일 첫날보다 늦게 연 매장. 그 달 매장 행사(EVENTS_STORE)가 있으면 '(행사)'.
+   말풍선: 카테고리별(실매출액) 두 주 차이 큰 순 — 카테고리 자료가 있는 날만. */
+const AUDIT_STORE_WEEK = { drop:0.25, minPrev:3000000, minFiles:4 };
+function storeWeekList(){
+  const closed = d=> typeof STORE_CLOSED_DAYS!=="undefined" && STORE_CLOSED_DAYS[d];
+  const bill = {}; (STORE_SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && h.byStore && /^\d{4}-\d{2}-\d{2}$/.test(h.date) && !closed(h.date) && Object.values(h.byStore).some(v=> +v>0)) bill[h.date] = h.byStore; });
+  const ds = Object.keys(bill).sort(); if(ds.length < 8) return null;
+  const L = ds[ds.length-1], back = n=>{ const f = parseYMD(L); f.setDate(f.getDate()-n); return fmtDate(f); };
+  const cal = (a, b)=>{ const r = []; for(let i=a; i>=b; i--) r.push(back(i)); return r; };
+  const curD = cal(6, 0).filter(d=> !closed(d)), prvD = cal(13, 7).filter(d=> !closed(d));
+  const curF = curD.filter(d=> bill[d]), prvF = prvD.filter(d=> bill[d]);
+  if(curF.length < AUDIT_STORE_WEEK.minFiles || prvF.length < AUDIT_STORE_WEEK.minFiles) return null;
+  const noFile = curD.concat(prvD).filter(d=> !bill[d]);
+  const cat = {}; (SALES_HISTORY||[]).forEach(h=>{ if(h && h.date && h.byStoreCat && (curF.includes(h.date) || prvF.includes(h.date))) cat[h.date] = h.byStoreCat; });
+  const camt = v=> Array.isArray(v) ? +v[1]||0 : +(v&&v.amount)||0;
+  const has = (d, st)=> Object.prototype.hasOwnProperty.call(bill[d]||{}, st);
+  const stores = new Set(); curF.concat(prvF).forEach(d=> Object.keys(bill[d]).forEach(st=> stores.add(st)));
+  const evM = L.slice(0,7), list = [];
+  [...stores].forEach(st=>{
+    if(AUDIT_NON_SALES_STORES.test(st)) return;
+    const pf = storeProfile(st); if(pf.close && pf.close < L) return; if(pf.open && pf.open > prvD[0]) return;
+    const sum = D=> D.reduce((a,d)=> a + (+bill[d][st]||0), 0);
+    const cur = sum(curF), prv = sum(prvF);
+    if(prv < AUDIT_STORE_WEEK.minPrev) return;
+    const r = (cur/curF.length - prv/prvF.length) / (prv/prvF.length); if(r > -AUDIT_STORE_WEEK.drop) return;   // 파일 있는 날 수가 다르면 하루 평균으로 비교
+    const miss = noFile.concat(curF.concat(prvF).filter(d=> !has(d, st))).sort();
+    const cc = curF.filter(d=> cat[d]), cp = prvF.filter(d=> cat[d]), cd = {};
+    if(cc.length && cp.length){ const add = (d, k)=> Object.entries((cat[d]||{})[st]||{}).forEach(([c,x])=> cd[c] = (cd[c]||0) + k*camt(x));
+      cc.forEach(d=> add(d, 1)); cp.forEach(d=> add(d, -1)); }
+    const cats = Object.entries(cd).filter(([c,x])=> Math.abs(x) >= 1).sort((a,b)=> a[1]-b[1]);
+    const ev = (typeof EVENTS_STORE!=="undefined" ? (EVENTS_STORE[eventStoreKey(st, evM)]||"") : "").trim();
+    list.push({ st, cur, prv, r, miss, cats, ev, catDays:[cc.length, cp.length], nf:[curF.length, prvF.length] });
+  });
+  list.sort((a,b)=> a.r - b.r);
+  return { L, cur:[curD[0], L], prv:[prvD[0], prvD[prvD.length-1]], list };
+}
+function auditStoreWeek(out){
+  const w = storeWeekList(); if(!w) return;
+  const man = v=> Math.round(v/10000).toLocaleString() + "만", md = d=> `${+d.slice(5,7)}/${+d.slice(8)}`;
+  const pc = r=> (r<0 ? "−" : "+") + Math.round(Math.abs(r)*100) + "%";
+  const rg = a=> `${md(a[0])}~${md(a[1])}`;
+  w.list.forEach(x=>{
+    const down = x.cats.filter(c=> c[1] < 0).slice(0,3);
+    out.push({ id:`s-week-${x.st}-${w.L}`, lv:"chg", area:"매장별 매출",
+      msg:`${x.st}${x.ev ? " (행사)" : ""} 주간 매출 ${man(x.cur)} ← 전주 ${man(x.prv)} (${pc(x.r)}, ${rg(w.cur)} vs ${rg(w.prv)})${x.miss.length ? " · 빠진 날 있음" : ""}${down.length ? ` — 많이 줄어든 카테고리: ${down.map(c=> c[0]).join(" · ")}` : ""}`,
+      tip:`매장별 매출(청구금액) 최근 7일 ${rg(w.cur)} ${_aw(x.cur)}원 · 전 7일 ${rg(w.prv)} ${_aw(x.prv)}원 → ${pc(x.r)} (기준 −${Math.round(AUDIT_STORE_WEEK.drop*100)}%)` +
+        (x.nf[0] !== x.nf[1] ? `\n파일 있는 날이 ${x.nf[0]}일 vs ${x.nf[1]}일이라 %는 하루 평균으로 비교했습니다.` : "") +
+        (x.cats.length ? `\n카테고리별 차이(실매출액, 카테고리 자료 ${x.catDays[0]}일 vs ${x.catDays[1]}일):\n${x.cats.slice(0,8).map(c=> `  ${c[0]} ${c[1]>0?"+":"−"}${man(Math.abs(c[1]))}`).join("\n")}` : "") +
+        (x.miss.length ? `\n빠진 날(파일이 없거나 이 매장 기록이 없는 날 — 0으로 셈): ${x.miss.map(md).join(" · ")}` : "") +
+        (x.ev ? `\n이 달 매장 행사: ${x.ev.slice(0,80)}` : "") +
+        `\n하루하루는 평소 범위라 일별 3배 · ⅓ 알림에는 안 걸리는 완만한 하락입니다. 행사 · 휴일이 낀 주인지, 진열 · 재고 문제인지 확인하세요.` });
+  });
+}
+/* build 541: 화면 표시 — 🔔 검수 목록은 build 518에서 화면에서 뺐으므로, 매출 탭 일별 매출 카드 위에 한 줄(#salesWeekDrop)로 보여 줌.
+   매장 칩에 마우스를 올리면(휴대폰은 누르면) 두 주 금액 · 카테고리별 차이 말풍선. 해당 매장이 없으면 줄을 숨김. */
+function renderSalesWeekDrop(){
+  const el = document.getElementById("salesWeekDrop"); if(!el) return;
+  const w = storeWeekList(), o = []; if(w) auditStoreWeek(o);
+  if(!w || !w.list.length){ el.hidden = true; el.innerHTML = ""; return; }
+  const md = d=> `${+d.slice(5,7)}/${+d.slice(8)}`, man = v=> Math.round(v/10000).toLocaleString() + "만";
+  el.innerHTML = `<b data-tip="매장별 매출(청구금액) 최근 7일 vs 그 전 7일 — 전 7일 300만원 이상 매장 중 하루 평균이 25% 넘게 줄어든 매장\n하루 단위 3배 · ⅓ 알림이 못 잡는 완만한 하락입니다.">📉 주간 매출 −25%↓ (${md(w.cur[0])}~${md(w.cur[1])} vs ${md(w.prv[0])}~${md(w.prv[1])})</b> ` +
+    w.list.map((x,i)=> `<span class="kk-wd" data-tip="${escHtml((o[i]||{}).tip||"")}" style="display:inline-block;margin:2px 4px;padding:1px 8px;border:1px solid var(--red,#c33);border-radius:10px;cursor:help;white-space:nowrap">${escHtml(x.st)}${x.ev ? " (행사)" : ""} ${man(x.prv)}→${man(x.cur)} <b style="color:var(--red,#c33)">−${Math.round(-x.r*100)}%</b>${x.miss.length ? " · 빠진 날" : ""}</span>`).join("");
+  el.hidden = false;
+}
+{ const _rsa = renderSalesAgg; renderSalesAgg = function(){ const r = _rsa.apply(this, arguments); try{ renderSalesWeekDrop(); }catch(e){ console.warn("주간 매출 알림", e); } return r; }; }
 /* build 448: 자료가 며칠째 안 올라오면 🔔 검수에 알림 (기준일 줄 freshInfo와 같은 판정).
    예) 승현 신선 PLT 입고가 12/1 이후 멈췄는데 "12월 자료 있음"이라 정상으로 보이던 문제. */
 function auditFresh(out){
@@ -5279,7 +5349,7 @@ function auditStoreGap(out){
 }
 function siteAudit(){
   const out = [];
-  [auditSales, auditPosSplit, auditStoreData, auditStoreZero, auditStoreGap, auditStoreJump, auditKgZero, auditCostLag, auditCenter, auditShip, auditStock, auditFresh].forEach(f=>{ try{ f(out); }catch(e){ console.warn("검수 오류", f.name, e); out.push({ id:"x-"+f.name, lv:"warn", area:"검수", msg:`검수 중 오류(${f.name}): ${String(e && e.message || e)}` }); } });
+  [auditSales, auditPosSplit, auditStoreData, auditStoreZero, auditStoreGap, auditStoreJump, auditStoreWeek, auditKgZero, auditCostLag, auditCenter, auditShip, auditStock, auditFresh].forEach(f=>{ try{ f(out); }catch(e){ console.warn("검수 오류", f.name, e); out.push({ id:"x-"+f.name, lv:"warn", area:"검수", msg:`검수 중 오류(${f.name}): ${String(e && e.message || e)}` }); } });
   return out;
 }
 function renderAuditBar(){
@@ -31441,7 +31511,7 @@ const IMPROVE_PROPOSALS = [
   { id:"P261228-01", date:"2026-12-28", area:"매출", title:"매장 주간 매출이 전주보다 25% 넘게 줄면 알림(일별 3배 · ⅓ 알림이 못 잡는 완만한 하락)",
     why:"12/17~23 vs 12/10~16(매장별 매출): 안중점 2,669만 ← 4,007만(−33%) · 천안점 1,583만 ← 2,159만(−27%) · 동탄점 407만 ← 520만(−22%). 전체는 거의 그대로. 하루 단위 변동 알림(3배 · ⅓)으로는 하루하루가 기준 안이라 걸리지 않음.",
     what:"매출 탭 알림에 '최근 7일 vs 그 전 7일' 매장별 비교를 추가해 −25% 넘게 줄어든 매장을 이름 · 두 주 금액 · %로 표시(누르면 그 매장 카테고리별 차이). 매출 자료 마지막 날짜 기준, 기록 없는 날이 섞인 주는 '빠진 날 있음' 표시.",
-    risk:"낮음 — 알림 줄이 하나 늘 뿐. 행사 · 휴일이 낀 주는 실제 문제가 아니어도 뜰 수 있음." },
+    risk:"낮음 — 알림 줄이 하나 늘 뿐. 행사 · 휴일이 낀 주는 실제 문제가 아니어도 뜰 수 있음.", done:"build 541"},
 ];
 var IMPROVE_DECISIONS; if(!IMPROVE_DECISIONS || typeof IMPROVE_DECISIONS!=="object") IMPROVE_DECISIONS = {};
 var IMPROVE_REQUESTS; if(!Array.isArray(IMPROVE_REQUESTS)) IMPROVE_REQUESTS = [];
